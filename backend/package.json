@@ -11,6 +11,7 @@
     "db:generate": "prisma generate",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
+    "admin:recover": "node scripts/recover-admin.js",
     "postinstall": "prisma generate"
   },
   "keywords": [],
