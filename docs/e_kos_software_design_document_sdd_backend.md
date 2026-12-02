@@ -1,48 +1,50 @@
 # E-Kos — Software Design Document (SDD) Backend
 
-*Spesifikasi Arsitektur, Basis Data, Keamanan, dan Kontrak REST API · Node.js + Express.js + PostgreSQL + Prisma ORM*
+_Spesifikasi Arsitektur, Basis Data, Keamanan, dan Kontrak REST API · Node.js + Express.js + PostgreSQL + Prisma ORM_
 
-| Informasi | Keterangan |
-| --- | --- |
-| Nama Produk | E-Kos (Backend REST API) |
-| Dokumen Acuan | E-Kos — PRD (Final MVP) & E-Kos — SRS (Versi Ramping) |
-| Runtime & Bahasa | Node.js (LTS $\ge$ 20) · JavaScript (ESM / CommonJS konsisten) |
-| Framework & ORM | Express.js · PostgreSQL ($\ge$ 15) · Prisma ORM |
-| Zona Waktu & Mata Uang | Tunggal `Asia/Jakarta` (WIB, UTC+7) · Rupiah (`INTEGER`) |
+| Informasi              | Keterangan                                                     |
+| ---------------------- | -------------------------------------------------------------- |
+| Nama Produk            | E-Kos (Backend REST API)                                       |
+| Dokumen Acuan          | E-Kos — PRD (Final MVP) & E-Kos — SRS (Versi Ramping)          |
+| Runtime & Bahasa       | Node.js (LTS $\ge$ 20) · JavaScript (ESM / CommonJS konsisten) |
+| Framework & ORM        | Express.js · PostgreSQL ($\ge$ 15) · Prisma ORM                |
+| Zona Waktu & Mata Uang | Tunggal `Asia/Jakarta` (WIB, UTC+7) · Rupiah (`INTEGER`)       |
 
 ---
 
 ## 1. Arsitektur Sistem & Tech Stack
 
-### 1.1 Pola Arsitektur (*Layered Architecture*)
+### 1.1 Pola Arsitektur (_Layered Architecture_)
 
 Backend menerapkan pola **Layered Architecture** untuk memisahkan tanggung jawab agar mudah diuji dan dikembangkan (`NFR-08`):
 
-1. **Routes Layer (`routes/`):** Mendefinisikan *endpoint* REST API dan merangkai *middleware* (autentikasi, otorisasi, *rate limit*, *upload*, validasi).
-2. **Middleware Layer (`middlewares/`):** Menangani keamanan lintas modul (JWT, `must_change_password`, RBAC, validasi Zod, Multer, dan *global error handler*).
-3. **Controller Layer (`controllers/`):** Menerima `req`, mengekstrak data tervalidasi, memanggil *Service*, dan mengembalikan respons JSON standar. Tidak boleh mengandung logika bisnis.
-4. **Service Layer (`services/`):** Berisi seluruh aturan bisnis (BR-01 s.d. BR-23), kalkulasi tanggal & harga, orkestrasi transaksi atomik (`prisma.$transaction`), pencatatan `AuditLog`, dan pembuatan `Notification`.
-5. **Data Access Layer (`prisma/`):** Akses PostgreSQL melalui Prisma Client serta *raw query* terbatas untuk *pessimistic locking* (`SELECT ... FOR UPDATE`).
+Layer Routes, Controller, dan Service tidak berada di folder `routes/`, `controllers/`, dan `services/` pada root `src/`. Ketiganya ada di dalam setiap modul `src/modules/<modul>/` sebagai berkas `<modul>.route.js`, `<modul>.controller.js`, dan `<modul>.service.js`, ditambah `<modul>.schema.js` untuk skema Zod (lihat Bagian 1.3).
 
-### 1.2 Pemetaan Pustaka (*Tech Stack Mapping*)
+1. **Routes Layer (`src/modules/<modul>/<modul>.route.js`):** Mendefinisikan _endpoint_ REST API dan merangkai _middleware_ (autentikasi, otorisasi, _rate limit_, _upload_, validasi).
+2. **Middleware Layer (`src/middlewares/`):** Menangani keamanan lintas modul (JWT, `must_change_password`, RBAC, validasi Zod, Multer, dan _global error handler_).
+3. **Controller Layer (`src/modules/<modul>/<modul>.controller.js`):** Menerima `req`, mengekstrak data tervalidasi, memanggil _Service_, dan mengembalikan respons JSON standar. Tidak boleh mengandung logika bisnis.
+4. **Service Layer (`src/modules/<modul>/<modul>.service.js`):** Berisi seluruh aturan bisnis (BR-01 s.d. BR-21), kalkulasi tanggal & harga, orkestrasi transaksi atomik (`prisma.$transaction`), pencatatan `AuditLog`, dan pembuatan `Notification`.
+5. **Data Access Layer (`prisma/`):** Akses PostgreSQL melalui Prisma Client serta _raw query_ terbatas untuk _pessimistic locking_ (`SELECT ... FOR UPDATE`).
 
-| Pustaka | Peran dalam Sistem |
-| --- | --- |
-| `express` | Kerangka kerja HTTP server dan routing REST API. |
-| `@prisma/client` & `prisma` | ORM PostgreSQL, migrasi skema, transaksi ACID, dan *seeding*. |
-| `jsonwebtoken` | Penerbitan dan verifikasi token JWT akses & refresh. |
-| `bcrypt` | Hashing kata sandi pengguna dan admin (cost factor $\ge 10$). |
-| `cookie-parser` | Membaca/menulis *HttpOnly Cookie* untuk penyimpanan token JWT secara aman. |
-| `zod` | Validasi ketat skema *request body*, *query params*, dan *route params*. |
-| `multer` | Penanganan unggahan *multipart/form-data* (foto kamar, dokumen identitas, bukti bayar, lampiran pengaduan). |
-| `date-fns` & `date-fns-tz` | Perhitungan bulan kalender (`addMonths`), konversi zona waktu `Asia/Jakarta` (WIB), dan pengecekan batas hari `00:00 WIB`. |
-| `uuid` | Pembuatan ID unik (`uuidv4`) untuk penamaan berkas aman di *storage* dan referensi transaksi. |
-| `helmet` | Menambahkan *HTTP security headers* standar. |
-| `cors` | Mengatur *whitelist origin* Frontend beserta `credentials: true` untuk cookie. |
-| `express-rate-limit` | Pembatasan laju permintaan pada *endpoint* publik, login, dan unggahan berkas. |
-| `pino` & `pino-http` | *Structured JSON logging* berkinerja tinggi dengan fitur `redact` untuk menyensor data sensitif. |
-| `dotenv` | Memuat konfigurasi lingkungan dari berkas `.env`. |
-| *Tambahan opsional ringan* | `node-cron` (menjalankan 3 *scheduled jobs* pukul 00:00 WIB) serta `json2csv` / `pdfkit` (ekspor laporan CSV/PDF sesuai `FR-20`). |
+### 1.2 Pemetaan Pustaka (_Tech Stack Mapping_)
+
+| Pustaka                     | Peran dalam Sistem                                                                                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `express`                   | Kerangka kerja HTTP server dan routing REST API.                                                                                  |
+| `@prisma/client` & `prisma` | ORM PostgreSQL, migrasi skema, transaksi ACID, dan _seeding_.                                                                     |
+| `jsonwebtoken`              | Penerbitan dan verifikasi token JWT akses.                                                                                        |
+| `bcrypt`                    | Hashing kata sandi pengguna dan admin (cost factor $\ge 10$).                                                                     |
+| `cookie-parser`             | Membaca/menulis _HttpOnly Cookie_ untuk penyimpanan token JWT secara aman.                                                        |
+| `zod`                       | Validasi ketat skema _request body_, _query params_, dan _route params_.                                                          |
+| `multer`                    | Penanganan unggahan _multipart/form-data_ (foto kamar, dokumen identitas, bukti bayar, lampiran pengaduan).                       |
+| `date-fns` & `date-fns-tz`  | Perhitungan bulan kalender (`addMonths`), konversi zona waktu `Asia/Jakarta` (WIB), dan pengecekan batas hari `00:00 WIB`.        |
+| `uuid`                      | Pembuatan ID unik (`uuidv4`) untuk penamaan berkas aman di _storage_ dan referensi transaksi.                                     |
+| `helmet`                    | Menambahkan _HTTP security headers_ standar.                                                                                      |
+| `cors`                      | Mengatur _whitelist origin_ Frontend beserta `credentials: true` untuk cookie.                                                    |
+| `express-rate-limit`        | Pembatasan laju permintaan pada _endpoint_ publik, login, dan unggahan berkas.                                                    |
+| `pino` & `pino-http`        | _Structured JSON logging_ berkinerja tinggi dengan fitur `redact` untuk menyensor data sensitif.                                  |
+| `dotenv`                    | Memuat konfigurasi lingkungan dari berkas `.env`.                                                                                 |
+| _Tambahan opsional ringan_  | `node-cron` (menjalankan 3 _scheduled jobs_ pukul 00:00 WIB) serta `json2csv` / `pdfkit` (ekspor laporan CSV/PDF sesuai `FR-20`). |
 
 ### 1.3 Struktur Direktori Proyek
 
@@ -107,12 +109,12 @@ backend/
 
 ### 2.1 Konvensi Desain Database
 
-* **Primary Key:** `UUID` (`@default(uuid())`) untuk mencegah enumerasi ID (mengurangi risiko IDOR).
-* **Nominal Uang:** `Int` (bilangan bulat Rupiah, tanpa `Float`/`Decimal`).
-* **Tanggal vs. Waktu:**
-  * Tanggal kalender murni (`start_date`, `anchor_date`, `end_date`, `due_date`) disimpan sebagai tipe `DATE` (`@db.Date`) yang merepresentasikan tanggal lokal WIB.
-  * *Timestamp* peristiwa (`created_at`, `submitted_at`, `decided_at`, dll.) disimpan sebagai `TIMESTAMPTZ` (`DateTime`) dan dikonversi ke `Asia/Jakarta` saat perhitungan bisnis atau tampilan.
-* **Append-Only:** Tabel `PaymentTransaction`, `RefundRequest`, `IdentityDocument`, dan `AuditLog` tidak pernah dihapus (*no hard delete*).
+- **Primary Key:** `UUID` (`@default(uuid())`) untuk mencegah enumerasi ID (mengurangi risiko IDOR).
+- **Nominal Uang:** `Int` (bilangan bulat Rupiah, tanpa `Float`/`Decimal`).
+- **Tanggal vs. Waktu:**
+  - Tanggal kalender murni (`start_date`, `anchor_date`, `end_date`, `due_date`) disimpan sebagai tipe `DATE` (`@db.Date`) yang merepresentasikan tanggal lokal WIB.
+  - _Timestamp_ peristiwa (`created_at`, `submitted_at`, `decided_at`, dll.) disimpan sebagai `TIMESTAMPTZ` (`DateTime`) dan dikonversi ke `Asia/Jakarta` saat perhitungan bisnis atau tampilan.
+- **Append-Only:** Tabel `PaymentTransaction`, `RefundRequest`, `IdentityDocument`, dan `AuditLog` tidak pernah dihapus (_no hard delete_).
 
 ### 2.2 Skema Model Prisma (`prisma/schema.prisma`)
 
@@ -549,7 +551,7 @@ model AuditLog {
 
 ### 2.3 Partial Unique Indexes (Migrasi SQL Khusus)
 
-Karena Prisma Schema belum mendukung *partial unique index* secara deklaratif, tambahkan pernyataan SQL berikut pada berkas migrasi kustom (`prisma migrate dev --create-only`) untuk menjamin integritas data di tingkat PostgreSQL (`NFR-03`):
+Karena Prisma Schema belum mendukung _partial unique index_ secara deklaratif, tambahkan pernyataan SQL berikut pada berkas migrasi kustom (`prisma migrate dev --create-only`) untuk menjamin integritas data di tingkat PostgreSQL (`NFR-03`):
 
 ```sql
 -- 1. Maksimal 1 sewa ACTIVE per kamar
@@ -582,39 +584,43 @@ CREATE UNIQUE INDEX uq_tx_pending_renewal_lease
 
 ### 3.1 Strategi JWT & Sesi (`jsonwebtoken` + `cookie-parser`)
 
-* **Token Payload:** `{ sub: user.id, role: user.role, tv: user.tokenVersion }`.
-* **Penyimpanan:** Token dikirim melalui *HttpOnly Cookie* (`ekos_token`, `httpOnly: true`, `sameSite: 'lax'`, `secure: NODE_ENV === 'production'`, masa berlaku misal `24h`). Alternatif `Authorization: Bearer <token>` juga didukung untuk pengujian API.
-* **Pencabutan Sesi Seketika:** Saat Admin menonaktifkan akun (`status = INACTIVE`) atau mereset password, `tokenVersion` dinaikkan (`+1`). Middleware `authenticate` memverifikasi token lalu mencocokkan `user.status === 'ACTIVE'` dan `user.tokenVersion === payload.tv` di database, sehingga akun nonaktif langsung terblokir pada permintaan berikutnya.
+- **Token Payload:** `{ sub: user.id, role: user.role, tv: user.tokenVersion }`.
+- **Penyimpanan:** Token dikirim melalui _HttpOnly Cookie_ (`ekos_token`, `httpOnly: true`, `sameSite: 'lax'`, `secure: NODE_ENV === 'production'`, masa berlaku `24h` sesuai `JWT_EXPIRES_IN`). Sistem hanya memakai satu token JWT ini; tidak ada token kedua untuk memperpanjang sesi. Setelah token kedaluwarsa, pengguna login ulang. Alternatif `Authorization: Bearer <token>` juga didukung untuk pengujian API.
+- **Pencabutan Sesi Seketika:** Saat Admin menonaktifkan akun (`status = INACTIVE`) atau mereset password, `tokenVersion` dinaikkan (`+1`). Middleware `authenticate` memverifikasi token lalu mencocokkan `user.status === 'ACTIVE'` dan `user.tokenVersion === payload.tv` di database, sehingga akun nonaktif langsung terblokir pada permintaan berikutnya.
 
 ### 3.2 Rantai Middleware Keamanan
 
 Urutan middleware global pada `app.js`:
+
 1. `helmet()` — Header keamanan HTTP.
-2. `cors({ origin: env.FRONTEND_URL, credentials: true })` — Batasi *origin* hanya ke Frontend E-Kos.
+2. `cors({ origin: env.FRONTEND_URL, credentials: true })` — Batasi _origin_ hanya ke Frontend E-Kos.
 3. `pinoHttp({ logger })` — Logging permintaan HTTP terstruktur.
 4. `express.json({ limit: '1mb' })` & `cookieParser()`.
 5. `express-rate-limit`:
-   * Global API: maks. 120 req / menit per IP.
-   * Auth (`/api/v1/auth/login`, `/register`): maks. 10 req / 15 menit per IP.
+   - Global API: maks. 120 req / menit per IP.
+   - Auth (`/api/v1/auth/login`, `/register`): maks. 10 req / 15 menit per IP.
 
-Middleware per *route*:
-* `authenticate`: Memvalidasi JWT, `status = ACTIVE`, dan `tokenVersion`.
-* `enforcePasswordChanged`: Memblokir seluruh *endpoint* (kecuali `POST /api/v1/auth/change-password` dan `/logout`) dengan HTTP `403` (`PASSWORD_CHANGE_REQUIRED`) apabila `req.user.mustChangePassword === true`.
-* `requireAdmin`: Memastikan `req.user.role === 'ADMIN'`.
-* `requireActiveTenant`: Memastikan terdapat `Lease` berstatus `ACTIVE` milik `req.user.id` dan menempelkan `req.activeLease`.
-* `requireApprovedIdentity`: Memastikan `IdentityDocument` terbaru milik `req.user.id` berstatus `APPROVED`.
-* `validate(zodSchema)`: Memvalidasi `body`, `query`, dan `params` sebelum masuk ke controller.
+Middleware per _route_:
+
+- `authenticate`: Memvalidasi JWT, `status = ACTIVE`, dan `tokenVersion`.
+- `enforcePasswordChanged`: Memblokir seluruh _endpoint_ (kecuali `POST /api/v1/auth/change-password` dan `/logout`) dengan HTTP `403` (`PASSWORD_CHANGE_REQUIRED`) apabila `req.user.mustChangePassword === true`.
+- `requireAdmin`: Memastikan `req.user.role === 'ADMIN'`.
+- `requireActiveTenant`: Memastikan terdapat `Lease` berstatus `ACTIVE` milik `req.user.id` dan menempelkan `req.activeLease`.
+- `requireApprovedIdentity`: Memastikan `IdentityDocument` terbaru milik `req.user.id` berstatus `APPROVED`.
+- `validate(zodSchema)`: Memvalidasi `body`, `query`, dan `params` sebelum masuk ke controller.
+
+**Batas validasi skema Zod:** batas panjang dan format setiap *field* mengikuti SRS sebagai satu-satunya sumber kebenaran, yaitu SRS-1.1 dan SRS-1.2 (autentikasi), SRS-3.1 (identitas), SRS-7.1 (refund), dan Modul 9 (pengaduan). Angka batas tidak disalin ke SDD; angka hanya ditulis langsung di berkas `src/modules/<modul>/<modul>.schema.js`.
 
 ### 3.3 Keamanan Berkas Privat & Redaction Log
 
-* **Upload (`multer`):**
-  * Batas ukuran keras `limits: { fileSize: 5 * 1024 * 1024 }` (5 MB).
-  * Validasi ekstensi & MIME (`image/jpeg`, `image/png`, `application/pdf`) ditambah pemeriksaan *magic bytes* di `file.util.js` sebelum disimpan permanen.
-  * Nama berkas diganti menjadi `${uuidv4()}.${ext}` agar aman dari *path traversal*.
-* **Akses Berkas Privat (`GET /api/v1/files/:category/:filename`):**
-  * Memerlukan `authenticate`.
-  * Server memeriksa kepemilikan berkas di database (`IdentityDocument`, `PaymentTransaction`, atau `Complaint`). Hanya pemilik berkas atau `ADMIN` yang dapat mengunduh/menampilkan stream berkas; selain itu kembalikan `403 Forbidden` (proteksi IDOR, `NFR-01`).
-* **Pino Redaction (`NFR-02` & `NFR-07`):**
+- **Upload (`multer`):**
+  - Batas ukuran keras `limits: { fileSize: 5 * 1024 * 1024 }` (5 MB).
+  - Validasi ekstensi & MIME (`image/jpeg`, `image/png`, `application/pdf`) ditambah pemeriksaan _magic bytes_ di `file.util.js` sebelum disimpan permanen.
+  - Nama berkas diganti menjadi `${uuidv4()}.${ext}` agar aman dari _path traversal_.
+- **Akses Berkas Privat (`GET /api/v1/files/:category/:filename`):**
+  - Memerlukan `authenticate`.
+  - Server memeriksa kepemilikan berkas di database (`IdentityDocument`, `PaymentTransaction`, atau `Complaint`). Hanya pemilik berkas atau `ADMIN` yang dapat mengunduh/menampilkan stream berkas; selain itu kembalikan `403 Forbidden` (proteksi IDOR, `NFR-01`).
+- **Pino Redaction (`NFR-02` & `NFR-07`):**
   ```js
   // src/config/logger.js
   redact: {
@@ -637,43 +643,44 @@ Middleware per *route*:
 
 ### 4.1 Helper Tanggal WIB & Perhitungan Harga
 
-* **Tanggal (`src/utils/date.util.js`):**
-  * Menggunakan `toZonedTime(new Date(), 'Asia/Jakarta')` dari `date-fns-tz` untuk menentukan `todayWIB` (`yyyy-MM-dd`).
-  * `calculateEndDate(anchorDate, accumulatedMonths)` menggunakan `addMonths(anchorDate, accumulatedMonths)` dari `date-fns`, yang secara bawaan mematuhi aturan bulan kalender (31 Jan + 1 bulan = 28/29 Feb; 31 Jan + 2 bulan = 31 Mar).
-* **Harga (`src/utils/pricing.util.js`):**
-  * `calculateTotalRent(monthlyPrice, durationMonths, discountPercent)`:
+- **Tanggal (`src/utils/date.util.js`):**
+  - Menggunakan `toZonedTime(new Date(), 'Asia/Jakarta')` dari `date-fns-tz` untuk menentukan `todayWIB` (`yyyy-MM-dd`).
+  - `calculateEndDate(anchorDate, accumulatedMonths)` menggunakan `addMonths(anchorDate, accumulatedMonths)` dari `date-fns`, yang secara bawaan mematuhi aturan bulan kalender (31 Jan + 1 bulan = 28/29 Feb; 31 Jan + 2 bulan = 31 Mar).
+- **Harga (`src/utils/pricing.util.js`):**
+  - `calculateTotalRent(monthlyPrice, durationMonths, discountPercent)`:
     $$\text{raw} = \text{monthlyPrice} \times \text{durationMonths} \times \left(1 - \frac{\text{discountPercent}}{100}\right)$$
-  * Pembulatan *round half-up* untuk bilangan positif: `Math.floor(raw + 0.5)`.
+  - Pembulatan _round half-up_ untuk bilangan positif: `Math.floor(raw + 0.5)`.
+  - Harga perpanjangan memakai `calculateTotalRent` yang sama, dengan `RentalPrice` dan `Discount` yang berlaku saat pembayaran perpanjangan dikirim, lalu dikunci pada `PaymentTransaction.amount` (BR-18).
 
 ### 4.2 Alur Atomik Pembayaran Sewa Awal & Penguncian Kamar
 
 Diimplementasikan di `payments.service.js` (`submitInitialRentPayment`):
 
 1. **Pra-transaksi (sebelum kunci kamar):**
-   * Validasi berkas `req.file` (tipe MIME/magic bytes & ukuran $\le$ 5 MB). Jika gagal, hapus berkas sementara dan lempar `400`.
-   * Validasi `ruleAcknowledged === true`, `identity.status === 'APPROVED'`, dan pengguna tidak memiliki transaksi `INITIAL_RENT` berstatus `PENDING_VERIFICATION`.
+   - Validasi berkas `req.file` (tipe MIME/magic bytes & ukuran $\le$ 5 MB). Jika gagal, hapus berkas sementara dan lempar `400`.
+   - Validasi `ruleAcknowledged === true`, `identity.status === 'APPROVED'`, dan pengguna tidak memiliki transaksi `INITIAL_RENT` berstatus `PENDING_VERIFICATION`.
 2. **Transaksi Prisma (`prisma.$transaction`):**
-   * Jalankan *pessimistic lock*:
+   - Jalankan _pessimistic lock_:
      ```sql
      SELECT id, status, room_type_id FROM rooms WHERE id = $1 FOR UPDATE
      ```
-   * Jika `room.status !== 'AVAILABLE'`, lempar `409 Conflict` (`ROOM_UNAVAILABLE`).
-   * **Cek keras BR-11:** Query apakah ada `Lease` berstatus `ACTIVE` yang pemiliknya memiliki `IdentityDocument` aktif dengan `idNumber` sama dengan pengguna saat ini. Jika ada, lempar `409 Conflict` (`IDENTITY_NUMBER_IN_USE`) dengan pesan *"Nomor identitas sedang dipakai pada sewa aktif lain, hubungi admin."*
-   * Pindahkan/simpan berkas bukti ke `storage/private/payments/`.
-   * Update `Room.status = 'LOCKED'`.
-   * Ambil `RentalPrice` & `Discount` saat ini, hitung `amount` (integer).
-   * Insert `PaymentTransaction` (`type = 'INITIAL_RENT'`, `status = 'PENDING_VERIFICATION'`, `isSimulation = true`), `RuleAcknowledgment`, `TransactionReceipt`, dan `AuditLog`.
+   - Jika `room.status !== 'AVAILABLE'`, lempar `409 Conflict` (`ROOM_UNAVAILABLE`).
+   - **Cek keras BR-11:** Query apakah ada `Lease` berstatus `ACTIVE` yang pemiliknya memiliki `IdentityDocument` aktif dengan `idNumber` sama dengan pengguna saat ini. Jika ada, lempar `409 Conflict` (`IDENTITY_NUMBER_IN_USE`) dengan pesan _"Nomor identitas sedang dipakai pada sewa aktif lain, hubungi admin."_
+   - Pindahkan/simpan berkas bukti ke `storage/private/payments/`.
+   - Update `Room.status = 'LOCKED'`.
+   - Ambil `RentalPrice` & `Discount` saat ini, hitung `amount` (integer).
+   - Insert `PaymentTransaction` (`type = 'INITIAL_RENT'`, `status = 'PENDING_VERIFICATION'`, `isSimulation = true`), `RuleAcknowledgment`, `TransactionReceipt`, dan `AuditLog`.
 3. **Penanganan Error (`catch`):**
-   * Jika *commit* gagal (termasuk bentrok *partial unique index* `P2002`), Prisma otomatis *rollback* dan blok `catch` wajib memanggil `fs.unlink(savedFilePath)` agar tidak ada berkas sampah (*orphan file*, `NFR-06`).
+   - Jika _commit_ gagal (termasuk bentrok _partial unique index_ `P2002`), Prisma otomatis _rollback_ dan blok `catch` wajib memanggil `fs.unlink(savedFilePath)` agar tidak ada berkas sampah (_orphan file_, `NFR-06`).
 
 ---
 
-## 5. Kontrak REST API (*API Contract*)
+## 5. Kontrak REST API (_API Contract_)
 
 ### 5.1 Konvensi Respons Standar
 
-* **Base Path:** `/api/v1`
-* **Format Sukses:**
+- **Base Path:** `/api/v1`
+- **Format Sukses:**
   ```json
   {
     "success": true,
@@ -682,7 +689,7 @@ Diimplementasikan di `payments.service.js` (`submitInitialRentPayment`):
     "meta": { "page": 1, "limit": 20, "total": 100 }
   }
   ```
-* **Format Error:**
+- **Format Error:**
   ```json
   {
     "success": false,
@@ -698,116 +705,116 @@ Diimplementasikan di `payments.service.js` (`submitInitialRentPayment`):
 
 #### A. Autentikasi & Pengelolaan Akun
 
-| Method | Endpoint | Akses | Deskripsi & Catatan Kunci |
-| --- | --- | --- | --- |
-| `POST` | `/auth/register` | Publik | Daftar (`name`, `email`, `password`). |
-| `POST` | `/auth/login` | Publik | Login; set *HttpOnly cookie*; kembalikan profil + `mustChangePassword` + `isActiveTenant`. |
-| `POST` | `/auth/logout` | Auth | Hapus cookie sesi. |
-| `GET` | `/auth/me` | Auth | Profil pengguna, status identitas terkini, status sewa aktif, dan jumlah notifikasi belum dibaca. |
-| `POST` | `/auth/change-password` | Auth | Wajib jika `mustChangePassword = true` (`newPassword`, `confirmPassword`). |
-| `GET` | `/admin/users` | Admin | Daftar pengguna (filter status, peran, pencarian email/nama). |
-| `POST` | `/admin/users/:id/reset-password` | Admin | Generate password sementara acak (tampil sekali di respons), set `mustChangePassword = true`, naikkan `tokenVersion`. |
-| `PATCH` | `/admin/users/:id/status` | Admin | Ubah `ACTIVE` $\leftrightarrow$ `INACTIVE` (validasi 3 syarat BR-23 saat menonaktifkan). |
+| Method  | Endpoint                          | Akses  | Deskripsi & Catatan Kunci                                                                                             |
+| ------- | --------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
+| `POST`  | `/auth/register`                  | Publik | Daftar (`name`, `email`, `password`).                                                                                 |
+| `POST`  | `/auth/login`                     | Publik | Login; set _HttpOnly cookie_; kembalikan profil + `mustChangePassword` + `isActiveTenant`.                            |
+| `POST`  | `/auth/logout`                    | Auth   | Hapus cookie sesi.                                                                                                    |
+| `GET`   | `/auth/me`                        | Auth   | Profil pengguna, status identitas terkini, status sewa aktif, dan jumlah notifikasi belum dibaca.                     |
+| `POST`  | `/auth/change-password`           | Auth   | Wajib jika `mustChangePassword = true` (`newPassword`, `confirmPassword`).                                            |
+| `GET`   | `/admin/users`                    | Admin  | Daftar pengguna (filter status, peran, pencarian email/nama).                                                         |
+| `POST`  | `/admin/users/:id/reset-password` | Admin  | Generate password sementara acak (tampil sekali di respons), set `mustChangePassword = true`, naikkan `tokenVersion`. |
+| `PATCH` | `/admin/users/:id/status`         | Admin  | Ubah `ACTIVE` $\leftrightarrow$ `INACTIVE` (validasi 3 syarat FR-01 saat menonaktifkan).                              |
 
 #### B. Katalog Publik, Kamar, Harga, Diskon, & Peraturan
 
-| Method | Endpoint | Akses | Deskripsi & Catatan Kunci |
-| --- | --- | --- | --- |
-| `GET` | `/public/rooms` | Publik | Daftar kamar, tipe, foto, fasilitas, harga bulanan, diskon, status ketersediaan. |
-| `GET` | `/public/rooms/:id` | Publik | Detail kamar + simulasi rincian harga (1, 6, 12 bulan). |
-| `GET` | `/public/house-rules/latest` | Publik | Peraturan kos versi aktif terbaru. |
-| `POST/PATCH` | `/admin/room-types` (`/:id`) | Admin | Kelola tipe kamar dan fasilitas. |
-| `POST/PATCH` | `/admin/rooms` (`/:id`) | Admin | Kelola kamar, unggah foto (`multipart`), ubah status (`AVAILABLE`/`MAINTENANCE`; tolak ubah manual jika `LOCKED` atau punya sewa `ACTIVE`). |
-| `PUT` | `/admin/pricing/:roomTypeId` | Admin | Atur `monthlyPrice` (integer $> 0$). |
-| `PUT` | `/admin/discounts` | Admin | Atur `discountPercent` untuk durasi `6` dan `12` bulan. |
-| `POST` | `/admin/house-rules` | Admin | Terbitkan versi baru peraturan kos (`version + 1`). |
+| Method       | Endpoint                     | Akses  | Deskripsi & Catatan Kunci                                                                                                                   |
+| ------------ | ---------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`        | `/public/rooms`              | Publik | Daftar kamar, tipe, foto, fasilitas, harga bulanan, diskon, status ketersediaan.                                                            |
+| `GET`        | `/public/rooms/:id`          | Publik | Detail kamar + simulasi rincian harga (1, 6, 12 bulan).                                                                                     |
+| `GET`        | `/public/house-rules/latest` | Publik | Peraturan kos versi aktif terbaru.                                                                                                          |
+| `POST/PATCH` | `/admin/room-types` (`/:id`) | Admin  | Kelola tipe kamar dan fasilitas.                                                                                                            |
+| `POST/PATCH` | `/admin/rooms` (`/:id`)      | Admin  | Kelola kamar, unggah foto (`multipart`), ubah status (`AVAILABLE`/`MAINTENANCE`; tolak ubah manual jika `LOCKED` atau punya sewa `ACTIVE`). |
+| `PUT`        | `/admin/pricing/:roomTypeId` | Admin  | Atur `monthlyPrice` (integer $> 0$).                                                                                                        |
+| `PUT`        | `/admin/discounts`           | Admin  | Atur `discountPercent` untuk durasi `6` dan `12` bulan.                                                                                     |
+| `POST`       | `/admin/house-rules`         | Admin  | Terbitkan versi baru peraturan kos (`version + 1`).                                                                                         |
 
 #### C. Verifikasi Identitas
 
-| Method | Endpoint | Akses | Deskripsi & Catatan Kunci |
-| --- | --- | --- | --- |
-| `GET` | `/identity/me` | Auth | Status identitas terkini, instruksi perbaikan, dan riwayat unggahan. |
-| `POST` | `/identity` | Auth | Unggah/unggah ulang (`multipart`: `fullName`, `phoneNumber`, `idNumber`, `documentFile`). |
-| `GET` | `/admin/identities` | Admin | Antrean verifikasi identitas (sertakan flag risiko: `isIdNumberInActiveLease`, `isIdNumberFromRiskyAccount`). |
+| Method  | Endpoint                         | Akses | Deskripsi & Catatan Kunci                                                                                                                                               |
+| ------- | -------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`   | `/identity/me`                   | Auth  | Status identitas terkini, instruksi perbaikan, dan riwayat unggahan.                                                                                                    |
+| `POST`  | `/identity`                      | Auth  | Unggah/unggah ulang (`multipart`: `fullName`, `phoneNumber`, `idNumber`, `documentFile`).                                                                               |
+| `GET`   | `/admin/identities`              | Admin | Antrean verifikasi identitas (sertakan flag risiko: `isIdNumberInActiveLease`, `isIdNumberFromRiskyAccount`).                                                           |
 | `PATCH` | `/admin/identities/:id/decision` | Admin | Putuskan `APPROVED`, `NEEDS_REVISION` (`reason` & `fixInstruction` wajib), atau `REJECTED_FINAL` (`reason` wajib). Mendukung `APPROVED` $\rightarrow$ `NEEDS_REVISION`. |
 
 #### D. Pembayaran Simulasi, Pembatalan Mandiri, & Bukti
 
-| Method | Endpoint | Akses | Deskripsi & Catatan Kunci |
-| --- | --- | --- | --- |
-| `POST` | `/payments/initial-rent` | Identity `APPROVED` | `multipart`: `roomId`, `durationMonths`, `ruleAcknowledged`, `paymentMethod`, `proofFile`. Menjalankan transaksi atomik penguncian kamar. |
-| `POST` | `/payments/renewal` | Active Tenant | `multipart`: `durationMonths`, `ruleAcknowledged`, `paymentMethod`, `proofFile`. Cek blokir dua arah refund & transaksi ganda. |
-| `POST` | `/payments/service-bills/:billId` | Auth (Pemilik Tagihan) | `multipart`: `paymentMethod`, `proofFile`. Berlaku untuk tagihan `UNPAID`/`OVERDUE` milik penyewa maupun mantan penyewa. |
-| `POST` | `/payments/:id/cancel` | Auth (Pemilik) | Pembatalan mandiri saat `PENDING_VERIFICATION`; lepas kunci kamar / kembalikan status tagihan / akhiri sewa jika perpanjangan lewat batas. |
-| `GET` | `/payments/me` | Auth | Riwayat transaksi pribadi (termasuk akses baca mantan penyewa). |
-| `GET` | `/payments/:id/receipt` | Auth / Admin | Detail & unduh bukti transaksi otomatis berpenanda simulasi. |
-| `GET` | `/admin/payments` | Admin | Antrean pembayaran (sertakan flag `isOverdueReview` jika $> 24$ jam). |
-| `PATCH` | `/admin/payments/:id/decision` | Admin | Putuskan `APPROVED` (aktivasi sewa/perpanjangan/lunas) atau `REJECTED` (`rejectionReason` wajib sesuai 3 alasan sah). |
+| Method  | Endpoint                          | Akses                  | Deskripsi & Catatan Kunci                                                                                                                                                                                                                           |
+| ------- | --------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST`  | `/payments/initial-rent`          | Identity `APPROVED`    | `multipart`: `roomId`, `durationMonths`, `ruleAcknowledged`, `paymentMethod`, `proofFile`. Menjalankan transaksi atomik penguncian kamar.                                                                                                           |
+| `POST`  | `/payments/renewal`               | Active Tenant          | `multipart`: `durationMonths`, `ruleAcknowledged`, `paymentMethod`, `proofFile`. Cek blokir dua arah refund & transaksi ganda. Harga perpanjangan dihitung dari tarif (`RentalPrice`) dan diskon (`Discount`) yang berlaku saat pembayaran dikirim. |
+| `POST`  | `/payments/service-bills/:billId` | Auth (Pemilik Tagihan) | `multipart`: `paymentMethod`, `proofFile`. Berlaku untuk tagihan `UNPAID`/`OVERDUE` milik penyewa maupun mantan penyewa.                                                                                                                            |
+| `POST`  | `/payments/:id/cancel`            | Auth (Pemilik)         | Pembatalan mandiri saat `PENDING_VERIFICATION`; status menjadi `CANCELLED` (Dibatalkan, transaksi tidak dihapus); lepas kunci kamar / kembalikan status tagihan / akhiri sewa jika perpanjangan lewat batas.                                        |
+| `GET`   | `/payments/me`                    | Auth                   | Riwayat transaksi pribadi (termasuk akses baca mantan penyewa).                                                                                                                                                                                     |
+| `GET`   | `/payments/:id/receipt`           | Auth / Admin           | Detail & unduh bukti transaksi otomatis berpenanda simulasi.                                                                                                                                                                                        |
+| `GET`   | `/admin/payments`                 | Admin                  | Antrean pembayaran (sertakan flag `isOverdueReview` jika $> 24$ jam).                                                                                                                                                                               |
+| `PATCH` | `/admin/payments/:id/decision`    | Admin                  | Putuskan `APPROVED` (aktivasi sewa/perpanjangan/lunas) atau `REJECTED` (`rejectionReason` wajib sesuai 3 alasan sah).                                                                                                                               |
 
 #### E. Sewa Aktif & Sewa Manual
 
-| Method | Endpoint | Akses | Deskripsi & Catatan Kunci |
-| --- | --- | --- | --- |
-| `GET` | `/leases/me` | Auth | Informasi sewa aktif & riwayat sewa milik pengguna. |
-| `GET` | `/admin/leases` | Admin | Daftar seluruh sewa (filter status, penanda `isManual`). |
+| Method | Endpoint               | Akses | Deskripsi & Catatan Kunci                                                                                                                    |
+| ------ | ---------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/leases/me`           | Auth  | Informasi sewa aktif & riwayat sewa milik pengguna.                                                                                          |
+| `GET`  | `/admin/leases`        | Admin | Daftar seluruh sewa (filter status, penanda `isManual`).                                                                                     |
 | `POST` | `/admin/leases/manual` | Admin | Buat sewa manual (`userId`, `roomId`, `startDate`, `endDate`); validasi identitas `APPROVED`, BR-11, kamar `AVAILABLE`, dan rentang tanggal. |
 
 #### F. Refund
 
-| Method | Endpoint | Akses | Deskripsi & Catatan Kunci |
-| --- | --- | --- | --- |
-| `POST` | `/refunds` | Active Tenant | Ajukan refund pertama (24 jam sejak `approved_at`) atau ulang ke-2 (24 jam sejak `decided_at` penolakan pertama). Validasi blokir dua arah perpanjangan. |
-| `GET` | `/refunds/me` | Auth | Daftar refund pribadi (`destinationNumber` di-*masking* `******1234`). |
-| `GET` | `/admin/refunds` | Admin | Antrean refund (sertakan flag `isOverdueReview` jika $> 48$ jam). |
-| `GET` | `/admin/refunds/:id` | Admin | Detail refund lengkap (termasuk nomor tujuan untuk keperluan pemrosesan). |
-| `PATCH` | `/admin/refunds/:id/status` | Admin | Transisi `UNDER_REVIEW`, `APPROVED` (batalkan sewa / kurangi `accumulatedMonths`), `REJECTED` (hanya alasan data tujuan tidak valid), atau `COMPLETED`. |
+| Method  | Endpoint                    | Akses         | Deskripsi & Catatan Kunci                                                                                                                                |
+| ------- | --------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST`  | `/refunds`                  | Active Tenant | Ajukan refund pertama (24 jam sejak `approved_at`) atau ulang ke-2 (24 jam sejak `decided_at` penolakan pertama). Validasi blokir dua arah perpanjangan. |
+| `GET`   | `/refunds/me`               | Auth          | Daftar refund pribadi (`destinationNumber` di-_masking_ `******1234`).                                                                                   |
+| `GET`   | `/admin/refunds`            | Admin         | Antrean refund (sertakan flag `isOverdueReview` jika $> 48$ jam).                                                                                        |
+| `GET`   | `/admin/refunds/:id`        | Admin         | Detail refund lengkap (termasuk nomor tujuan untuk keperluan pemrosesan).                                                                                |
+| `PATCH` | `/admin/refunds/:id/status` | Admin         | Transisi `UNDER_REVIEW`, `APPROVED` (batalkan sewa / kurangi `accumulatedMonths`), `REJECTED` (hanya alasan data tujuan tidak valid), atau `COMPLETED`.  |
 
 #### G. Layanan Tambahan, Tagihan, Pengaduan, & Berkas Privat
 
-| Method | Endpoint | Akses | Deskripsi & Catatan Kunci |
-| --- | --- | --- | --- |
-| `GET/POST/PATCH` | `/admin/services` (`/:id`) | Admin | Kelola daftar layanan tambahan (nama, tarif default, siklus, wajib/opsional). |
-| `GET/POST` | `/admin/bills` | Admin | Daftar & buat tagihan baru untuk penyewa aktif. |
-| `PATCH` | `/admin/bills/:id/cancel` | Admin | Batalkan tagihan (`cancelReason` wajib; hanya dari `UNPAID`/`OVERDUE`). |
-| `GET` | `/bills/me` | Auth | Daftar tagihan pribadi (termasuk tagihan belum lunas mantan penyewa). |
-| `POST` | `/complaints` | Active Tenant | Buat pengaduan (`multipart`: `title`, `description`, `attachment` opsional). |
-| `GET` | `/complaints/me` | Auth | Daftar & detail pengaduan pribadi (hanya catatan `isInternal = false`; *read-only* bagi mantan penyewa). |
-| `GET` | `/admin/complaints` | Admin | Daftar seluruh pengaduan. |
-| `PATCH` | `/admin/complaints/:id` | Admin | Ubah status (`IN_PROGRESS`/`RESOLVED`, tanpa *reopen*) & tambah `ComplaintNote` (`isInternal`). |
-| `GET` | `/files/:category/:filename` | Auth | Streaming berkas privat (`identities`, `payments`, `complaints`) dengan pengecekan kepemilikan ketat (IDOR protection). |
+| Method           | Endpoint                     | Akses         | Deskripsi & Catatan Kunci                                                                                               |
+| ---------------- | ---------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `GET/POST/PATCH` | `/admin/services` (`/:id`)   | Admin         | Kelola daftar layanan tambahan (nama, tarif default, siklus, wajib/opsional).                                           |
+| `GET/POST`       | `/admin/bills`               | Admin         | Daftar & buat tagihan baru untuk penyewa aktif.                                                                         |
+| `PATCH`          | `/admin/bills/:id/cancel`    | Admin         | Batalkan tagihan (`cancelReason` wajib; hanya dari `UNPAID`/`OVERDUE`).                                                 |
+| `GET`            | `/bills/me`                  | Auth          | Daftar tagihan pribadi (termasuk tagihan belum lunas mantan penyewa).                                                   |
+| `POST`           | `/complaints`                | Active Tenant | Buat pengaduan (`multipart`: `title`, `description`, `attachment` opsional).                                            |
+| `GET`            | `/complaints/me`             | Auth          | Daftar & detail pengaduan pribadi (hanya catatan `isInternal = false`; _read-only_ bagi mantan penyewa).                |
+| `GET`            | `/admin/complaints`          | Admin         | Daftar seluruh pengaduan.                                                                                               |
+| `PATCH`          | `/admin/complaints/:id`      | Admin         | Ubah status (`IN_PROGRESS`/`RESOLVED`, tanpa _reopen_) & tambah `ComplaintNote` (`isInternal`).                         |
+| `GET`            | `/files/:category/:filename` | Auth          | Streaming berkas privat (`identities`, `payments`, `complaints`) dengan pengecekan kepemilikan ketat (IDOR protection). |
 
 #### H. Notifikasi, Dashboard, Laporan, & Audit Log
 
-| Method | Endpoint | Akses | Deskripsi & Catatan Kunci |
-| --- | --- | --- | --- |
-| `GET` | `/notifications/me` | Auth | Daftar notifikasi portal & pengingat masa sewa/tagihan. |
-| `PATCH` | `/notifications/:id/read` | Auth | Tandai notifikasi telah dibaca (atau `/notifications/read-all`). |
-| `GET` | `/admin/dashboard` | Admin | Agregasi ringkasan kamar (+ lama terkunci), penyewa aktif, antrean verifikasi/refund (+ penanda terlambat ditinjau), tagihan, pengaduan, sewa mendekati akhir, dan kamar dari sewa berakhir. |
-| `GET` | `/admin/reports` | Admin | Rekap laporan (query: `reportType`, `dateFrom`, `dateTo`, `type`, `status`). |
-| `GET` | `/admin/reports/export` | Admin | Ekspor laporan ke `format=csv` atau `format=pdf` (header `Content-Disposition: attachment`). |
-| `GET` | `/admin/audit-logs` | Admin | Riwayat `AuditLog` dengan filter `entityType`, `action`, `actorId`, `dateFrom`, `dateTo`. |
+| Method  | Endpoint                  | Akses | Deskripsi & Catatan Kunci                                                                                                                                                                    |
+| ------- | ------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`   | `/notifications/me`       | Auth  | Daftar notifikasi portal & pengingat masa sewa/tagihan.                                                                                                                                      |
+| `PATCH` | `/notifications/:id/read` | Auth  | Tandai notifikasi telah dibaca (atau `/notifications/read-all`).                                                                                                                             |
+| `GET`   | `/admin/dashboard`        | Admin | Agregasi ringkasan kamar (+ lama terkunci), penyewa aktif, antrean verifikasi/refund (+ penanda terlambat ditinjau), tagihan, pengaduan, sewa mendekati akhir, dan kamar dari sewa berakhir. |
+| `GET`   | `/admin/reports`          | Admin | Rekap laporan (query: `reportType`, `dateFrom`, `dateTo`, `type`, `status`).                                                                                                                 |
+| `GET`   | `/admin/reports/export`   | Admin | Ekspor laporan ke `format=csv` atau `format=pdf` (header `Content-Disposition: attachment`).                                                                                                 |
+| `GET`   | `/admin/audit-logs`       | Admin | Riwayat `AuditLog` dengan filter `entityType`, `action`, `actorId`, `dateFrom`, `dateTo`.                                                                                                    |
 
 ---
 
-## 6. Pekerjaan Terjadwal (*Scheduled Jobs*) & Seeding
+## 6. Pekerjaan Terjadwal (_Scheduled Jobs_) & Seeding
 
 ### 6.1 Konfigurasi Cron (`Asia/Jakarta`)
 
-Dijalankan setiap hari pukul `00:00` WIB (`0 0 * * *` dengan opsi `timezone: 'Asia/Jakarta'`). Setiap *job* dijalankan secara idempoten dan menulis log terstruktur ke Pino:
+Dijalankan setiap hari pukul `00:00` WIB (`0 0 * * *` dengan opsi `timezone: 'Asia/Jakarta'`). Setiap _job_ dijalankan secara idempoten dan menulis log terstruktur ke Pino:
 
 1. **`expireLeases.job.js`:**
-   * Cari `Lease` dengan `status = 'ACTIVE'` dan `endDate < todayWIB` yang **tidak** memiliki `PaymentTransaction` bertipe `RENEWAL` berstatus `PENDING_VERIFICATION`.
-   * Per sewa dalam transaksi: ubah `Lease.status = 'ENDED'`, catat `AuditLog` (`actorId = null`, `action = 'LEASE_AUTO_ENDED'`), buat `Notification`. Biarkan `Room.status = 'OCCUPIED'`.
+   - Cari `Lease` dengan `status = 'ACTIVE'` dan `endDate < todayWIB` yang **tidak** memiliki `PaymentTransaction` bertipe `RENEWAL` berstatus `PENDING_VERIFICATION`.
+   - Per sewa dalam transaksi: ubah `Lease.status = 'ENDED'`, catat `AuditLog` (`actorId = null`, `action = 'LEASE_AUTO_ENDED'`), buat `Notification`. Biarkan `Room.status = 'OCCUPIED'`.
 2. **`markOverdueBills.job.js`:**
-   * Update `ServiceBill` dengan `status = 'UNPAID'` dan `dueDate < todayWIB` menjadi `status = 'OVERDUE'`, lalu buat `Notification` untuk tiap pengguna terdampak.
+   - Update `ServiceBill` dengan `status = 'UNPAID'` dan `dueDate < todayWIB` menjadi `status = 'OVERDUE'`, lalu buat `Notification` untuk tiap pengguna terdampak.
 3. **`leaseReminder.job.js`:**
-   * Cari `Lease` berstatus `ACTIVE` dengan selisih `endDate - todayWIB` tepat `7` atau `3` hari.
-   * Pastikan belum ada `Notification` bertipe `LEASE_REMINDER_H7` / `LEASE_REMINDER_H3` untuk `referenceId = lease.id` pada hari yang sama sebelum membuat notifikasi baru.
+   - Cari `Lease` berstatus `ACTIVE` dengan selisih `endDate - todayWIB` tepat `7` atau `3` hari.
+   - Pastikan belum ada `Notification` bertipe `LEASE_REMINDER_H7` / `LEASE_REMINDER_H3` untuk `referenceId = lease.id` pada hari yang sama sebelum membuat notifikasi baru.
 
 ### 6.2 Initial Seeding & Pemulihan Admin (`prisma/seed.js`)
 
-* Membuat akun Admin pertama dari `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` (jika belum ada), serta membuat `HouseRule` versi `1` dan entri `Discount` default (`6` bulan = `0%`, `12` bulan = `0%`).
-* Menyediakan skrip CLI terpisah (`npm run admin:recover`) untuk mereset password Admin melalui akses server apabila satu-satunya Admin lupa password (`BR-23`).
+- Membuat akun Admin pertama dari `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` (jika belum ada), serta membuat `HouseRule` versi `1` dan entri `Discount` default (`6` bulan = `0%`, `12` bulan = `0%`).
+- Menyediakan skrip CLI terpisah (`npm run admin:recover`) untuk mereset password Admin melalui akses server apabila satu-satunya Admin lupa password (`FR-01`).
 
 ---
 
@@ -832,6 +839,7 @@ SEED_ADMIN_PASSWORD=GantiPasswordKuat123!
 ### 7.2 Skenario Pengujian Kritis Backend
 
 Sebelum masuk ke integrasi Frontend, backend wajib lulus pengujian berikut:
+
 1. **Concurrency / Race Condition Test:** Kirim 2 permintaan paralel `POST /payments/initial-rent` untuk `roomId` yang sama menggunakan 2 akun berbeda $\rightarrow$ tepat 1 mengembalikan `201`, 1 mengembalikan `409`, hanya ada 1 transaksi di DB, dan berkas bukti dari permintaan gagal terhapus dari `storage/private/payments/`.
 2. **Boundary Date Test (WIB):** Uji `addMonths` pada 31 Jan $\rightarrow$ 28 Feb $\rightarrow$ perpanjang 1 bulan $\rightarrow$ 31 Mar, serta pengujian `ExpireLeasesJob` saat ada vs. tidak ada perpanjangan `PENDING_VERIFICATION`.
 3. **Security & Privacy Test:** Uji akses IDOR lintas pengguna pada `GET /files/...` dan `GET /payments/:id/receipt` (wajib `403`), pastikan akun `INACTIVE` langsung ditolak pada request berikutnya, dan pastikan output log Pino menyensor `password` serta `destinationNumber`.

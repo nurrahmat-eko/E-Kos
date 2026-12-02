@@ -359,7 +359,7 @@ Seluruh *job* dijalankan setiap hari pada pukul **00:00 WIB** (bersifat idempote
 
 | PRD (FR) | Spesifikasi SRS | Aturan Bisnis Tercakup |
 | --- | --- | --- |
-| FR-01 | SRS-1.1, SRS-1.2, SRS-1.3 | BR-08, BR-19, BR-23 |
+| FR-01 | SRS-1.1, SRS-1.2, SRS-1.3 | BR-08, BR-19 |
 | FR-02, FR-03 | SRS-2.1, SRS-2.2 | BR-03, BR-04, BR-06, BR-16, BR-21 |
 | FR-04, FR-05 | SRS-3.1, SRS-3.2 | BR-08, BR-09, BR-10, BR-11 |
 | FR-06 s.d. FR-11 | SRS-4.1 s.d. SRS-4.5 | BR-02 s.d. BR-07, BR-11, BR-12, BR-13, BR-15 |
@@ -369,4 +369,4 @@ Seluruh *job* dijalankan setiap hari pada pukul **00:00 WIB** (bersifat idempote
 | FR-16 | SRS-6.1, SRS-4.3, SRS-4.4 | BR-02, BR-18 |
 | FR-17 | `ExpireLeasesJob` | BR-02, BR-19 |
 | FR-18, FR-19, FR-20 | Modul 10, `LeaseReminderJob` | BR-06, BR-14, BR-20, BR-21 |
-| FR-21 | SRS-5.1 | BR-02, BR-11, BR-22 |
+| FR-21 | SRS-5.1 | BR-02, BR-07, BR-11 |

@@ -1,17 +1,17 @@
 # E-Kos — Product Requirements Document (PRD)
 
-*Sistem Informasi Penyewaan dan Pengelolaan Kos · Tagline: Cari Kos, Pesan Mudah, Tinggal Nyaman.*
+_Sistem Informasi Penyewaan dan Pengelolaan Kos · Tagline: Cari Kos, Pesan Mudah, Tinggal Nyaman._
 
-| Informasi | Keterangan |
-| --- | --- |
-| Nama produk | E-Kos |
-| Jenis aplikasi | Aplikasi web |
-| Status | Draft final sebagai dasar penyusunan SRS dan SDD. Keputusan yang belum final ada di Bagian 16 |
-| Pengguna utama | Calon penyewa, penyewa, dan admin/pemilik kos |
-| Model bisnis | Satu pemilik dan satu lokasi kos |
-| Model penyewaan MVP | Sewa langsung pada kamar kosong dengan pembayaran penuh, tanpa booking |
-| Pembayaran MVP | Simulasi pembayaran dengan unggah bukti dan verifikasi admin |
-| Pembayaran lanjutan | QRIS real-time (Bagian 15.1) |
+| Informasi           | Keterangan                                                                                    |
+| ------------------- | --------------------------------------------------------------------------------------------- |
+| Nama produk         | E-Kos                                                                                         |
+| Jenis aplikasi      | Aplikasi web                                                                                  |
+| Status              | Draft final sebagai dasar penyusunan SRS dan SDD. Keputusan yang belum final ada di Bagian 16 |
+| Pengguna utama      | Calon penyewa, penyewa, dan admin/pemilik kos                                                 |
+| Model bisnis        | Satu pemilik dan satu lokasi kos                                                              |
+| Model penyewaan MVP | Sewa langsung pada kamar kosong dengan pembayaran penuh, tanpa booking                        |
+| Pembayaran MVP      | Simulasi pembayaran dengan unggah bukti dan verifikasi admin                                  |
+| Pembayaran lanjutan | QRIS real-time (Bagian 15.1)                                                                  |
 
 **Cara membaca dokumen.** Bagian 1–14 mendefinisikan MVP. Bagian 15 memuat pengembangan fitur (QRIS real-time, booking, dan chatbot). Bagian 16 mencatat keputusan yang masih terbuka beserta keputusan yang telah ditetapkan.
 
@@ -51,43 +51,43 @@ Sistem memiliki dua peran akun: **Admin** dan **Penyewa**. Akun terdaftar yang b
 4. Pembayaran MVP berupa simulasi dengan unggah bukti pembayaran. Tidak ada uang sungguhan yang berpindah melalui aplikasi.
 5. Verifikasi identitas dan verifikasi pembayaran dilakukan manual oleh admin.
 6. Mata uang Rupiah (disimpan sebagai bilangan bulat tanpa desimal). Seluruh waktu sistem memakai zona waktu tunggal **WIB**.
-7. Penyewa boleh menempati kamar sejak sewa berstatus Aktif. Serah terima kunci dan penanganan penghuni yang terlambat *checkout* dilakukan admin di luar aplikasi.
+7. Penyewa boleh menempati kamar sejak sewa berstatus Aktif. Serah terima kunci dan penanganan penghuni yang terlambat _checkout_ dilakukan admin di luar aplikasi.
 8. Batasan MVP: tidak ada reservasi, DP, atau pemesanan di muka melalui alur pembayaran aplikasi, dan tidak ada notifikasi eksternal.
 
 ### 1.5 Istilah
 
-| Istilah | Definisi |
-| --- | --- |
-| Calon penyewa | Akun terdaftar yang belum memiliki peran Penyewa, termasuk yang identitasnya sedang diverifikasi atau mantan penyewa yang sewanya telah berakhir/dibatalkan. |
-| Penyewa | Pengguna dengan sewa aktif. Peran diberikan setelah pembayaran sewa awal disetujui atau setelah admin membuat sewa manual. |
-| Admin | Pemilik kos atau pihak yang diberi kewenangan penuh mengelola sistem. |
-| Penyewaan langsung | Penyewaan kamar berstatus Tersedia saat itu juga, tanpa reservasi di muka. |
-| Sewa manual | Sewa yang dibuat langsung oleh admin untuk penghuni di luar alur pembayaran aplikasi (seperti penghuni lama atau kesepakatan DP di luar aplikasi). |
-| Penguncian kamar | Status sementara Terkunci selama pembayaran sewa awal menunggu keputusan admin, untuk mencegah penyewaan ganda. |
-| Verifikasi identitas | Pemeriksaan admin terhadap data dan dokumen identitas pengguna. |
-| Verifikasi pembayaran | Pemeriksaan dan keputusan admin terhadap catatan dan bukti pembayaran simulasi. |
-| Penolakan sementara | Keputusan yang meminta pengguna memperbaiki dokumen atau data identitas. |
-| Refund | Pengajuan pengembalian pembayaran sewa yang dicatat melalui sistem. Pada MVP, proses ini disimulasikan. |
-| Masa sewa | Periode dari tanggal mulai sampai tanggal akhir yang tercatat pada sewa, dihitung berbasis hari penuh (WIB). |
-| Tanggal acuan | Tanggal jangkar yang disimpan pada sewa sebagai dasar perhitungan tanggal akhir bersama bulan akumulasi. |
-| MVP | Minimum Viable Product, versi awal dengan fitur inti yang wajib tersedia. |
+| Istilah               | Definisi                                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Calon penyewa         | Akun terdaftar yang belum memiliki peran Penyewa, termasuk yang identitasnya sedang diverifikasi atau mantan penyewa yang sewanya telah berakhir/dibatalkan. |
+| Penyewa               | Pengguna dengan sewa aktif. Peran diberikan setelah pembayaran sewa awal disetujui atau setelah admin membuat sewa manual.                                   |
+| Admin                 | Pemilik kos atau pihak yang diberi kewenangan penuh mengelola sistem.                                                                                        |
+| Penyewaan langsung    | Penyewaan kamar berstatus Tersedia saat itu juga, tanpa reservasi di muka.                                                                                   |
+| Sewa manual           | Sewa yang dibuat langsung oleh admin untuk penghuni di luar alur pembayaran aplikasi (seperti penghuni lama atau kesepakatan DP di luar aplikasi).           |
+| Penguncian kamar      | Status sementara Terkunci selama pembayaran sewa awal menunggu keputusan admin, untuk mencegah penyewaan ganda.                                              |
+| Verifikasi identitas  | Pemeriksaan admin terhadap data dan dokumen identitas pengguna.                                                                                              |
+| Verifikasi pembayaran | Pemeriksaan dan keputusan admin terhadap catatan dan bukti pembayaran simulasi.                                                                              |
+| Penolakan sementara   | Keputusan yang meminta pengguna memperbaiki dokumen atau data identitas.                                                                                     |
+| Refund                | Pengajuan pengembalian pembayaran sewa yang dicatat melalui sistem. Pada MVP, proses ini disimulasikan.                                                      |
+| Masa sewa             | Periode dari tanggal mulai sampai tanggal akhir yang tercatat pada sewa, dihitung berbasis hari penuh (WIB).                                                 |
+| Tanggal acuan         | Tanggal jangkar yang disimpan pada sewa sebagai dasar perhitungan tanggal akhir bersama bulan akumulasi.                                                     |
+| MVP                   | Minimum Viable Product, versi awal dengan fitur inti yang wajib tersedia.                                                                                    |
 
 ---
 
 ## 2. Permasalahan dan Solusi
 
-| Permasalahan | Solusi E-Kos |
-| --- | --- |
-| Informasi kamar dan harga tersebar atau harus ditanyakan langsung. | Halaman informasi kamar, fasilitas, harga, dan aturan kos. |
-| Admin kesulitan memantau identitas dan pembayaran yang menunggu keputusan. | Antrean verifikasi beserta status, lama menunggu, dan penanda terlambat ditinjau pada dashboard. |
-| Kamar dapat disewa ganda. | Penyewaan hanya pada kamar Tersedia, dengan penguncian kamar saat pembayaran dikirim. |
-| Verifikasi identitas tanpa alur terstruktur. | Unggah dokumen, status verifikasi, alasan penolakan, dan unggah ulang. |
-| Pembayaran sulit dilacak dan diverifikasi. | Simulasi pembayaran dengan unggah bukti, verifikasi admin, riwayat transaksi, dan bukti otomatis. |
-| Penghuni lama sulit dicatat ke dalam sistem tanpa membayar ulang. | Fitur buat sewa manual oleh admin yang tercatat di audit log. |
-| Pengembalian pembayaran tidak tercatat. | Pengajuan refund dengan tujuan pengembalian, batas waktu, pengajuan ulang terbatas, dan status. |
-| Tagihan layanan tambahan tidak terpantau. | Pencatatan tagihan, status keterlambatan, dan verifikasi pembayarannya. |
-| Pengaduan sulit dipantau. | Status pengaduan dan catatan tindak lanjut. |
-| Penyewa lupa masa sewa berakhir, tagihan jatuh tempo, atau perubahan status. | Pengingat dan notifikasi perubahan status pada portal. |
+| Permasalahan                                                                 | Solusi E-Kos                                                                                      |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Informasi kamar dan harga tersebar atau harus ditanyakan langsung.           | Halaman informasi kamar, fasilitas, harga, dan aturan kos.                                        |
+| Admin kesulitan memantau identitas dan pembayaran yang menunggu keputusan.   | Antrean verifikasi beserta status, lama menunggu, dan penanda terlambat ditinjau pada dashboard.  |
+| Kamar dapat disewa ganda.                                                    | Penyewaan hanya pada kamar Tersedia, dengan penguncian kamar saat pembayaran dikirim.             |
+| Verifikasi identitas tanpa alur terstruktur.                                 | Unggah dokumen, status verifikasi, alasan penolakan, dan unggah ulang.                            |
+| Pembayaran sulit dilacak dan diverifikasi.                                   | Simulasi pembayaran dengan unggah bukti, verifikasi admin, riwayat transaksi, dan bukti otomatis. |
+| Penghuni lama sulit dicatat ke dalam sistem tanpa membayar ulang.            | Fitur buat sewa manual oleh admin yang tercatat di audit log.                                     |
+| Pengembalian pembayaran tidak tercatat.                                      | Pengajuan refund dengan tujuan pengembalian, batas waktu, pengajuan ulang terbatas, dan status.   |
+| Tagihan layanan tambahan tidak terpantau.                                    | Pencatatan tagihan, status keterlambatan, dan verifikasi pembayarannya.                           |
+| Pengaduan sulit dipantau.                                                    | Status pengaduan dan catatan tindak lanjut.                                                       |
+| Penyewa lupa masa sewa berakhir, tagihan jatuh tempo, atau perubahan status. | Pengingat dan notifikasi perubahan status pada portal.                                            |
 
 ---
 
@@ -129,19 +129,19 @@ Sistem memiliki dua peran akun: **Admin** dan **Penyewa**. Akun terdaftar yang b
 
 ### 3.2 Matriks Hak Akses
 
-| Fitur | Pengunjung | Calon penyewa | Penyewa | Admin |
-| --- | --- | --- | --- | --- |
-| Melihat informasi kos dan kamar | Ya | Ya | Ya | Ya |
-| Mengunggah identitas | Tidak | Ya | Hanya jika admin meminta pembaruan | Memeriksa |
-| Memilih kamar dan menyewa | Tidak | Ya, setelah identitas Disetujui | Tidak (satu sewa aktif) | Membuat sewa manual |
-| Simulasi pembayaran dan unggah bukti | Tidak | Ya (sewa awal; dan tagihan belum lunas bagi mantan penyewa) | Ya (perpanjangan dan tagihan) | Memverifikasi |
-| Melihat transaksi dan bukti pribadi | Tidak | Ya, milik sendiri (hanya baca) | Ya | Ya |
-| Mengajukan refund | Tidak | Tidak (hanya baca status terdahulu) | Ya | Memproses |
-| Mengajukan pengaduan | Tidak | Tidak (hanya baca riwayat terdahulu) | Ya | Menindaklanjuti |
-| Memperpanjang sewa | Tidak | Tidak | Ya | Memverifikasi pembayaran |
-| Mengelola data kamar dan harga | Tidak | Tidak | Tidak | Ya |
-| Mengelola tagihan | Tidak | Melihat riwayat; membayar jika belum lunas | Melihat dan membayar | Ya |
-| Mengelola pengguna (lihat, reset password, nonaktifkan/aktifkan) | Tidak | Tidak | Tidak | Ya |
+| Fitur                                                            | Pengunjung | Calon penyewa                                               | Penyewa                            | Admin                    |
+| ---------------------------------------------------------------- | ---------- | ----------------------------------------------------------- | ---------------------------------- | ------------------------ |
+| Melihat informasi kos dan kamar                                  | Ya         | Ya                                                          | Ya                                 | Ya                       |
+| Mengunggah identitas                                             | Tidak      | Ya                                                          | Hanya jika admin meminta pembaruan | Memeriksa                |
+| Memilih kamar dan menyewa                                        | Tidak      | Ya, setelah identitas Disetujui                             | Tidak (satu sewa aktif)            | Membuat sewa manual      |
+| Simulasi pembayaran dan unggah bukti                             | Tidak      | Ya (sewa awal; dan tagihan belum lunas bagi mantan penyewa) | Ya (perpanjangan dan tagihan)      | Memverifikasi            |
+| Melihat transaksi dan bukti pribadi                              | Tidak      | Ya, milik sendiri (hanya baca)                              | Ya                                 | Ya                       |
+| Mengajukan refund                                                | Tidak      | Tidak (hanya baca status terdahulu)                         | Ya                                 | Memproses                |
+| Mengajukan pengaduan                                             | Tidak      | Tidak (hanya baca riwayat terdahulu)                        | Ya                                 | Menindaklanjuti          |
+| Memperpanjang sewa                                               | Tidak      | Tidak                                                       | Ya                                 | Memverifikasi pembayaran |
+| Mengelola data kamar dan harga                                   | Tidak      | Tidak                                                       | Tidak                              | Ya                       |
+| Mengelola tagihan                                                | Tidak      | Melihat riwayat; membayar jika belum lunas                  | Melihat dan membayar               | Ya                       |
+| Mengelola pengguna (lihat, reset password, nonaktifkan/aktifkan) | Tidak      | Tidak                                                       | Tidak                              | Ya                       |
 
 **Prinsip akses:** setiap pengguna hanya boleh melihat data pribadinya sendiri. Seluruh akun Admin memiliki hak penuh yang sama. Seluruh pemeriksaan hak akses dilakukan di sisi server.
 
@@ -168,6 +168,7 @@ Sistem memiliki dua peran akun: **Admin** dan **Penyewa**. Akun terdaftar yang b
 15. Penanganan berakhirnya masa sewa secara otomatis pukul 00:00 WIB.
 16. Dashboard admin, notifikasi perubahan status di portal, dan pengingat.
 17. Laporan transaksi, aktivitas operasional dasar, dan riwayat audit.
+18. Pembatalan mandiri oleh pengguna atas pembayaran miliknya yang masih Menunggu Verifikasi.
 
 ### 4.2 Di Luar MVP (Pengembangan Lanjutan)
 
@@ -180,7 +181,7 @@ Sistem memiliki dua peran akun: **Admin** dan **Penyewa**. Akun terdaftar yang b
 - Integrasi layanan eksternal untuk verifikasi identitas.
 - Otomatisasi penuh perpanjangan sewa dan penagihan.
 - Banyak lokasi atau banyak pemilik kos.
-- Uang jaminan (*deposit*), denda keterlambatan, pindah kamar, *checkout* lebih awal, pengusiran penghuni, dan kamar untuk lebih dari satu penghuni.
+- Uang jaminan (_deposit_), denda keterlambatan, pindah kamar, _checkout_ lebih awal, pengusiran penghuni, dan kamar untuk lebih dari satu penghuni.
 
 ---
 
@@ -188,7 +189,7 @@ Sistem memiliki dua peran akun: **Admin** dan **Penyewa**. Akun terdaftar yang b
 
 ### BR-01 — Model Pengelolaan Kos
 
-Sistem hanya mengelola satu lokasi kos dan satu pemilik pada MVP. Admin bertanggung jawab atas pengelolaan operasional dan data kos. Akun Admin dibuat melalui *seed* awal oleh pemilik, dapat berjumlah lebih dari satu, dan seluruhnya memiliki hak penuh.
+Sistem hanya mengelola satu lokasi kos dan satu pemilik pada MVP. Admin bertanggung jawab atas pengelolaan operasional dan data kos. Akun Admin dibuat melalui _seed_ awal oleh pemilik, dapat berjumlah lebih dari satu, dan seluruhnya memiliki hak penuh.
 
 ### BR-02 — Periode Sewa dan Perhitungan Tanggal
 
@@ -196,7 +197,7 @@ Sistem hanya mengelola satu lokasi kos dan satu pemilik pada MVP. Admin bertangg
 - Setiap sewa menyimpan **tanggal acuan** dan **bulan akumulasi**. Tanggal akhir selalu dihitung dengan menambahkan total bulan akumulasi ke tanggal acuan menggunakan bulan kalender. Jika tanggal tersebut tidak ada pada bulan tujuan, dipakai hari terakhir bulan itu.
   - **Sewa dari aplikasi:** tanggal acuan = tanggal mulai sewa; bulan akumulasi dimulai dari jumlah bulan sewa awal.
   - **Sewa manual:** tanggal acuan = tanggal akhir yang diisi admin; bulan akumulasi dimulai dari 0.
-  - *Contoh:* sewa aplikasi mulai 31 Januari 2027 untuk 1 bulan berakhir pada 28 Februari 2027. Setelah diperpanjang 1 bulan (akumulasi menjadi 2 bulan), tanggal akhir menjadi 31 Maret 2027 (31 Januari + 2 bulan), bukan 28 Maret.
+  - _Contoh:_ sewa aplikasi mulai 31 Januari 2027 untuk 1 bulan berakhir pada 28 Februari 2027. Setelah diperpanjang 1 bulan (akumulasi menjadi 2 bulan), tanggal akhir menjadi 31 Maret 2027 (31 Januari + 2 bulan), bukan 28 Maret.
 - Perhitungan masa sewa berbasis hari tanpa jam pada zona waktu tunggal **WIB**:
   - Sewa berstatus Aktif sejak admin menyetujui pembayaran sewa awal (atau sejak admin membuat sewa manual).
   - Tanggal akhir termasuk ke dalam masa sewa, sehingga penyewa tetap Aktif hingga pukul 23:59:59 WIB pada tanggal akhir.
@@ -206,7 +207,7 @@ Sistem hanya mengelola satu lokasi kos dan satu pemilik pada MVP. Admin bertangg
 - `RentalPrice` menyimpan harga bulanan per tipe kamar, sedangkan `Discount` menyimpan persentase diskon per periode sewa jangka panjang. Nominal harga dan diskon belum ditetapkan (K-01, K-02).
 - Rumus perhitungan total sewa:
   $$\text{total sewa} = \text{harga bulanan} \times \text{jumlah bulan} \times (1 - \text{diskon})$$
-- Seluruh nominal disimpan sebagai bilangan bulat Rupiah (tanpa *floating-point*). Total sewa dihitung satu kali untuk seluruh periode lalu dibulatkan ke Rupiah terdekat (*round half-up*), bukan dibulatkan per bulan. Rincian harga bulanan, jumlah bulan, dan diskon wajib ditampilkan kepada pengguna sebelum membayar.
+- Seluruh nominal disimpan sebagai bilangan bulat Rupiah (tanpa _floating-point_). Total sewa dihitung satu kali untuk seluruh periode lalu dibulatkan ke Rupiah terdekat (_round half-up_), bukan dibulatkan per bulan. Rincian harga bulanan, jumlah bulan, dan diskon wajib ditampilkan kepada pengguna sebelum membayar.
 - Nominal dikunci pada transaksi saat pembayaran dikirim. Perubahan harga atau diskon oleh admin hanya berlaku untuk transaksi baru; perpanjangan memakai harga dan diskon yang berlaku saat pembayaran perpanjangan dikirim.
 
 ### BR-04 — Penyewaan Langsung, Pembayaran Penuh, dan Sewa Manual
@@ -227,9 +228,9 @@ Sistem hanya mengelola satu lokasi kos dan satu pemilik pada MVP. Admin bertangg
 
 - Saat pembayaran sewa awal dikirim, sistem memvalidasi ulang bahwa berkas bukti valid, kamar masih Tersedia, pengguna belum memiliki transaksi sewa awal Menunggu Verifikasi, dan BR-11 terpenuhi. Jika seluruhnya lolos, kamar menjadi Terkunci dan transaksi dicatat dalam satu langkah atomik. Jika gagal, pengguna diberi tahu dan tidak ada transaksi maupun penguncian yang dicatat.
 - Satu pengguna maksimal memiliki satu transaksi sewa awal berstatus Menunggu Verifikasi. Pengiriman kedua ditolak sistem dengan pesan yang jelas.
-- Kunci berakhir saat admin memutuskan: pembayaran disetujui (kamar menjadi Terisi) atau pembayaran ditolak (kamar menjadi Tersedia).
+- Kunci berakhir saat admin memutuskan atau pengguna membatalkan: pembayaran disetujui (kamar menjadi Terisi), pembayaran ditolak, atau pembayaran dibatalkan mandiri oleh pengguna (kamar menjadi Tersedia). Efek pembatalan mandiri mengikuti jenis transaksi: pada sewa awal kamar kembali Tersedia; pada tagihan layanan status tagihan kembali Belum Dibayar atau Terlambat sesuai jatuh tempo; pada perpanjangan yang dibatalkan setelah tanggal akhir lewat, sewa langsung menjadi Berakhir.
 - Melihat atau memilih kamar tidak mengunci kamar.
-- Tidak ada kedaluwarsa otomatis pada MVP. Admin memantau kamar Terkunci beserta lama terkunci pada dashboard berdasarkan target waktu tinjauan (K-03). Jika melewati batas target, dashboard menandai transaksi sebagai **"Terlambat ditinjau"** tanpa *auto-approve*.
+- Tidak ada kedaluwarsa otomatis pada MVP. Admin memantau kamar Terkunci beserta lama terkunci pada dashboard berdasarkan target waktu tinjauan (K-03). Jika melewati batas target, dashboard menandai transaksi sebagai **"Terlambat ditinjau"** tanpa _auto-approve_.
 
 ### BR-07 — Awal, Akhir Masa Sewa, dan Sewa Manual
 
@@ -261,13 +262,14 @@ Admin dapat menolak final jika persyaratan tidak terpenuhi atau tidak dapat dise
 - Satu pengguna hanya boleh memiliki satu sewa aktif.
 - Satu nomor identitas tidak boleh digunakan pada dua sewa aktif. Penyewa dianggap sama dengan penghuni.
 - Saat verifikasi identitas, sistem hanya **menandai** nomor identitas yang sedang dipakai oleh akun lain yang memiliki sewa aktif.
-- Saat pembayaran sewa awal dikirim (atau saat admin membuat sewa manual), sistem melakukan **pemblokiran keras** dengan pesan *"Nomor identitas sedang dipakai pada sewa aktif lain, hubungi admin"*. Tidak ada penguncian kamar dan tidak ada transaksi yang dicatat.
+- Saat pembayaran sewa awal dikirim (atau saat admin membuat sewa manual), sistem melakukan **pemblokiran keras** dengan pesan _"Nomor identitas sedang dipakai pada sewa aktif lain, hubungi admin"_. Tidak ada penguncian kamar dan tidak ada transaksi yang dicatat.
 
 ### BR-12 — Penolakan Pembayaran dan Percobaan Baru
 
 - Admin memeriksa keterbacaan bukti pembayaran dan kesesuaian nominal dengan tagihan. Alasan penolakan yang sah meliputi: bukti tidak terbaca, nominal tidak sesuai, atau bukti tidak valid. Alasan wajib dicantumkan.
 - Penolakan pembayaran sewa awal melepas kunci kamar (kamar menjadi Tersedia). Penolakan pembayaran tidak memengaruhi status identitas.
 - Pengguna dapat memulai percobaan baru dari pemilihan kamar selama kamar masih Tersedia. Setiap percobaan adalah transaksi tersendiri beserta bukti bayarnya; transaksi yang ditolak tidak boleh dihapus.
+- **Pembatalan mandiri:** selama pembayaran masih Menunggu Verifikasi, pengguna pemilik transaksi dapat membatalkannya. Status transaksi menjadi Dibatalkan (transaksi tidak dihapus) dengan efek yang sama seperti penolakan: sewa awal melepas kunci kamar (kamar menjadi Tersedia), tagihan layanan kembali Belum Dibayar atau Terlambat sesuai jatuh tempo, dan perpanjangan yang dibatalkan setelah tanggal akhir lewat membuat sewa langsung Berakhir. Pembatalan dicatat di AuditLog.
 
 ### BR-13 — Bukti Transaksi
 
@@ -281,7 +283,7 @@ Setiap transaksi memiliki bukti otomatis yang memuat sekurang-kurangnya: nomor a
 - **Nominal:** refund penuh sesuai nominal transaksi.
 - **Alasan penolakan dan pengajuan ulang:** satu-satunya alasan formal yang membolehkan admin menolak refund adalah **data tujuan tidak valid** (alasan wajib dicatat). Jika ditolak, penyewa boleh mengajukan ulang **satu kali**, paling lambat 24 jam sejak penolakan. Pengajuan ulang dicatat sebagai entri `RefundRequest` baru (tidak menimpa pengajuan yang ditolak).
 - **Batas pengajuan:** satu transaksi maksimal memiliki satu pengajuan aktif, satu refund yang disetujui, dan maksimal satu kali pengajuan ulang.
-- **Pemrosesan:** admin meninjau dan memutuskan paling lambat 48 jam sejak pengajuan diterima. Jika melewati batas 48 jam, dashboard menandai pengajuan sebagai **"Terlambat ditinjau"** tanpa *auto-approve*.
+- **Pemrosesan:** admin meninjau dan memutuskan paling lambat 48 jam sejak pengajuan diterima. Jika melewati batas 48 jam, dashboard menandai pengajuan sebagai **"Terlambat ditinjau"** tanpa _auto-approve_.
 - **Blokir dua arah dengan perpanjangan:**
   - Selama ada pengajuan refund berstatus Menunggu Tinjauan atau Sedang Ditinjau, penyewa tidak dapat mengajukan perpanjangan sewa.
   - Refund sewa awal tidak dapat diajukan jika sudah ada perpanjangan yang berstatus Disetujui maupun Menunggu Verifikasi atas sewa tersebut.
@@ -302,7 +304,7 @@ Layanan tambahan seperti Wi-Fi dapat ditagihkan melalui aplikasi. Sistem mencata
 
 ### BR-17 — Pengaduan
 
-Penyewa dapat mengajukan pengaduan dan melihat perkembangannya. Admin memperbarui status dan memberi catatan tindak lanjut. Status: Diajukan, Diproses, Selesai. Pengaduan yang sudah Selesai tidak dapat dibuka kembali (*reopen*); jika masalah belum tuntas, penyewa mengajukan pengaduan baru. Catatan ditandai sebagai internal atau terlihat penyewa; hanya yang terlihat penyewa ditampilkan kepadanya.
+Penyewa dapat mengajukan pengaduan dan melihat perkembangannya. Admin memperbarui status dan memberi catatan tindak lanjut. Status: Diajukan, Diproses, Selesai. Pengaduan yang sudah Selesai tidak dapat dibuka kembali (_reopen_); jika masalah belum tuntas, penyewa mengajukan pengaduan baru. Catatan ditandai sebagai internal atau terlihat penyewa; hanya yang terlihat penyewa ditampilkan kepadanya.
 
 ### BR-18 — Perpanjangan Masa Sewa
 
@@ -325,7 +327,7 @@ Sistem menampilkan pengingat masa sewa yang mendekati akhir dan tagihan layanan 
 
 ### BR-21 — Riwayat dan Audit
 
-Perubahan penting (verifikasi identitas, keputusan pembayaran, pemrosesan refund, pembuatan sewa manual, perubahan status kamar dan sewa, perubahan status pengaduan, pembatalan tagihan, reset password oleh admin, penonaktifan/pengaktifan akun, dan perubahan harga) harus memiliki catatan waktu (WIB) dan pelaku pada AuditLog. Riwayat transaksi, bukti bayar, dan pengajuan refund tidak boleh dihapus untuk menyembunyikan data yang gagal atau ditolak.
+Perubahan penting (verifikasi identitas, keputusan dan pembatalan pembayaran, pemrosesan refund, pembuatan sewa manual, perubahan status kamar dan sewa, perubahan status pengaduan, pembatalan tagihan, reset password oleh admin, penonaktifan/pengaktifan akun, dan perubahan harga) harus memiliki catatan waktu (WIB) dan pelaku pada AuditLog. Riwayat transaksi, bukti bayar, dan pengajuan refund tidak boleh dihapus untuk menyembunyikan data yang gagal atau ditolak.
 
 ---
 
@@ -415,16 +417,16 @@ Status berikut menjadi dasar SRS dan desain basis data. Status identitas, kamar,
 
 ### 7.1 Daftar Status
 
-| Objek | Status |
-| --- | --- |
+| Objek                         | Status                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------ |
 | Identitas (melekat pada akun) | Belum Diunggah, Menunggu Verifikasi, Perlu Perbaikan, Disetujui, Ditolak Final |
-| Kamar | Tersedia, Terkunci, Terisi, Dalam Perawatan |
-| Sewa | Aktif, Berakhir, Dibatalkan |
-| Pembayaran (MVP) | Menunggu Verifikasi, Disetujui, Ditolak |
-| Refund | Menunggu Tinjauan, Sedang Ditinjau, Disetujui, Ditolak, Selesai |
-| Tagihan | Belum Dibayar, Menunggu Verifikasi, Lunas, Terlambat, Dibatalkan |
-| Pengaduan | Diajukan, Diproses, Selesai |
-| Akun Pengguna | Aktif, Nonaktif |
+| Kamar                         | Tersedia, Terkunci, Terisi, Dalam Perawatan                                    |
+| Sewa                          | Aktif, Berakhir, Dibatalkan                                                    |
+| Pembayaran (MVP)              | Menunggu Verifikasi, Disetujui, Ditolak, Dibatalkan                            |
+| Refund                        | Menunggu Tinjauan, Sedang Ditinjau, Disetujui, Ditolak, Selesai                |
+| Tagihan                       | Belum Dibayar, Menunggu Verifikasi, Lunas, Terlambat, Dibatalkan               |
+| Pengaduan                     | Diajukan, Diproses, Selesai                                                    |
+| Akun Pengguna                 | Aktif, Nonaktif                                                                |
 
 Perlu Perbaikan menunjukkan penolakan sementara, bukan permanen. Pada refund MVP, Selesai berarti proses simulasi dan pencatatan telah selesai, bukan bukti pengembalian uang sungguhan. Sewa belum ada sebelum pembayaran sewa awal disetujui atau dibuat manual oleh admin.
 
@@ -432,79 +434,82 @@ Perlu Perbaikan menunjukkan penolakan sementara, bukan permanen. Pada refund MVP
 
 **Identitas**
 
-| Dari | Ke | Pelaku | Syarat |
-| --- | --- | --- | --- |
-| Belum Diunggah | Menunggu Verifikasi | Pengguna | Data dan dokumen terkirim |
-| Menunggu Verifikasi | Disetujui | Admin | Dokumen memenuhi syarat |
-| Menunggu Verifikasi | Perlu Perbaikan | Admin | Alasan dan instruksi wajib |
-| Menunggu Verifikasi | Ditolak Final | Admin | Alasan wajib |
-| Perlu Perbaikan | Menunggu Verifikasi | Pengguna | Dokumen diunggah ulang |
-| Disetujui | Perlu Perbaikan | Admin | Pembaruan diminta, alasan wajib |
+| Dari                | Ke                  | Pelaku   | Syarat                          |
+| ------------------- | ------------------- | -------- | ------------------------------- |
+| Belum Diunggah      | Menunggu Verifikasi | Pengguna | Data dan dokumen terkirim       |
+| Menunggu Verifikasi | Disetujui           | Admin    | Dokumen memenuhi syarat         |
+| Menunggu Verifikasi | Perlu Perbaikan     | Admin    | Alasan dan instruksi wajib      |
+| Menunggu Verifikasi | Ditolak Final       | Admin    | Alasan wajib                    |
+| Perlu Perbaikan     | Menunggu Verifikasi | Pengguna | Dokumen diunggah ulang          |
+| Disetujui           | Perlu Perbaikan     | Admin    | Pembaruan diminta, alasan wajib |
 
 **Kamar**
 
-| Dari | Ke | Pelaku | Syarat |
-| --- | --- | --- | --- |
-| Tersedia | Terkunci | Sistem | Pembayaran sewa awal dikirim dan seluruh validasi lolos |
-| Terkunci | Terisi | Sistem | Admin menyetujui pembayaran |
-| Terkunci | Tersedia | Sistem | Admin menolak pembayaran |
-| Tersedia | Terisi | Sistem | Admin membuat sewa manual |
-| Tersedia | Dalam Perawatan | Admin | Kamar tidak terkunci |
-| Dalam Perawatan | Tersedia | Admin | Kamar siap disewa |
-| Terisi | Tersedia | Sistem | Refund sewa awal disetujui |
-| Terisi | Tersedia atau Dalam Perawatan | Admin | Sewa sudah Berakhir |
+| Dari            | Ke                            | Pelaku | Syarat                                                  |
+| --------------- | ----------------------------- | ------ | ------------------------------------------------------- |
+| Tersedia        | Terkunci                      | Sistem | Pembayaran sewa awal dikirim dan seluruh validasi lolos |
+| Terkunci        | Terisi                        | Sistem | Admin menyetujui pembayaran                             |
+| Terkunci        | Tersedia                      | Sistem | Admin menolak pembayaran                                |
+| Terkunci | Tersedia | Sistem | Pengguna membatalkan pembayaran sewa awal yang masih Menunggu Verifikasi |
+| Tersedia        | Terisi                        | Sistem | Admin membuat sewa manual                               |
+| Tersedia        | Dalam Perawatan               | Admin  | Kamar tidak terkunci                                    |
+| Dalam Perawatan | Tersedia                      | Admin  | Kamar siap disewa                                       |
+| Terisi          | Tersedia                      | Sistem | Refund sewa awal disetujui                              |
+| Terisi          | Tersedia atau Dalam Perawatan | Admin  | Sewa sudah Berakhir                                     |
 
 Status Terkunci hanya diubah oleh sistem. Kamar dengan sewa Aktif tidak dapat diubah manual.
 
 **Sewa**
 
-| Dari | Ke | Pelaku | Syarat |
-| --- | --- | --- | --- |
-| (belum ada) | Aktif | Sistem | Pembayaran sewa awal disetujui |
-| (belum ada) | Aktif | Admin | Sewa manual dibuat dan validasi lolos |
-| Aktif | Berakhir | Sistem | Pukul 00:00 WIB setelah tanggal akhir (tanpa perpanjangan Menunggu Verifikasi); atau perpanjangan lewat tanggal akhir ditolak; atau refund perpanjangan mengembalikan tanggal akhir ke tanggal yang sudah lewat |
-| Aktif | Dibatalkan | Sistem | Refund sewa awal disetujui |
+| Dari        | Ke         | Pelaku | Syarat                                                                                                                                                                                                          |
+| ----------- | ---------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (belum ada) | Aktif      | Sistem | Pembayaran sewa awal disetujui                                                                                                                                                                                  |
+| (belum ada) | Aktif      | Admin  | Sewa manual dibuat dan validasi lolos                                                                                                                                                                           |
+| Aktif       | Berakhir   | Sistem | Pukul 00:00 WIB setelah tanggal akhir (tanpa perpanjangan Menunggu Verifikasi); atau perpanjangan lewat tanggal akhir ditolak atau dibatalkan pengguna; atau refund perpanjangan mengembalikan tanggal akhir ke tanggal yang sudah lewat |
+| Aktif       | Dibatalkan | Sistem | Refund sewa awal disetujui                                                                                                                                                                                      |
 
 **Pembayaran dan Refund**
 
-| Objek | Dari | Ke | Pelaku | Syarat |
-| --- | --- | --- | --- | --- |
-| Pembayaran | (baru) | Menunggu Verifikasi | Sistem | Simulasi dan bukti bayar dikirim dan lolos validasi |
-| Pembayaran | Menunggu Verifikasi | Disetujui | Admin | Bukti terbaca dan nominal sesuai |
-| Pembayaran | Menunggu Verifikasi | Ditolak | Admin | Alasan sah wajib |
-| Refund | (baru) | Menunggu Tinjauan | Sistem | Lolos validasi jendela 24 jam (pertama) atau 24 jam sejak penolakan (pengajuan ulang maks. 1 kali) |
-| Refund | Menunggu Tinjauan | Sedang Ditinjau | Admin | Mulai ditinjau |
-| Refund | Menunggu Tinjauan atau Sedang Ditinjau | Disetujui | Admin | Target maksimal 48 jam sejak diterima |
-| Refund | Menunggu Tinjauan atau Sedang Ditinjau | Ditolak | Admin | Hanya karena data tujuan tidak valid, alasan wajib |
-| Refund | Disetujui | Selesai | Admin | Pencatatan simulasi selesai |
+| Objek      | Dari                                   | Ke                  | Pelaku | Syarat                                                                                             |
+| ---------- | -------------------------------------- | ------------------- | ------ | -------------------------------------------------------------------------------------------------- |
+| Pembayaran | (baru)                                 | Menunggu Verifikasi | Sistem | Simulasi dan bukti bayar dikirim dan lolos validasi                                                |
+| Pembayaran | Menunggu Verifikasi                    | Disetujui           | Admin  | Bukti terbaca dan nominal sesuai                                                                   |
+| Pembayaran | Menunggu Verifikasi                    | Ditolak             | Admin  | Alasan sah wajib                                                                                   |
+| Pembayaran | Menunggu Verifikasi | Dibatalkan | Pengguna | Hanya saat Menunggu Verifikasi; transaksi tidak dihapus |
+| Refund     | (baru)                                 | Menunggu Tinjauan   | Sistem | Lolos validasi jendela 24 jam (pertama) atau 24 jam sejak penolakan (pengajuan ulang maks. 1 kali) |
+| Refund     | Menunggu Tinjauan                      | Sedang Ditinjau     | Admin  | Mulai ditinjau                                                                                     |
+| Refund     | Menunggu Tinjauan atau Sedang Ditinjau | Disetujui           | Admin  | Target maksimal 48 jam sejak diterima                                                              |
+| Refund     | Menunggu Tinjauan atau Sedang Ditinjau | Ditolak             | Admin  | Hanya karena data tujuan tidak valid, alasan wajib                                                 |
+| Refund     | Disetujui                              | Selesai             | Admin  | Pencatatan simulasi selesai                                                                        |
 
 **Tagihan Layanan Tambahan**
 
-| Dari | Ke | Pelaku | Syarat |
-| --- | --- | --- | --- |
-| (baru) | Belum Dibayar | Admin | Tagihan dibuat |
-| Belum Dibayar | Terlambat | Sistem | Melewati tanggal jatuh tempo |
-| Belum Dibayar | Menunggu Verifikasi | Penyewa / mantan penyewa | Simulasi pembayaran dan bukti bayar dikirim |
-| Terlambat | Menunggu Verifikasi | Penyewa / mantan penyewa | Simulasi pembayaran dan bukti bayar dikirim |
-| Menunggu Verifikasi | Lunas | Admin | Pembayaran disetujui |
-| Menunggu Verifikasi | Belum Dibayar | Admin | Pembayaran ditolak (alasan wajib) dan belum lewat jatuh tempo |
-| Menunggu Verifikasi | Terlambat | Admin | Pembayaran ditolak (alasan wajib) dan sudah lewat jatuh tempo |
-| Belum Dibayar atau Terlambat | Dibatalkan | Admin | Alasan wajib (tidak diizinkan dari Menunggu Verifikasi) |
+| Dari                         | Ke                  | Pelaku                   | Syarat                                                        |
+| ---------------------------- | ------------------- | ------------------------ | ------------------------------------------------------------- |
+| (baru)                       | Belum Dibayar       | Admin                    | Tagihan dibuat                                                |
+| Belum Dibayar                | Terlambat           | Sistem                   | Melewati tanggal jatuh tempo                                  |
+| Belum Dibayar                | Menunggu Verifikasi | Penyewa / mantan penyewa | Simulasi pembayaran dan bukti bayar dikirim                   |
+| Terlambat                    | Menunggu Verifikasi | Penyewa / mantan penyewa | Simulasi pembayaran dan bukti bayar dikirim                   |
+| Menunggu Verifikasi          | Lunas               | Admin                    | Pembayaran disetujui                                          |
+| Menunggu Verifikasi          | Belum Dibayar       | Admin                    | Pembayaran ditolak (alasan wajib) dan belum lewat jatuh tempo |
+| Menunggu Verifikasi          | Terlambat           | Admin                    | Pembayaran ditolak (alasan wajib) dan sudah lewat jatuh tempo |
+| Menunggu Verifikasi | Belum Dibayar atau Terlambat | Penyewa / mantan penyewa | Pembayaran dibatalkan mandiri; status mengikuti jatuh tempo |
+| Belum Dibayar atau Terlambat | Dibatalkan          | Admin                    | Alasan wajib (tidak diizinkan dari Menunggu Verifikasi)       |
 
 **Pengaduan**
 
-| Dari | Ke | Pelaku | Syarat |
-| --- | --- | --- | --- |
-| (baru) | Diajukan | Penyewa | Formulir pengaduan dikirim |
-| Diajukan | Diproses | Admin | Mulai ditindaklanjuti |
-| Diproses | Selesai | Admin | Penanganan selesai (tidak dapat dibuka kembali) |
+| Dari     | Ke       | Pelaku  | Syarat                                          |
+| -------- | -------- | ------- | ----------------------------------------------- |
+| (baru)   | Diajukan | Penyewa | Formulir pengaduan dikirim                      |
+| Diajukan | Diproses | Admin   | Mulai ditindaklanjuti                           |
+| Diproses | Selesai  | Admin   | Penanganan selesai (tidak dapat dibuka kembali) |
 
 **Akun Pengguna**
 
-| Dari | Ke | Pelaku | Syarat |
-| --- | --- | --- | --- |
-| Aktif | Nonaktif | Admin | Tidak ada sewa Aktif, tidak ada transaksi Menunggu Verifikasi, dan tidak ada refund belum Selesai/Ditolak |
-| Nonaktif | Aktif | Admin | Diaktifkan kembali oleh admin |
+| Dari     | Ke       | Pelaku | Syarat                                                                                                    |
+| -------- | -------- | ------ | --------------------------------------------------------------------------------------------------------- |
+| Aktif    | Nonaktif | Admin  | Tidak ada sewa Aktif, tidak ada transaksi Menunggu Verifikasi, dan tidak ada refund belum Selesai/Ditolak |
+| Nonaktif | Aktif    | Admin  | Diaktifkan kembali oleh admin                                                                             |
 
 Status akhir tidak dihapus. Setiap perubahan tercatat pada AuditLog.
 
@@ -512,29 +517,29 @@ Status akhir tidak dihapus. Setiap perubahan tercatat pada AuditLog.
 
 ## 8. Persyaratan Fungsional (Functional Requirements)
 
-| ID | Persyaratan | Aturan terkait |
-| --- | --- | --- |
-| FR-01 | **Autentikasi, peran, dan pengelolaan akun.** Pendaftaran dengan email dan password (tanpa verifikasi email) serta login. Sistem membedakan Admin (dibuat via *seed* awal, boleh lebih dari satu, hak penuh), Penyewa, dan calon penyewa. Peran Penyewa diberikan saat pembayaran sewa awal disetujui atau sewa manual dibuat, dan dicabut saat sewa Berakhir atau Dibatalkan. **Lupa password:** admin mereset password dengan password sementara acak yang tampil sekali; pengguna wajib menggantinya saat login pertama sebelum mengakses fitur lain; AuditLog mencatat pelaku dan waktu tanpa menyimpan password; pemulihan admin tunggal dilakukan pemilik via server/*seed*. **Penonaktifan akun:** admin dapat menonaktifkan akun (jika tidak ada sewa aktif, transaksi Menunggu Verifikasi, dan refund belum Selesai/Ditolak) serta mengaktifkannya kembali. | BR-01, BR-08, BR-19, BR-21 |
-| FR-02 | **Informasi kos dan kamar.** Menampilkan informasi kos, daftar kamar, foto, fasilitas, tipe, harga bulanan, diskon, periode sewa, aturan, dan status ketersediaan. Hanya kamar Tersedia yang dapat disewa. | BR-03, BR-04 |
-| FR-03 | **Pengelolaan kamar.** Admin menambah dan mengubah kamar, tipe, harga bulanan, diskon persen per periode, serta status (Tersedia, Dalam Perawatan, dan Terisi menurut tabel transisi). Status Terkunci hanya diatur sistem. Perubahan harga dan status tercatat. | BR-03, BR-06, BR-21 |
-| FR-04 | **Data identitas dan dokumen.** Formulir identitas dan unggah dokumen. Dokumen hanya dapat dilihat pengguna yang berwenang. Riwayat unggahan tersimpan. | BR-08 |
-| FR-05 | **Verifikasi identitas.** Admin menyetujui, meminta perbaikan, atau menolak final. Sistem menyimpan status, alasan, waktu, dan riwayat, serta menandai nomor identitas yang sedang dipakai sewa aktif lain. | BR-08 s.d. BR-11 |
-| FR-06 | **Pemilihan kamar dan periode.** Hanya untuk identitas Disetujui dan pengguna tanpa sewa aktif. Hanya kamar Tersedia. Menampilkan rincian harga bulanan, jumlah bulan, diskon, dan total bulat Rupiah. | BR-03, BR-04, BR-11 |
-| FR-07 | **Persetujuan peraturan.** Wajib sebelum pembayaran sewa awal dan perpanjangan. Menyimpan waktu dan versi peraturan. | BR-15 |
-| FR-08 | **Simulasi pembayaran sewa, unggah bukti, dan penguncian kamar.** Memilih metode simulasi dan melampirkan bukti bayar (JPG/PNG/PDF, maks. 5 MB) yang dikirim bersamaan saat "Kirim pembayaran". Validasi berkas, batas transaksi ganda, ketersediaan kamar, dan pemblokiran keras BR-11, diikuti simpan berkas, penguncian kamar, pencatatan transaksi, dan bukti otomatis dalam satu langkah atomik. Jika gagal, berkas dibuang dan tidak ada transaksi maupun kunci. Penanda simulasi ditampilkan. | BR-05, BR-06, BR-11 |
-| FR-09 | **Verifikasi pembayaran.** Admin memeriksa bukti bayar, lalu menyetujui atau menolak dengan alasan sah yang wajib diisi. Keputusan menetapkan atau melepas kamar. Transaksi lama dan bukti bayarnya tidak ditimpa. | BR-05, BR-12 |
-| FR-10 | **Bukti transaksi dan riwayat.** Bukti otomatis, tampilan riwayat (tetap dapat dibaca mantan penyewa), dan fasilitas lihat atau unduh oleh pengguna berwenang. | BR-13, BR-19 |
-| FR-11 | **Aktivasi penyewa.** Saat pembayaran sewa awal disetujui, sistem membuat sewa Aktif (mencatat tanggal mulai, tanggal acuan, bulan akumulasi, dan tanggal akhir), mengubah kamar menjadi Terisi, dan memberikan peran Penyewa dalam satu langkah. | BR-02, BR-07 |
-| FR-12 | **Pengajuan refund.** Validasi jendela 24 jam sejak disetujui (pengajuan pertama) atau 24 jam sejak penolakan (pengajuan ulang maks. 1 kali), jenis transaksi sewa (bukan sewa manual), tidak adanya refund aktif/disetujui, dan untuk sewa awal tidak ada perpanjangan Disetujui/Menunggu Verifikasi. Formulir alasan dan tujuan. Pengajuan ulang membuat entri baru. | BR-14 |
-| FR-13 | **Pemrosesan refund.** Antrean admin dengan batas 48 jam dan penanda "Terlambat ditinjau" bila lewat batas (tanpa *auto-approve*). Penolakan hanya karena data tujuan tidak valid. Keputusan memicu efek sesuai BR-14. Status terlihat oleh pengguna. Nomor tujuan ditampilkan sebagian. | BR-14 |
-| FR-14 | **Tagihan layanan tambahan.** Admin membuat, mengelola, dan membatalkan tagihan (dari Belum Dibayar/Terlambat). Sistem mengubah status menjadi Terlambat saat lewat jatuh tempo. Penyewa dan mantan penyewa melihat, membayar (simulasi + bukti bayar), dan melihat status verifikasi. | BR-16, BR-19 |
-| FR-15 | **Pengaduan.** Penyewa membuat pengaduan dan melihat status (mantan penyewa hanya baca). Admin mengubah status hingga Selesai (tanpa *reopen*) dan memberi catatan dengan penanda internal atau terlihat penyewa. | BR-17, BR-19 |
-| FR-16 | **Perpanjangan.** Pilih periode (paling lambat di tanggal akhir, tanpa perpanjangan Menunggu Verifikasi, dan tanpa refund Menunggu Tinjauan/Sedang Ditinjau), setujui peraturan, unggah bukti, dan kirim bayar simulasi. Nominal memakai harga terkini. Setelah disetujui, bulan akumulasi dan tanggal akhir bertambah menurut BR-02. Jika masih Menunggu Verifikasi saat tanggal akhir lewat, sewa tetap Aktif hingga diputuskan. | BR-02, BR-03, BR-08, BR-18 |
-| FR-17 | **Berakhirnya masa sewa.** Pada pukul 00:00 WIB setelah tanggal akhir (tanpa perpanjangan Menunggu Verifikasi), status sewa berubah menjadi Berakhir dan peran dicabut. Kamar tetap Terisi sampai admin mengubahnya. | BR-02, BR-19 |
-| FR-18 | **Pengingat dan notifikasi portal.** Menampilkan pengingat masa sewa mendekati akhir dan tagihan belum dibayar, serta membuat entri notifikasi portal pada setiap perubahan status penting. | BR-20 |
-| FR-19 | **Dashboard admin.** Menampilkan informasi operasional pada Bagian 11.1, termasuk penanda "Terlambat ditinjau". | BR-06, BR-14 |
-| FR-20 | **Laporan dan audit.** Laporan transaksi (termasuk penanda "dibuat manual" untuk sewa manual) dan riwayat tindakan penting. Transaksi ditolak tetap tersimpan. Akses khusus Admin. | BR-07, BR-21 |
-| FR-21 | **Buat sewa manual.** Admin membuat sewa langsung bagi akun beridentitas Disetujui pada kamar Tersedia dengan tanggal mulai (hari ini/sebelumnya) dan tanggal akhir (tidak sebelum hari ini). Lolos validasi BR-11, tanpa pembayaran, langsung mengaktifkan sewa (`tanggal acuan` = tanggal akhir manual, `bulan akumulasi` = 0), kamar Terisi, peran Penyewa, dan tercatat di AuditLog. | BR-02, BR-04, BR-07, BR-11 |
+| ID    | Persyaratan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Aturan terkait             |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| FR-01 | **Autentikasi, peran, dan pengelolaan akun.** Pendaftaran dengan email dan password (tanpa verifikasi email) serta login. Sistem membedakan Admin (dibuat via _seed_ awal, boleh lebih dari satu, hak penuh), Penyewa, dan calon penyewa. Peran Penyewa diberikan saat pembayaran sewa awal disetujui atau sewa manual dibuat, dan dicabut saat sewa Berakhir atau Dibatalkan. **Lupa password:** admin mereset password dengan password sementara acak yang tampil sekali; pengguna wajib menggantinya saat login pertama sebelum mengakses fitur lain; AuditLog mencatat pelaku dan waktu tanpa menyimpan password; pemulihan admin tunggal dilakukan pemilik via server/_seed_. **Penonaktifan akun:** admin dapat menonaktifkan akun (jika tidak ada sewa aktif, transaksi Menunggu Verifikasi, dan refund belum Selesai/Ditolak) serta mengaktifkannya kembali. | BR-01, BR-08, BR-19, BR-21 |
+| FR-02 | **Informasi kos dan kamar.** Menampilkan informasi kos, daftar kamar, foto, fasilitas, tipe, harga bulanan, diskon, periode sewa, aturan, dan status ketersediaan. Hanya kamar Tersedia yang dapat disewa.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | BR-03, BR-04               |
+| FR-03 | **Pengelolaan kamar.** Admin menambah dan mengubah kamar, tipe, harga bulanan, diskon persen per periode, serta status (Tersedia, Dalam Perawatan, dan Terisi menurut tabel transisi). Status Terkunci hanya diatur sistem. Perubahan harga dan status tercatat.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | BR-03, BR-06, BR-21        |
+| FR-04 | **Data identitas dan dokumen.** Formulir identitas dan unggah dokumen. Dokumen hanya dapat dilihat pengguna yang berwenang. Riwayat unggahan tersimpan.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | BR-08                      |
+| FR-05 | **Verifikasi identitas.** Admin menyetujui, meminta perbaikan, atau menolak final. Sistem menyimpan status, alasan, waktu, dan riwayat, serta menandai nomor identitas yang sedang dipakai sewa aktif lain.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | BR-08 s.d. BR-11           |
+| FR-06 | **Pemilihan kamar dan periode.** Hanya untuk identitas Disetujui dan pengguna tanpa sewa aktif. Hanya kamar Tersedia. Menampilkan rincian harga bulanan, jumlah bulan, diskon, dan total bulat Rupiah.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | BR-03, BR-04, BR-11        |
+| FR-07 | **Persetujuan peraturan.** Wajib sebelum pembayaran sewa awal dan perpanjangan. Menyimpan waktu dan versi peraturan.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | BR-15                      |
+| FR-08 | **Simulasi pembayaran sewa, unggah bukti, dan penguncian kamar.** Memilih metode simulasi dan melampirkan bukti bayar (JPG/PNG/PDF, maks. 5 MB) yang dikirim bersamaan saat "Kirim pembayaran". Validasi berkas, batas transaksi ganda, ketersediaan kamar, dan pemblokiran keras BR-11, diikuti simpan berkas, penguncian kamar, pencatatan transaksi, dan bukti otomatis dalam satu langkah atomik. Jika gagal, berkas dibuang dan tidak ada transaksi maupun kunci. Penanda simulasi ditampilkan.                                                                                                                                                                                                                                                                                                                                                                 | BR-05, BR-06, BR-11        |
+| FR-09 | **Verifikasi pembayaran.** Admin memeriksa bukti bayar, lalu menyetujui atau menolak dengan alasan sah yang wajib diisi. Keputusan menetapkan atau melepas kamar. Transaksi lama dan bukti bayarnya tidak ditimpa.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | BR-05, BR-12               |
+| FR-10 | **Bukti transaksi dan riwayat.** Bukti otomatis, tampilan riwayat (tetap dapat dibaca mantan penyewa), dan fasilitas lihat atau unduh oleh pengguna berwenang.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | BR-13, BR-19               |
+| FR-11 | **Aktivasi penyewa.** Saat pembayaran sewa awal disetujui, sistem membuat sewa Aktif (mencatat tanggal mulai, tanggal acuan, bulan akumulasi, dan tanggal akhir), mengubah kamar menjadi Terisi, dan memberikan peran Penyewa dalam satu langkah.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | BR-02, BR-07               |
+| FR-12 | **Pengajuan refund.** Validasi jendela 24 jam sejak disetujui (pengajuan pertama) atau 24 jam sejak penolakan (pengajuan ulang maks. 1 kali), jenis transaksi sewa (bukan sewa manual), tidak adanya refund aktif/disetujui, dan untuk sewa awal tidak ada perpanjangan Disetujui/Menunggu Verifikasi. Formulir alasan dan tujuan. Pengajuan ulang membuat entri baru.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | BR-14                      |
+| FR-13 | **Pemrosesan refund.** Antrean admin dengan batas 48 jam dan penanda "Terlambat ditinjau" bila lewat batas (tanpa _auto-approve_). Penolakan hanya karena data tujuan tidak valid. Keputusan memicu efek sesuai BR-14. Status terlihat oleh pengguna. Nomor tujuan ditampilkan sebagian.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | BR-14                      |
+| FR-14 | **Tagihan layanan tambahan.** Admin membuat, mengelola, dan membatalkan tagihan (dari Belum Dibayar/Terlambat). Sistem mengubah status menjadi Terlambat saat lewat jatuh tempo. Penyewa dan mantan penyewa melihat, membayar (simulasi + bukti bayar), dan melihat status verifikasi.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | BR-16, BR-19               |
+| FR-15 | **Pengaduan.** Penyewa membuat pengaduan dan melihat status (mantan penyewa hanya baca). Admin mengubah status hingga Selesai (tanpa _reopen_) dan memberi catatan dengan penanda internal atau terlihat penyewa.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | BR-17, BR-19               |
+| FR-16 | **Perpanjangan.** Pilih periode (paling lambat di tanggal akhir, tanpa perpanjangan Menunggu Verifikasi, dan tanpa refund Menunggu Tinjauan/Sedang Ditinjau), setujui peraturan, unggah bukti, dan kirim bayar simulasi. Nominal memakai harga terkini. Setelah disetujui, bulan akumulasi dan tanggal akhir bertambah menurut BR-02. Jika masih Menunggu Verifikasi saat tanggal akhir lewat, sewa tetap Aktif hingga diputuskan.                                                                                                                                                                                                                                                                                                                                                                                                                                   | BR-02, BR-03, BR-08, BR-18 |
+| FR-17 | **Berakhirnya masa sewa.** Pada pukul 00:00 WIB setelah tanggal akhir (tanpa perpanjangan Menunggu Verifikasi), status sewa berubah menjadi Berakhir dan peran dicabut. Kamar tetap Terisi sampai admin mengubahnya.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | BR-02, BR-19               |
+| FR-18 | **Pengingat dan notifikasi portal.** Menampilkan pengingat masa sewa mendekati akhir dan tagihan belum dibayar, serta membuat entri notifikasi portal pada setiap perubahan status penting.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | BR-20                      |
+| FR-19 | **Dashboard admin.** Menampilkan informasi operasional pada Bagian 11.1, termasuk penanda "Terlambat ditinjau".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | BR-06, BR-14               |
+| FR-20 | **Laporan dan audit.** Laporan transaksi (termasuk penanda "dibuat manual" untuk sewa manual) dan riwayat tindakan penting. Transaksi ditolak tetap tersimpan. Akses khusus Admin.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | BR-07, BR-21               |
+| FR-21 | **Buat sewa manual.** Admin membuat sewa langsung bagi akun beridentitas Disetujui pada kamar Tersedia dengan tanggal mulai (hari ini/sebelumnya) dan tanggal akhir (tidak sebelum hari ini). Lolos validasi BR-11, tanpa pembayaran, langsung mengaktifkan sewa (`tanggal acuan` = tanggal akhir manual, `bulan akumulasi` = 0), kamar Terisi, peran Penyewa, dan tercatat di AuditLog.                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | BR-02, BR-04, BR-07, BR-11 |
 
 ---
 
@@ -544,7 +549,7 @@ Status akhir tidak dihapus. Setiap perubahan tercatat pada AuditLog.
 
 **NFR-02 — Privasi.** Data identitas hanya digunakan untuk penyewaan dan verifikasi. Dokumen identitas tidak dikirim ke layanan eksternal tanpa dasar dan pengamanan yang sesuai. Nomor tujuan refund adalah data sensitif: hanya dapat diakses pemilik data dan admin, ditampilkan sebagian pada riwayat, dan tidak ditulis pada log teknis.
 
-**NFR-03 — Integritas Data.** Dua pengguna yang membayar kamar yang sama pada saat bersamaan tidak boleh sama-sama berhasil mengunci kamar. Satu kamar paling banyak memiliki satu sewa Aktif. Setiap transaksi memiliki ID unik dan percobaan baru tidak menimpa transaksi lama. Aktivasi sewa, pembuatan sewa manual, dan perubahan status kamar bersifat atomik. Seluruh nominal Rupiah disimpan sebagai bilangan bulat tanpa *floating-point*.
+**NFR-03 — Integritas Data.** Dua pengguna yang membayar kamar yang sama pada saat bersamaan tidak boleh sama-sama berhasil mengunci kamar. Satu kamar paling banyak memiliki satu sewa Aktif. Setiap transaksi memiliki ID unik dan percobaan baru tidak menimpa transaksi lama. Aktivasi sewa, pembuatan sewa manual, dan perubahan status kamar bersifat atomik. Seluruh nominal Rupiah disimpan sebagai bilangan bulat tanpa _floating-point_.
 
 **NFR-04 — Kegunaan.** Antarmuka mudah dipahami. Pesan kesalahan menjelaskan masalah dan tindakan yang dapat dilakukan pengguna.
 
@@ -564,27 +569,27 @@ Status akhir tidak dihapus. Setiap perubahan tercatat pada AuditLog.
 
 Gambaran entitas utama, bukan desain skema final.
 
-| Entitas | Fungsi |
-| --- | --- |
-| User | Akun (email, hash password), peran, status akun (Aktif/Nonaktif), dan penanda wajib ganti password. |
-| TenantProfile | Profil penyewa dan informasi kontak. |
-| IdentityDocument | Dokumen identitas yang melekat pada User, status verifikasi, dan riwayat unggah ulang. |
-| RoomType | Kategori kamar dan karakteristiknya. |
-| Room | Data kamar, tipe, dan status (Tersedia, Terkunci, Terisi, Dalam Perawatan). |
-| RentalPrice | Harga bulanan (bilangan bulat Rupiah) berdasarkan tipe kamar. |
-| Discount | Aturan persentase diskon berdasarkan periode sewa jangka panjang. |
-| Lease | Sewa yang aktif/berakhir/dibatalkan: pengguna, kamar, tanggal mulai, tanggal acuan, bulan akumulasi, tanggal akhir, penanda `dibuat manual`, dan status. |
-| LeaseRenewal | Perpanjangan atas sebuah Lease, jumlah bulan tambahan, dan transaksi pembayarannya. |
-| HouseRule | Isi dan versi peraturan kos. |
-| RuleAcknowledgment | Bukti persetujuan peraturan: pengguna, versi, waktu (WIB). |
+| Entitas            | Fungsi                                                                                                                                                                                                                                                    |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| User               | Akun (email, hash password), peran, status akun (Aktif/Nonaktif), dan penanda wajib ganti password.                                                                                                                                                       |
+| TenantProfile      | Profil penyewa dan informasi kontak.                                                                                                                                                                                                                      |
+| IdentityDocument   | Dokumen identitas yang melekat pada User, status verifikasi, dan riwayat unggah ulang.                                                                                                                                                                    |
+| RoomType           | Kategori kamar dan karakteristiknya.                                                                                                                                                                                                                      |
+| Room               | Data kamar, tipe, dan status (Tersedia, Terkunci, Terisi, Dalam Perawatan).                                                                                                                                                                               |
+| RentalPrice        | Harga bulanan (bilangan bulat Rupiah) berdasarkan tipe kamar.                                                                                                                                                                                             |
+| Discount           | Aturan persentase diskon berdasarkan periode sewa jangka panjang.                                                                                                                                                                                         |
+| Lease              | Sewa yang aktif/berakhir/dibatalkan: pengguna, kamar, tanggal mulai, tanggal acuan, bulan akumulasi, tanggal akhir, penanda `dibuat manual`, dan status.                                                                                                  |
+| LeaseRenewal       | Perpanjangan atas sebuah Lease, jumlah bulan tambahan, dan transaksi pembayarannya.                                                                                                                                                                       |
+| HouseRule          | Isi dan versi peraturan kos.                                                                                                                                                                                                                              |
+| RuleAcknowledgment | Bukti persetujuan peraturan: pengguna, versi, waktu (WIB).                                                                                                                                                                                                |
 | PaymentTransaction | Setiap percobaan pembayaran: jenis (sewa awal, perpanjangan, tagihan layanan), metode simulasi, referensi berkas bukti bayar, nominal bulat Rupiah yang dikunci, waktu, status, alasan penolakan, dan (untuk sewa awal) kamar serta periode yang dipilih. |
-| TransactionReceipt | Bukti transaksi otomatis. |
-| RefundRequest | Pengajuan refund: transaksi asal, alasan, tujuan pengembalian, status, keputusan, alasan keputusan, penanda pengajuan ulang, dan waktu. |
-| AdditionalService | Layanan tambahan seperti Wi-Fi. |
-| ServiceBill | Tagihan layanan tambahan, jatuh tempo, status, dan alasan pembatalan (jika dibatalkan). |
-| Complaint | Pengaduan, status, dan catatan tindak lanjut (internal atau terlihat penyewa). |
-| Notification | Pengingat masa sewa/tagihan serta notifikasi perubahan status pada portal pengguna. |
-| AuditLog | Riwayat tindakan penting beserta pelaku dan waktu (WIB). |
+| TransactionReceipt | Bukti transaksi otomatis.                                                                                                                                                                                                                                 |
+| RefundRequest      | Pengajuan refund: transaksi asal, alasan, tujuan pengembalian, status, keputusan, alasan keputusan, penanda pengajuan ulang, dan waktu.                                                                                                                   |
+| AdditionalService  | Layanan tambahan seperti Wi-Fi.                                                                                                                                                                                                                           |
+| ServiceBill        | Tagihan layanan tambahan, jatuh tempo, status, dan alasan pembatalan (jika dibatalkan).                                                                                                                                                                   |
+| Complaint          | Pengaduan, status, dan catatan tindak lanjut (internal atau terlihat penyewa).                                                                                                                                                                            |
+| Notification       | Pengingat masa sewa/tagihan serta notifikasi perubahan status pada portal pengguna.                                                                                                                                                                       |
+| AuditLog           | Riwayat tindakan penting beserta pelaku dan waktu (WIB).                                                                                                                                                                                                  |
 
 ### 10.1 Aturan Relasi Data
 
@@ -630,22 +635,22 @@ Rekap transaksi per periode; rekap pembayaran disetujui dan ditolak; rekap refun
 
 ## 12. Risiko dan Mitigasi
 
-| Risiko | Dampak | Mitigasi |
-| --- | --- | --- |
-| Dua pengguna membayar kamar yang sama bersamaan | Sewa ganda | Validasi ulang dan penguncian atomik saat pembayaran dikirim (BR-06, NFR-03). |
-| Kamar terkunci terlalu lama | Kamar tidak dapat disewa pengguna lain | Target waktu tinjauan (K-03), dashboard menampilkan lama terkunci dan penanda "Terlambat ditinjau", admin dapat melepas kunci dengan menolak pembayaran beralasan. |
-| Berkas bukti bayar gagal disimpan atau menumpuk sebagai berkas yatim (*orphan files*) | Konsumsi penyimpanan tidak perlu atau transaksi tanpa bukti | Berkas dikirim bersamaan dengan pengiriman pembayaran, divalidasi sebelum kunci kamar, dan dibuang bila transaksi gagal (BR-05, NFR-06). |
-| Nomor identitas yang sama dipakai pada beberapa sewa aktif | Satu orang menguasai beberapa kamar atau data tidak valid | Penandaan saat verifikasi identitas dan pemblokiran keras saat pembayaran dikirim atau sewa manual dibuat (BR-11). |
-| Dokumen tidak jelas atau tidak lengkap | Verifikasi identitas terhambat | Penolakan sementara, alasan spesifik, dan unggah ulang. |
-| Pembayaran ditolak tanpa penjelasan | Pengguna tidak tahu cara memperbaiki | Alasan penolakan sah wajib diisi dan percobaan baru dari pemilihan kamar. |
-| Riwayat transaksi atau refund hilang | Sulit audit dan rekonsiliasi | Setiap percobaan dan pengajuan ulang disimpan sebagai entri terpisah dan tidak ditimpa. |
-| Refund terlambat diproses | Kepercayaan pengguna menurun | Catat waktu penerimaan, tampilkan antrean, batas 48 jam, dan penanda "Terlambat ditinjau" pada dashboard. |
-| Penolakan refund akibat salah ketik terjadi setelah jendela 24 jam lewat | Penyewa kehilangan hak refund hanya karena salah ketik | Pengajuan ulang 1 kali dalam 24 jam sejak penolakan (BR-14). |
-| Data tujuan refund atau bukti bayar bocor | Kerugian finansial dan risiko privasi | NFR-01, NFR-02, validasi format, dan pemeriksaan admin sebelum memproses. |
-| Satu-satunya admin lupa password | Operasional kos terhenti | Prosedur pemulihan oleh pemilik melalui akses server atau *seed* (FR-01). |
-| Kamar dari sewa Berakhir tidak segera diperbarui admin | Kamar kosong tidak dapat disewa, atau status tidak sesuai kenyataan | Dashboard menampilkan kamar yang menunggu tindakan admin (FR-19). |
-| Pengguna menganggap pembayaran simulasi sebagai transaksi nyata | Kesalahpahaman | Penanda simulasi pada proses pembayaran, status, dan bukti (NFR-09). |
-| Tarif layanan belum jelas | Perselisihan tagihan | Tetapkan tarif, siklus, dan aturan layanan sebelum fitur diaktifkan (K-05). |
+| Risiko                                                                                | Dampak                                                              | Mitigasi                                                                                                                                                           |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Dua pengguna membayar kamar yang sama bersamaan                                       | Sewa ganda                                                          | Validasi ulang dan penguncian atomik saat pembayaran dikirim (BR-06, NFR-03).                                                                                      |
+| Kamar terkunci terlalu lama                                                           | Kamar tidak dapat disewa pengguna lain                              | Target waktu tinjauan (K-03), dashboard menampilkan lama terkunci dan penanda "Terlambat ditinjau", admin dapat melepas kunci dengan menolak pembayaran beralasan. |
+| Berkas bukti bayar gagal disimpan atau menumpuk sebagai berkas yatim (_orphan files_) | Konsumsi penyimpanan tidak perlu atau transaksi tanpa bukti         | Berkas dikirim bersamaan dengan pengiriman pembayaran, divalidasi sebelum kunci kamar, dan dibuang bila transaksi gagal (BR-05, NFR-06).                           |
+| Nomor identitas yang sama dipakai pada beberapa sewa aktif                            | Satu orang menguasai beberapa kamar atau data tidak valid           | Penandaan saat verifikasi identitas dan pemblokiran keras saat pembayaran dikirim atau sewa manual dibuat (BR-11).                                                 |
+| Dokumen tidak jelas atau tidak lengkap                                                | Verifikasi identitas terhambat                                      | Penolakan sementara, alasan spesifik, dan unggah ulang.                                                                                                            |
+| Pembayaran ditolak tanpa penjelasan                                                   | Pengguna tidak tahu cara memperbaiki                                | Alasan penolakan sah wajib diisi dan percobaan baru dari pemilihan kamar.                                                                                          |
+| Riwayat transaksi atau refund hilang                                                  | Sulit audit dan rekonsiliasi                                        | Setiap percobaan dan pengajuan ulang disimpan sebagai entri terpisah dan tidak ditimpa.                                                                            |
+| Refund terlambat diproses                                                             | Kepercayaan pengguna menurun                                        | Catat waktu penerimaan, tampilkan antrean, batas 48 jam, dan penanda "Terlambat ditinjau" pada dashboard.                                                          |
+| Penolakan refund akibat salah ketik terjadi setelah jendela 24 jam lewat              | Penyewa kehilangan hak refund hanya karena salah ketik              | Pengajuan ulang 1 kali dalam 24 jam sejak penolakan (BR-14).                                                                                                       |
+| Data tujuan refund atau bukti bayar bocor                                             | Kerugian finansial dan risiko privasi                               | NFR-01, NFR-02, validasi format, dan pemeriksaan admin sebelum memproses.                                                                                          |
+| Satu-satunya admin lupa password                                                      | Operasional kos terhenti                                            | Prosedur pemulihan oleh pemilik melalui akses server atau _seed_ (FR-01).                                                                                          |
+| Kamar dari sewa Berakhir tidak segera diperbarui admin                                | Kamar kosong tidak dapat disewa, atau status tidak sesuai kenyataan | Dashboard menampilkan kamar yang menunggu tindakan admin (FR-19).                                                                                                  |
+| Pengguna menganggap pembayaran simulasi sebagai transaksi nyata                       | Kesalahpahaman                                                      | Penanda simulasi pada proses pembayaran, status, dan bukti (NFR-09).                                                                                               |
+| Tarif layanan belum jelas                                                             | Perselisihan tagihan                                                | Tetapkan tarif, siklus, dan aturan layanan sebelum fitur diaktifkan (K-05).                                                                                        |
 
 ---
 
@@ -655,60 +660,61 @@ Rekap transaksi per periode; rekap pembayaran disetujui dan ditolak; rekap refun
 
 MVP memenuhi kebutuhan dasar apabila:
 
-| ID | Kriteria |
-| --- | --- |
-| KP-01 | Admin dapat mengelola kamar, tipe, harga bulanan, diskon persen per periode, dan peraturan kos. |
-| KP-02 | Pengunjung dapat melihat informasi kos dan kamar; pengguna dapat mendaftar (email dan password), masuk, dan mengganti password wajib setelah reset oleh admin; admin dapat menonaktifkan/mengaktifkan akun yang memenuhi syarat. |
-| KP-03 | Pengguna dapat mengisi data identitas dan mengunggah dokumen. |
-| KP-04 | Admin dapat menyetujui, meminta perbaikan sementara, atau menolak final identitas dengan alasan yang sesuai; riwayat unggahan tersimpan. |
-| KP-05 | Calon penyewa dengan identitas belum Disetujui tidak dapat memilih kamar atau membayar sewa awal; penyewa aktif tetap dapat memperpanjang dan membayar tagihan meski identitasnya berstatus Perlu Perbaikan. |
-| KP-06 | Pengguna dengan identitas Disetujui hanya dapat memilih kamar berstatus Tersedia dan melihat rincian harga yang dibulatkan ke Rupiah terdekat. |
-| KP-07 | Pembayaran sewa awal dan perpanjangan tidak dapat dilanjutkan tanpa persetujuan peraturan; waktu dan versi peraturan tersimpan. |
-| KP-08 | Saat pembayaran sewa dikirim bersama bukti bayar yang valid, kamar menjadi Terkunci. Jika dua pengguna membayar kamar yang sama bersamaan, hanya satu yang berhasil dan yang lain diberi tahu tanpa transaksi tercatat maupun berkas tersimpan. |
-| KP-09 | Setiap percobaan pembayaran menghasilkan catatan transaksi, bukti bayar tersimpan, dan bukti transaksi otomatis berpenanda simulasi. |
-| KP-10 | Admin dapat menyetujui atau menolak pembayaran. Penolakan wajib beralasan sah, melepas kamar, dan transaksi tetap tersimpan. |
-| KP-11 | Persetujuan pembayaran sewa awal mengaktifkan peran Penyewa, mencatat tanggal mulai, tanggal acuan, bulan akumulasi, dan tanggal akhir, serta mengubah kamar menjadi Terisi. |
-| KP-12 | Pengguna dengan sewa aktif, transaksi sewa awal Menunggu Verifikasi, atau nomor identitas yang sudah dipakai sewa aktif diblokir keras saat mengirim pembayaran sewa awal. |
-| KP-13 | Penyewa dapat mengajukan refund pembayaran sewa dalam 24 jam sejak disetujui (atau mengajukan ulang 1 kali dalam 24 jam sejak penolakan) dengan formulir tujuan lengkap; pengajuan di luar syarat ditolak sistem. |
+| ID    | Kriteria                                                                                                                                                                                                                                                                                 |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| KP-01 | Admin dapat mengelola kamar, tipe, harga bulanan, diskon persen per periode, dan peraturan kos.                                                                                                                                                                                          |
+| KP-02 | Pengunjung dapat melihat informasi kos dan kamar; pengguna dapat mendaftar (email dan password), masuk, dan mengganti password wajib setelah reset oleh admin; admin dapat menonaktifkan/mengaktifkan akun yang memenuhi syarat.                                                         |
+| KP-03 | Pengguna dapat mengisi data identitas dan mengunggah dokumen.                                                                                                                                                                                                                            |
+| KP-04 | Admin dapat menyetujui, meminta perbaikan sementara, atau menolak final identitas dengan alasan yang sesuai; riwayat unggahan tersimpan.                                                                                                                                                 |
+| KP-05 | Calon penyewa dengan identitas belum Disetujui tidak dapat memilih kamar atau membayar sewa awal; penyewa aktif tetap dapat memperpanjang dan membayar tagihan meski identitasnya berstatus Perlu Perbaikan.                                                                             |
+| KP-06 | Pengguna dengan identitas Disetujui hanya dapat memilih kamar berstatus Tersedia dan melihat rincian harga yang dibulatkan ke Rupiah terdekat.                                                                                                                                           |
+| KP-07 | Pembayaran sewa awal dan perpanjangan tidak dapat dilanjutkan tanpa persetujuan peraturan; waktu dan versi peraturan tersimpan.                                                                                                                                                          |
+| KP-08 | Saat pembayaran sewa dikirim bersama bukti bayar yang valid, kamar menjadi Terkunci. Jika dua pengguna membayar kamar yang sama bersamaan, hanya satu yang berhasil dan yang lain diberi tahu tanpa transaksi tercatat maupun berkas tersimpan.                                          |
+| KP-09 | Setiap percobaan pembayaran menghasilkan catatan transaksi, bukti bayar tersimpan, dan bukti transaksi otomatis berpenanda simulasi.                                                                                                                                                     |
+| KP-10 | Admin dapat menyetujui atau menolak pembayaran. Penolakan wajib beralasan sah, melepas kamar, dan transaksi tetap tersimpan.                                                                                                                                                             |
+| KP-11 | Persetujuan pembayaran sewa awal mengaktifkan peran Penyewa, mencatat tanggal mulai, tanggal acuan, bulan akumulasi, dan tanggal akhir, serta mengubah kamar menjadi Terisi.                                                                                                             |
+| KP-12 | Pengguna dengan sewa aktif, transaksi sewa awal Menunggu Verifikasi, atau nomor identitas yang sudah dipakai sewa aktif diblokir keras saat mengirim pembayaran sewa awal.                                                                                                               |
+| KP-13 | Penyewa dapat mengajukan refund pembayaran sewa dalam 24 jam sejak disetujui (atau mengajukan ulang 1 kali dalam 24 jam sejak penolakan) dengan formulir tujuan lengkap; pengajuan di luar syarat ditolak sistem.                                                                        |
 | KP-14 | Admin dapat memproses refund dalam 48 jam (penolakan hanya karena data tujuan tidak valid). Disetujui atas sewa awal membuat sewa Dibatalkan, peran dicabut, dan kamar Tersedia; atas perpanjangan mengurangi bulan akumulasi (dan mengakhiri sewa bila tanggal akhir baru sudah lewat). |
-| KP-15 | Pengguna dapat melihat status refund miliknya (termasuk mantan penyewa secara hanya baca). |
-| KP-16 | Admin dapat membuat dan membatalkan tagihan layanan tambahan (dari Belum Dibayar/Terlambat); penyewa dan mantan penyewa dapat melihat status dan membayar (simulasi + bukti bayar), termasuk saat status Terlambat. |
-| KP-17 | Penyewa dapat mengajukan pengaduan dan melihat perkembangan penanganannya hingga Selesai (tanpa *reopen*). |
-| KP-18 | Penyewa dapat memperpanjang sewa (maks. di tanggal akhir, tanpa perpanjangan Menunggu Verifikasi atau refund aktif); setelah disetujui, tanggal akhir bertambah menurut BR-02; jika masih Menunggu Verifikasi saat tanggal akhir lewat, sewa tetap Aktif hingga diputuskan. |
-| KP-19 | Pada pukul 00:00 WIB setelah tanggal akhir (tanpa perpanjangan Menunggu Verifikasi), sewa Berakhir dan peran dicabut; kamar tetap Terisi sampai admin mengubahnya. |
-| KP-20 | Sistem menampilkan pengingat masa sewa dan tagihan serta notifikasi perubahan status di portal. |
-| KP-21 | Dashboard admin menampilkan antrean pekerjaan operasional beserta penanda "Terlambat ditinjau". |
-| KP-22 | Hak akses diterapkan di sisi server, termasuk perlindungan berkas identitas dan bukti bayar. |
-| KP-23 | Status dan keputusan penting memiliki riwayat yang dapat ditelusuri pada AuditLog; transaksi yang ditolak tidak dihapus. |
-| KP-24 | Admin dapat membuat sewa manual bagi akun beridentitas Disetujui pada kamar Tersedia tanpa transaksi pembayaran, ditandai "dibuat manual" di laporan, dan tercatat di AuditLog. |
+| KP-15 | Pengguna dapat melihat status refund miliknya (termasuk mantan penyewa secara hanya baca).                                                                                                                                                                                               |
+| KP-16 | Admin dapat membuat dan membatalkan tagihan layanan tambahan (dari Belum Dibayar/Terlambat); penyewa dan mantan penyewa dapat melihat status dan membayar (simulasi + bukti bayar), termasuk saat status Terlambat.                                                                      |
+| KP-17 | Penyewa dapat mengajukan pengaduan dan melihat perkembangan penanganannya hingga Selesai (tanpa _reopen_).                                                                                                                                                                               |
+| KP-18 | Penyewa dapat memperpanjang sewa (maks. di tanggal akhir, tanpa perpanjangan Menunggu Verifikasi atau refund aktif); setelah disetujui, tanggal akhir bertambah menurut BR-02; jika masih Menunggu Verifikasi saat tanggal akhir lewat, sewa tetap Aktif hingga diputuskan.              |
+| KP-19 | Pada pukul 00:00 WIB setelah tanggal akhir (tanpa perpanjangan Menunggu Verifikasi), sewa Berakhir dan peran dicabut; kamar tetap Terisi sampai admin mengubahnya.                                                                                                                       |
+| KP-20 | Sistem menampilkan pengingat masa sewa dan tagihan serta notifikasi perubahan status di portal.                                                                                                                                                                                          |
+| KP-21 | Dashboard admin menampilkan antrean pekerjaan operasional beserta penanda "Terlambat ditinjau".                                                                                                                                                                                          |
+| KP-22 | Hak akses diterapkan di sisi server, termasuk perlindungan berkas identitas dan bukti bayar.                                                                                                                                                                                             |
+| KP-23 | Status dan keputusan penting memiliki riwayat yang dapat ditelusuri pada AuditLog; transaksi yang ditolak tidak dihapus.                                                                                                                                                                 |
+| KP-24 | Admin dapat membuat sewa manual bagi akun beridentitas Disetujui pada kamar Tersedia tanpa transaksi pembayaran, ditandai "dibuat manual" di laporan, dan tercatat di AuditLog.                                                                                                          |
+| KP-25 | Pengguna dapat membatalkan pembayaran miliknya yang masih Menunggu Verifikasi; transaksi tetap tersimpan dengan status Dibatalkan. |
 
 ### 13.2 Matriks Keterlacakan
 
 BR-01 dan BR-02 berlaku lintas persyaratan. NFR-01 dipetakan ke KP-22, NFR-03 ke KP-08, KP-12, dan KP-23.
 
-| FR | Aturan bisnis | Kriteria penerimaan |
-| --- | --- | --- |
-| FR-01 | BR-01, BR-08, BR-19, BR-21 | KP-02, KP-22 |
-| FR-02 | BR-03, BR-04 | KP-02, KP-06 |
-| FR-03 | BR-03, BR-06, BR-21 | KP-01, KP-23 |
-| FR-04 | BR-08 | KP-03 |
+| FR    | Aturan bisnis              | Kriteria penerimaan |
+| ----- | -------------------------- | ------------------- |
+| FR-01 | BR-01, BR-08, BR-19, BR-21 | KP-02, KP-22        |
+| FR-02 | BR-03, BR-04               | KP-02, KP-06        |
+| FR-03 | BR-03, BR-06, BR-21        | KP-01, KP-23        |
+| FR-04 | BR-08                      | KP-03               |
 | FR-05 | BR-08, BR-09, BR-10, BR-11 | KP-04, KP-05, KP-12 |
-| FR-06 | BR-03, BR-04, BR-11 | KP-05, KP-06, KP-12 |
-| FR-07 | BR-15 | KP-07 |
-| FR-08 | BR-05, BR-06, BR-11 | KP-08, KP-09, KP-12 |
-| FR-09 | BR-05, BR-12 | KP-10 |
-| FR-10 | BR-13, BR-19 | KP-09 |
-| FR-11 | BR-02, BR-07 | KP-11 |
-| FR-12 | BR-14 | KP-13 |
-| FR-13 | BR-14 | KP-14, KP-15 |
-| FR-14 | BR-16, BR-19 | KP-16 |
-| FR-15 | BR-17, BR-19 | KP-17 |
-| FR-16 | BR-02, BR-03, BR-08, BR-18 | KP-18 |
-| FR-17 | BR-02, BR-19 | KP-19 |
-| FR-18 | BR-20 | KP-20 |
-| FR-19 | BR-06, BR-14 | KP-21 |
-| FR-20 | BR-07, BR-21 | KP-23 |
-| FR-21 | BR-02, BR-04, BR-07, BR-11 | KP-24 |
+| FR-06 | BR-03, BR-04, BR-11        | KP-05, KP-06, KP-12 |
+| FR-07 | BR-15                      | KP-07               |
+| FR-08 | BR-05, BR-06, BR-11        | KP-08, KP-09, KP-12 |
+| FR-09 | BR-05, BR-12 | KP-10, KP-25 |
+| FR-10 | BR-13, BR-19               | KP-09               |
+| FR-11 | BR-02, BR-07               | KP-11               |
+| FR-12 | BR-14                      | KP-13               |
+| FR-13 | BR-14                      | KP-14, KP-15        |
+| FR-14 | BR-16, BR-19               | KP-16               |
+| FR-15 | BR-17, BR-19               | KP-17               |
+| FR-16 | BR-02, BR-03, BR-08, BR-18 | KP-18               |
+| FR-17 | BR-02, BR-19               | KP-19               |
+| FR-18 | BR-20                      | KP-20               |
+| FR-19 | BR-06, BR-14               | KP-21               |
+| FR-20 | BR-07, BR-21               | KP-23               |
+| FR-21 | BR-02, BR-04, BR-07, BR-11 | KP-24               |
 
 ---
 
@@ -775,26 +781,26 @@ Prasyarat: penyedia pembayaran dan akun merchant QRIS (K-16), lingkungan uji (sa
 
 #### 15.1.4 Status Pembayaran QRIS
 
-| Dari | Ke | Pelaku | Syarat |
-| --- | --- | --- | --- |
-| (baru) | Menunggu Pembayaran | Sistem | Transaksi dibuat dan QR berhasil diterbitkan |
-| (baru) | Gagal | Sistem | Permintaan QR ke penyedia gagal (kunci kamar dilepas) |
-| Menunggu Pembayaran | Terkonfirmasi | Sistem | Pemberitahuan valid, nominal sesuai, sebelum kedaluwarsa |
-| Menunggu Pembayaran | Kedaluwarsa | Sistem | Batas waktu terlampaui dan penyedia belum menerima pembayaran |
-| Menunggu Pembayaran | Gagal | Sistem | Penyedia melaporkan kegagalan |
-| Kedaluwarsa atau Menunggu Pembayaran | Perlu Penanganan | Sistem | Dana masuk terlambat atau nominal berbeda |
-| Perlu Penanganan | Selesai Ditangani | Admin | Alasan dan hasil penanganan dicatat |
+| Dari                                 | Ke                  | Pelaku | Syarat                                                        |
+| ------------------------------------ | ------------------- | ------ | ------------------------------------------------------------- |
+| (baru)                               | Menunggu Pembayaran | Sistem | Transaksi dibuat dan QR berhasil diterbitkan                  |
+| (baru)                               | Gagal               | Sistem | Permintaan QR ke penyedia gagal (kunci kamar dilepas)         |
+| Menunggu Pembayaran                  | Terkonfirmasi       | Sistem | Pemberitahuan valid, nominal sesuai, sebelum kedaluwarsa      |
+| Menunggu Pembayaran                  | Kedaluwarsa         | Sistem | Batas waktu terlampaui dan penyedia belum menerima pembayaran |
+| Menunggu Pembayaran                  | Gagal               | Sistem | Penyedia melaporkan kegagalan                                 |
+| Kedaluwarsa atau Menunggu Pembayaran | Perlu Penanganan    | Sistem | Dana masuk terlambat atau nominal berbeda                     |
+| Perlu Penanganan                     | Selesai Ditangani   | Admin  | Alasan dan hasil penanganan dicatat                           |
 
 #### 15.1.5 Dampak pada Ketentuan MVP
 
-| Ketentuan MVP | Perubahan saat QRIS aktif |
-| --- | --- |
-| BR-05 Simulasi pembayaran dan unggah bukti | Digantikan pembayaran sungguhan tanpa unggah bukti bayar. Transaksi simulasi lama tetap tersimpan. |
-| BR-06 Penguncian kamar | Kunci dimulai saat transaksi dibuat dan berakhir otomatis saat QR gagal terbit atau Kedaluwarsa (ketentuan tanpa kedaluwarsa otomatis tidak berlaku untuk QRIS). |
-| FR-09 dan BR-12 Verifikasi dan penolakan oleh admin | Digantikan konfirmasi otomatis penyedia (K-17). Hasil gagal diwakili status Kedaluwarsa, Gagal, atau Perlu Penanganan. |
-| BR-14 Refund | Jendela 24 jam pertama dihitung dari status Terkonfirmasi. Pengembalian dana sesuai K-21. |
-| NFR-09 Kejelasan simulasi | Berlaku hanya untuk transaksi simulasi. |
-| BR-13 Bukti transaksi | Ditambah metode QRIS dan referensi penyedia. |
+| Ketentuan MVP                                       | Perubahan saat QRIS aktif                                                                                                                                        |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BR-05 Simulasi pembayaran dan unggah bukti          | Digantikan pembayaran sungguhan tanpa unggah bukti bayar. Transaksi simulasi lama tetap tersimpan.                                                               |
+| BR-06 Penguncian kamar                              | Kunci dimulai saat transaksi dibuat dan berakhir otomatis saat QR gagal terbit atau Kedaluwarsa (ketentuan tanpa kedaluwarsa otomatis tidak berlaku untuk QRIS). |
+| FR-09 dan BR-12 Verifikasi dan penolakan oleh admin | Digantikan konfirmasi otomatis penyedia (K-17). Hasil gagal diwakili status Kedaluwarsa, Gagal, atau Perlu Penanganan.                                           |
+| BR-14 Refund                                        | Jendela 24 jam pertama dihitung dari status Terkonfirmasi. Pengembalian dana sesuai K-21.                                                                        |
+| NFR-09 Kejelasan simulasi                           | Berlaku hanya untuk transaksi simulasi.                                                                                                                          |
+| BR-13 Bukti transaksi                               | Ditambah metode QRIS dan referensi penyedia.                                                                                                                     |
 
 #### 15.1.6 Persyaratan Fungsional QRIS
 
@@ -820,16 +826,16 @@ Prasyarat: penyedia pembayaran dan akun merchant QRIS (K-16), lingkungan uji (sa
 
 #### 15.1.8 Risiko QRIS
 
-| Risiko | Mitigasi |
-| --- | --- |
-| Pemberitahuan penyedia terlambat atau hilang, pengguna sudah membayar tetapi status belum berubah | FQ-04, pesan yang jelas kepada pengguna, dan antrean admin. |
-| Dana masuk setelah QR kedaluwarsa | QR-08 dan K-22. |
-| Pemberitahuan palsu | NQ-02. |
-| Pemberitahuan ganda | QR-06 dan NQ-04. |
-| Masa berlaku QR terlalu pendek atau terlalu panjang | Terlalu pendek merugikan pembayar, terlalu panjang mengunci kamar. Ditetapkan pada K-18. |
-| Biaya layanan penyedia tidak terduga | Ditetapkan pada K-19. |
-| Gangguan penyedia saat menerbitkan QR | Transaksi dicatat Gagal dan kunci kamar langsung dilepas (alur A langkah 2). |
-| Kesalahan transfer saat refund manual | Validasi data tujuan, pemeriksaan nama pemilik rekening, dan catatan audit. |
+| Risiko                                                                                            | Mitigasi                                                                                 |
+| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Pemberitahuan penyedia terlambat atau hilang, pengguna sudah membayar tetapi status belum berubah | FQ-04, pesan yang jelas kepada pengguna, dan antrean admin.                              |
+| Dana masuk setelah QR kedaluwarsa                                                                 | QR-08 dan K-22.                                                                          |
+| Pemberitahuan palsu                                                                               | NQ-02.                                                                                   |
+| Pemberitahuan ganda                                                                               | QR-06 dan NQ-04.                                                                         |
+| Masa berlaku QR terlalu pendek atau terlalu panjang                                               | Terlalu pendek merugikan pembayar, terlalu panjang mengunci kamar. Ditetapkan pada K-18. |
+| Biaya layanan penyedia tidak terduga                                                              | Ditetapkan pada K-19.                                                                    |
+| Gangguan penyedia saat menerbitkan QR                                                             | Transaksi dicatat Gagal dan kunci kamar langsung dilepas (alur A langkah 2).             |
+| Kesalahan transfer saat refund manual                                                             | Validasi data tujuan, pemeriksaan nama pemilik rekening, dan catatan audit.              |
 
 #### 15.1.9 Kriteria Penerimaan QRIS
 
@@ -889,10 +895,10 @@ Chatbot menjawab pertanyaan umum pengunjung, calon penyewa, dan penyewa berdasar
 
 #### 15.3.4 Risiko
 
-| Risiko | Mitigasi |
-| --- | --- |
+| Risiko                                                                            | Mitigasi                                                                                                       |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Jawaban chatbot tidak akurat, sehingga pengguna menerima informasi kos yang salah | CB-01: gunakan sumber resmi, hindari jawaban tanpa dasar, dan arahkan pertanyaan yang belum terjawab ke admin. |
-| Data pribadi terkirim ke layanan AI eksternal | CB-05. |
+| Data pribadi terkirim ke layanan AI eksternal                                     | CB-05.                                                                                                         |
 
 #### 15.3.5 Kriteria Penerimaan
 
@@ -910,27 +916,27 @@ Penyedia AI, biaya, batas penggunaan, dan pengelolaan sumber informasi dicatat s
 
 Kolom Default/Keputusan berisi ketentuan yang dipakai dalam dokumen ini. Tanda — berarti belum ada default dan keputusan masih diperlukan.
 
-| ID | Status | Jenis | Keputusan yang diperlukan | Default / Keputusan | Dibutuhkan sebelum |
-| --- | --- | --- | --- | --- | --- |
-| K-01 | Terbuka | Bisnis | Nominal harga bulanan untuk setiap tipe kamar | — | SRS |
-| K-02 | Terbuka | Bisnis | Persentase diskon sewa enam bulan dan satu tahun | — | SRS |
-| K-03 | Terbuka | Bisnis | Target waktu tinjauan admin untuk identitas dan pembayaran (kamar Terkunci selama pembayaran belum diputuskan) | Usulan 24 jam; bila terlampaui dashboard menandai "Terlambat ditinjau" tanpa *auto-approve* | SRS |
-| K-04 | Terbuka | Bisnis | Dokumen identitas yang diterima, kriteria penolakan final, dan apakah pengguna Ditolak Final dapat mengajukan ulang | Tidak dapat mengajukan ulang melalui aplikasi; menghubungi admin | SRS |
-| K-05 | Terbuka | Bisnis | Daftar layanan tambahan, tarif, siklus penagihan, wajib atau opsional | — | Tahap 2 |
-| K-06 | Terbuka | Bisnis | Berapa hari sebelum akhir sewa pengingat tampil, dan kapan tagihan dianggap terlambat | — | Tahap 2 |
-| K-07 | **Ditetapkan** | Bisnis | Jam mulai dan berakhirnya sewa pada tanggal bersangkutan | Berbasis hari tanpa jam (WIB): aktif sejak disetujui/dibuat manual, berakhir pukul 00:00 WIB setelah tanggal akhir (BR-02, BR-19) | Selesai |
-| K-08 | Terbuka | Bisnis | Perpanjangan boleh diajukan kapan saja selama sewa aktif, atau hanya pada rentang tertentu sebelum berakhir | Kapan saja selama sewa aktif, paling lambat pada tanggal akhir | SRS |
-| K-09 | **Ditetapkan** | Bisnis | Refund sewa awal ketika sudah ada perpanjangan | Tidak dapat diajukan jika sudah ada perpanjangan Disetujui maupun Menunggu Verifikasi (BR-14) | Selesai |
-| K-10 | Terbuka | Bisnis | Persetujuan peraturan pada perpanjangan dan tagihan layanan | Wajib pada sewa awal dan perpanjangan; tidak pada tagihan layanan | SRS |
-| K-11 | **Ditetapkan** | Bisnis | Alasan formal yang membolehkan admin menolak refund | Hanya data tujuan tidak valid; pengguna boleh mengajukan ulang 1 kali dalam 24 jam sejak penolakan (BR-14) | Selesai |
-| K-12 | Terbuka | Teknis | Framework, database, hosting, dan penyimpanan dokumen | — | SDD |
-| K-13 | Terbuka | Teknis dan bisnis | Chatbot (15.3): penyedia AI, biaya, batas penggunaan, pengelolaan sumber informasi | — | Tahap 3 (chatbot) |
-| K-14 | Terbuka | Bisnis | Format ekspor dan filter laporan | — | SRS |
-| K-15 | Terbuka | Bisnis | Apakah notifikasi email atau WhatsApp masuk tahap berikutnya | Di luar MVP | Setelah Tahap 2 |
-| K-16 | Terbuka | Teknis | Penyedia pembayaran dan model merchant QRIS | — | Tahap 3 (QRIS) |
-| K-17 | Terbuka | Bisnis | Setelah konfirmasi QRIS, aktivasi otomatis atau tetap diverifikasi admin | Otomatis (QR-07) | Tahap 3 (QRIS) |
-| K-18 | Terbuka | Bisnis | Masa berlaku QR (menentukan lama kamar terkunci) | — | Tahap 3 (QRIS) |
-| K-19 | Terbuka | Bisnis | Pihak yang menanggung biaya layanan penyedia | — | Tahap 3 (QRIS) |
-| K-20 | Terbuka | Bisnis | Cakupan QRIS | Semua pembayaran: sewa awal, perpanjangan, tagihan layanan | Tahap 3 (QRIS) |
-| K-21 | Terbuka | Bisnis | Refund pada transaksi QRIS | Dicatat sistem; pengembalian dana manual oleh admin di luar aplikasi | Tahap 3 (QRIS) |
-| K-22 | Terbuka | Bisnis | Penanganan dana masuk terlambat atau berbeda nominal | Ditangani admin; pengembalian dana dicatat | Tahap 3 (QRIS) |
+| ID   | Status         | Jenis             | Keputusan yang diperlukan                                                                                           | Default / Keputusan                                                                                                               | Dibutuhkan sebelum |
+| ---- | -------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| K-01 | Terbuka        | Bisnis            | Nominal harga bulanan untuk setiap tipe kamar                                                                       | —                                                                                                                                 | SRS                |
+| K-02 | Terbuka        | Bisnis            | Persentase diskon sewa enam bulan dan satu tahun                                                                    | —                                                                                                                                 | SRS                |
+| K-03 | Terbuka        | Bisnis            | Target waktu tinjauan admin untuk identitas dan pembayaran (kamar Terkunci selama pembayaran belum diputuskan)      | Usulan 24 jam; bila terlampaui dashboard menandai "Terlambat ditinjau" tanpa _auto-approve_                                       | SRS                |
+| K-04 | Terbuka        | Bisnis            | Dokumen identitas yang diterima, kriteria penolakan final, dan apakah pengguna Ditolak Final dapat mengajukan ulang | Tidak dapat mengajukan ulang melalui aplikasi; menghubungi admin                                                                  | SRS                |
+| K-05 | Terbuka        | Bisnis            | Daftar layanan tambahan, tarif, siklus penagihan, wajib atau opsional                                               | —                                                                                                                                 | Tahap 2            |
+| K-06 | Terbuka        | Bisnis            | Berapa hari sebelum akhir sewa pengingat tampil, dan kapan tagihan dianggap terlambat                               | —                                                                                                                                 | Tahap 2            |
+| K-07 | **Ditetapkan** | Bisnis            | Jam mulai dan berakhirnya sewa pada tanggal bersangkutan                                                            | Berbasis hari tanpa jam (WIB): aktif sejak disetujui/dibuat manual, berakhir pukul 00:00 WIB setelah tanggal akhir (BR-02, BR-19) | Selesai            |
+| K-08 | Terbuka        | Bisnis            | Perpanjangan boleh diajukan kapan saja selama sewa aktif, atau hanya pada rentang tertentu sebelum berakhir         | Kapan saja selama sewa aktif, paling lambat pada tanggal akhir                                                                    | SRS                |
+| K-09 | **Ditetapkan** | Bisnis            | Refund sewa awal ketika sudah ada perpanjangan                                                                      | Tidak dapat diajukan jika sudah ada perpanjangan Disetujui maupun Menunggu Verifikasi (BR-14)                                     | Selesai            |
+| K-10 | Terbuka        | Bisnis            | Persetujuan peraturan pada perpanjangan dan tagihan layanan                                                         | Wajib pada sewa awal dan perpanjangan; tidak pada tagihan layanan                                                                 | SRS                |
+| K-11 | **Ditetapkan** | Bisnis            | Alasan formal yang membolehkan admin menolak refund                                                                 | Hanya data tujuan tidak valid; pengguna boleh mengajukan ulang 1 kali dalam 24 jam sejak penolakan (BR-14)                        | Selesai            |
+| K-12 | Terbuka        | Teknis            | Framework, database, hosting, dan penyimpanan dokumen                                                               | —                                                                                                                                 | SDD                |
+| K-13 | Terbuka        | Teknis dan bisnis | Chatbot (15.3): penyedia AI, biaya, batas penggunaan, pengelolaan sumber informasi                                  | —                                                                                                                                 | Tahap 3 (chatbot)  |
+| K-14 | **Ditetapkan** | Bisnis | Format ekspor dan filter laporan | Format ekspor CSV dan PDF; filter `date_from`, `date_to`, `type`, dan `status` | Selesai |
+| K-15 | Terbuka        | Bisnis            | Apakah notifikasi email atau WhatsApp masuk tahap berikutnya                                                        | Di luar MVP                                                                                                                       | Setelah Tahap 2    |
+| K-16 | Terbuka        | Teknis            | Penyedia pembayaran dan model merchant QRIS                                                                         | —                                                                                                                                 | Tahap 3 (QRIS)     |
+| K-17 | Terbuka        | Bisnis            | Setelah konfirmasi QRIS, aktivasi otomatis atau tetap diverifikasi admin                                            | Otomatis (QR-07)                                                                                                                  | Tahap 3 (QRIS)     |
+| K-18 | Terbuka        | Bisnis            | Masa berlaku QR (menentukan lama kamar terkunci)                                                                    | —                                                                                                                                 | Tahap 3 (QRIS)     |
+| K-19 | Terbuka        | Bisnis            | Pihak yang menanggung biaya layanan penyedia                                                                        | —                                                                                                                                 | Tahap 3 (QRIS)     |
+| K-20 | Terbuka        | Bisnis            | Cakupan QRIS                                                                                                        | Semua pembayaran: sewa awal, perpanjangan, tagihan layanan                                                                        | Tahap 3 (QRIS)     |
+| K-21 | Terbuka        | Bisnis            | Refund pada transaksi QRIS                                                                                          | Dicatat sistem; pengembalian dana manual oleh admin di luar aplikasi                                                              | Tahap 3 (QRIS)     |
+| K-22 | Terbuka        | Bisnis            | Penanganan dana masuk terlambat atau berbeda nominal                                                                | Ditangani admin; pengembalian dana dicatat                                                                                        | Tahap 3 (QRIS)     |
