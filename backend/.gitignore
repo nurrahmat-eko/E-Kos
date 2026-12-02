@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Environment (simpan hanya .env.example)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Upload pengguna (folder dipertahankan lewat .gitkeep)
+storage/private/*/*
+!storage/private/*/.gitkeep
+storage/public/rooms/*
+!storage/public/rooms/.gitkeep
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Lainnya
+coverage/
+dist/
