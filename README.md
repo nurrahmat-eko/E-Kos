@@ -20,452 +20,248 @@
 
 **Judul Aplikasi:** E-Kos
 
-**Deskripsi Singkat:** E-Kos adalah aplikasi web untuk mengelola penyewaan dan operasional satu lokasi kos milik satu pemilik, yang memisahkan arsitektur _backend_ (REST API) dan _frontend_. Aplikasi dilengkapi autentikasi JWT dengan dua peran akun, yaitu Admin dan Penyewa; calon penyewa adalah akun terdaftar yang belum memiliki peran Penyewa. Calon penyewa mengisi data dan mengunggah dokumen identitas untuk diverifikasi admin, memilih kamar yang tersedia, menyetujui peraturan kos, lalu melakukan simulasi pembayaran yang diverifikasi admin. Setelah pembayaran disetujui, sewa menjadi aktif, peran Penyewa diberikan, dan bukti transaksi diterbitkan otomatis. Penyewa dapat memantau masa sewa, tagihan layanan tambahan, refund, pengaduan, dan perpanjangan, sedangkan admin memantau seluruh aktivitas melalui dashboard, laporan, dan catatan audit. Fokus pada tahap ini adalah perencanaan dan desain basis data, dengan rancangan struktur yang siap dikembangkan untuk modul operasional penyewa pada tahap berikutnya.
+**Tagline:** Cari Kos, Pesan Mudah, Tinggal Nyaman.
+
+**Deskripsi Singkat:** E-Kos adalah aplikasi web untuk mengelola penyewaan dan operasional satu lokasi kos milik satu pemilik. Arsitekturnya memisahkan _backend_ (REST API) dan _frontend_. Calon penyewa mendaftar, mengunggah dokumen identitas untuk diverifikasi admin, lalu memilih kamar yang sedang Tersedia dan langsung menyewanya tanpa booking. Pembayaran pada MVP berupa **simulasi** dengan unggah bukti bayar yang diverifikasi admin. Selama pembayaran menunggu keputusan, kamar dikunci agar tidak tersewa ganda, dan pengguna boleh membatalkan pembayarannya sendiri. Setelah pembayaran disetujui, sewa menjadi Aktif dan bukti transaksi terbit otomatis. Penyewa dapat memantau masa sewa, memperpanjang, membayar tagihan layanan tambahan, mengajukan refund, dan membuat pengaduan. Admin juga dapat mencatat sewa manual untuk penghuni di luar aplikasi, dan memantau seluruh aktivitas melalui dashboard, laporan, dan audit log.
+
+**Dokumen Acuan** (folder [`docs/`](docs/)):
+
+| Dokumen                                                            | Isi                                                                                      |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| [PRD](docs/e_kos_product_requirements_document_prd.md)             | Kebutuhan produk, aturan bisnis BR-01 s.d. BR-21, status dan transisi, keputusan terbuka |
+| [SRS](docs/e_kos_software_requirements_specification_srs.md)       | Spesifikasi fungsional per modul, batas validasi, scheduled jobs, NFR                    |
+| [SDD Backend](docs/e_kos_software_design_document_sdd_backend.md)  | Arsitektur, skema Prisma, keamanan, transaksi atomik, kontrak REST API                   |
+| [Prompt Eksekusi Backend](docs/e_kos_backend_execution_prompts.md) | Tahapan implementasi backend dan kontrak uji Postman                                     |
 
 **Stack Teknologi:**
 
 - **Frontend:** React + JavaScript, CSS, Vite.
 
-- **Backend:** Node.js, Express.js (REST API), autentikasi JWT.
+- **Backend:** Node.js (≥ 20.19), Express.js 5 (REST API `/api/v1`), JWT di _HttpOnly cookie_, Zod (validasi), Multer (unggah berkas), Pino (logging), node-cron (pekerjaan terjadwal).
 
-- **Basis Data:** PostgreSQL dengan Prisma ORM.
+- **Basis Data:** PostgreSQL (≥ 15) dengan Prisma ORM 7.
+
+- **Zona waktu & mata uang:** tunggal `Asia/Jakarta` (WIB), Rupiah disimpan sebagai bilangan bulat.
 
 ## 3. Hak Akses Pengguna
 
-Sistem kami memiliki dua peran akun, yaitu Admin dan Penyewa. Calon penyewa adalah akun terdaftar yang belum memiliki peran Penyewa, sehingga pada basis data kami bedakan menjadi tiga nilai `role`.
+Basis data hanya menyimpan dua nilai `role`, yaitu `ADMIN` dan `USER`. Peran **Penyewa** tidak disimpan sebagai kolom, melainkan diturunkan dari keberadaan sewa (`Lease`) berstatus `ACTIVE`. Akun `USER` tanpa sewa aktif disebut **calon penyewa**, termasuk mantan penyewa yang sewanya sudah Berakhir atau Dibatalkan.
 
-| Fitur (Milestone 1)                          | Pengunjung | Calon Penyewa | Penyewa                  | Admin     |
-| -------------------------------------------- | ---------- | ------------- | ------------------------ | --------- |
-| Melihat katalog kamar, harga, dan peraturan  | Ya         | Ya            | Ya                       | Ya        |
-| Registrasi dan login                         | Ya         | Ya            | Ya                       | Ya        |
-| Mengisi data identitas dan unggah dokumen    | Tidak      | Ya            | Hanya jika diminta admin | Memeriksa |
-| Verifikasi identitas                         | Tidak      | Tidak         | Tidak                    | Ya        |
-| CRUD tipe kamar, kamar, harga, dan peraturan | Tidak      | Tidak         | Tidak                    | Ya        |
-| Mengelola pengguna                           | Tidak      | Tidak         | Tidak                    | Ya        |
-| Melihat riwayat aktivitas (audit log)        | Tidak      | Tidak         | Tidak                    | Ya        |
+| Fitur                                                         | Pengunjung | Calon Penyewa                                           | Penyewa                            | Admin                    |
+| ------------------------------------------------------------- | ---------- | ------------------------------------------------------- | ---------------------------------- | ------------------------ |
+| Melihat informasi kos, kamar, harga, dan peraturan            | Ya         | Ya                                                      | Ya                                 | Ya                       |
+| Registrasi dan login                                          | Ya         | Ya                                                      | Ya                                 | Ya                       |
+| Mengunggah identitas                                          | Tidak      | Ya                                                      | Hanya jika admin meminta pembaruan | Memeriksa                |
+| Memilih kamar dan menyewa                                     | Tidak      | Ya, setelah identitas Disetujui                         | Tidak (satu sewa aktif)            | Membuat sewa manual      |
+| Simulasi pembayaran dan unggah bukti                          | Tidak      | Ya (sewa awal; tagihan belum lunas bagi mantan penyewa) | Ya (perpanjangan dan tagihan)      | Memverifikasi            |
+| Membatalkan pembayaran yang masih Menunggu Verifikasi         | Tidak      | Ya, milik sendiri                                       | Ya, milik sendiri                  | Tidak                    |
+| Melihat transaksi dan bukti pribadi                           | Tidak      | Ya, milik sendiri (hanya baca)                          | Ya                                 | Ya                       |
+| Mengajukan refund                                             | Tidak      | Tidak (hanya baca status terdahulu)                     | Ya                                 | Memproses                |
+| Mengajukan pengaduan                                          | Tidak      | Tidak (hanya baca riwayat terdahulu)                    | Ya                                 | Menindaklanjuti          |
+| Memperpanjang sewa                                            | Tidak      | Tidak                                                   | Ya                                 | Memverifikasi pembayaran |
+| Mengelola kamar, harga, diskon, dan peraturan                 | Tidak      | Tidak                                                   | Tidak                              | Ya                       |
+| Mengelola tagihan layanan tambahan                            | Tidak      | Melihat riwayat; membayar jika belum lunas              | Melihat dan membayar               | Ya                       |
+| Mengelola pengguna (lihat, reset password, nonaktif/aktifkan) | Tidak      | Tidak                                                   | Tidak                              | Ya                       |
+| Dashboard, laporan, dan audit log                             | Tidak      | Tidak                                                   | Tidak                              | Ya                       |
 
-Seluruh pemeriksaan hak akses kami lakukan di sisi server (middleware Express), bukan hanya di tampilan.
+Setiap pengguna hanya boleh melihat data miliknya sendiri. Seluruh pemeriksaan hak akses dilakukan di sisi server (middleware Express), termasuk akses berkas privat seperti dokumen identitas dan bukti bayar.
 
 ## 4. Desain Basis Data (ERD)
 
-Sistem menggunakan basis data relasional PostgreSQL yang dikelola melalui Prisma. Berikut adalah rancangan tabel utama untuk memenuhi fitur autentikasi, verifikasi identitas, pengelolaan kamar, penyewaan, dan pembayaran (tahap 1), serta persiapan modul operasional penyewa (tahap selanjutnya):
+Skema lengkap (kolom, tipe, enum, dan index) ada di [SDD Backend Bagian 2](docs/e_kos_software_design_document_sdd_backend.md) dan diimplementasikan di `backend/prisma/schema.prisma`. Bagian ini merangkum relasinya.
 
-**Skema Relasi Dasar:**
+**Konvensi:**
 
-- **Users** (1) ---- (0..1) **Tenant_Profiles** _(Satu akun memiliki satu profil penyewa)_
+- Primary key `UUID` untuk mengurangi risiko enumerasi ID (IDOR).
+- Nominal uang bertipe `Int` (Rupiah bulat, tanpa desimal).
+- Tanggal kalender sewa (`start_date`, `anchor_date`, `end_date`, `due_date`) bertipe `DATE` WIB. Waktu peristiwa bertipe `TIMESTAMPTZ`.
+- Tanggal akhir sewa dihitung dari `anchor_date` + `accumulated_months` bulan kalender. Contoh: 31 Januari + 2 bulan = 31 Maret.
+- Tabel `payment_transactions`, `refund_requests`, `identity_documents`, dan `audit_logs` tidak pernah dihapus (_append-only_).
 
-- **Users** (1) ---- m ----> (M) **Identity_Documents** _(Satu akun memiliki riwayat unggahan dokumen identitas)_
+**Skema Relasi:**
 
-- **Room_Types** (1) ---- m ----> (M) **Rooms** _(Satu tipe kamar menaungi banyak kamar)_
-
-- **Room_Types** (1) ---- m ----> (M) **Rental_Prices** _(Satu tipe kamar memiliki harga untuk tiap periode sewa)_
-
-- **Users** (1) ---- m ----> (M) **Payment_Transactions** _(Satu akun melakukan banyak percobaan pembayaran)_
-
-- **Rooms** (1) ---- m ----> (M) **Payment_Transactions** _(Satu kamar dapat menjadi objek banyak transaksi sewa)_
-
-- **Payment_Transactions** (1) ---- (0..1) **Leases** _(Satu transaksi sewa awal yang disetujui menghasilkan satu masa sewa)_
-
-- **Payment_Transactions** (1) ---- (0..1) **Transaction_Receipts** _(Satu transaksi memiliki satu bukti transaksi)_
-
-- **Leases** (1) ---- m ----> (M) **Lease_Renewals** _(Satu masa sewa dapat diperpanjang beberapa kali)_
-
-- **Payment_Transactions** (1) ---- m ----> (M) **Refund_Requests** _(Satu transaksi menjadi dasar pengajuan refund)_
-
-- **House_Rules** (1) ---- m ----> (M) **Rule_Acknowledgments** _(Satu versi peraturan disetujui oleh banyak pengguna)_
-
-- **Additional_Services** (1) ---- m ----> (M) **Service_Bills** _(Satu layanan tambahan ditagihkan berulang)_
-
-- **Leases** (1) ---- m ----> (M) **Service_Bills** _(Satu masa sewa memiliki banyak tagihan layanan)_
-
-- **Service_Bills** (1) ---- m ----> (M) **Payment_Transactions** _(Satu tagihan dapat memiliki beberapa percobaan pembayaran)_
-
-- **Users** (1) ---- m ----> (M) **Complaints** _(Satu penyewa mengajukan banyak pengaduan)_
-
-- **Complaints** (1) ---- m ----> (M) **Complaint_Notes** _(Satu pengaduan memiliki banyak catatan tindak lanjut)_
-
-- **Users** (1) ---- m ----> (M) **Notifications** _(Satu akun menerima banyak pengingat)_
-
-- **Users** (1) ---- m ----> (M) **Audit_Logs** _(Satu akun memiliki banyak riwayat aktivitas)_
+- **users** (1) ---- (0..1) **tenant_profiles** _(satu akun memiliki satu profil penyewa)_
+- **users** (1) ---- (M) **identity_documents** _(riwayat unggahan identitas; satu baris `is_current`)_
+- **room_types** (1) ---- (M) **rooms** _(satu tipe menaungi banyak kamar)_
+- **room_types** (1) ---- (0..1) **rental_prices** _(satu harga bulanan per tipe kamar)_
+- **users** (1) ---- (M) **leases** dan **rooms** (1) ---- (M) **leases** _(riwayat sewa; maksimal satu `ACTIVE` per pengguna dan per kamar)_
+- **leases** (1) ---- (M) **lease_renewals** _(riwayat perpanjangan)_
+- **users** (1) ---- (M) **payment_transactions** _(setiap percobaan pembayaran adalah transaksi tersendiri)_
+- **rooms**, **leases**, **service_bills** (1) ---- (M) **payment_transactions** _(objek pembayaran: sewa awal, perpanjangan, atau tagihan)_
+- **payment_transactions** (1) ---- (0..1) **transaction_receipts**, **rule_acknowledgments**, **lease_renewals**
+- **payment_transactions** (1) ---- (M) **refund_requests** _(maksimal 2 percobaan per transaksi)_
+- **house_rules** (1) ---- (M) **rule_acknowledgments** _(versi peraturan yang disetujui saat membayar)_
+- **additional_services** (1) ---- (M) **service_bills** dan **leases** (1) ---- (M) **service_bills**
+- **leases** (1) ---- (M) **complaints** dan **complaints** (1) ---- (M) **complaint_notes**
+- **users** (1) ---- (M) **notifications**
+- **users** (0..1) ---- (M) **audit_logs** _(pelaku kosong jika aksi dilakukan sistem/cron)_
+- **discounts** berdiri sendiri _(persentase diskon per durasi 6 dan 12 bulan)_
 
 **Diagram ERD:**
 
-```
+```mermaid
 erDiagram
     USERS ||--o| TENANT_PROFILES : "memiliki"
     USERS ||--o{ IDENTITY_DOCUMENTS : "mengunggah"
-    USERS ||--o{ PAYMENT_TRANSACTIONS : "melakukan"
     USERS ||--o{ LEASES : "menyewa"
+    USERS ||--o{ PAYMENT_TRANSACTIONS : "membayar"
     USERS ||--o{ REFUND_REQUESTS : "mengajukan"
     USERS ||--o{ SERVICE_BILLS : "ditagih"
     USERS ||--o{ COMPLAINTS : "membuat"
     USERS ||--o{ RULE_ACKNOWLEDGMENTS : "menyetujui"
     USERS ||--o{ NOTIFICATIONS : "menerima"
-    USERS ||--o{ AUDIT_LOGS : "pelaku aksi"
+    USERS |o--o{ AUDIT_LOGS : "pelaku aksi"
 
     ROOM_TYPES ||--o{ ROOMS : "mengelompokkan"
-    ROOM_TYPES ||--o{ RENTAL_PRICES : "memiliki harga"
+    ROOM_TYPES ||--o| RENTAL_PRICES : "memiliki harga"
     ROOMS ||--o{ LEASES : "disewa melalui"
-    ROOMS ||--o{ PAYMENT_TRANSACTIONS : "dipilih pada"
+    ROOMS |o--o{ PAYMENT_TRANSACTIONS : "dipilih pada sewa awal"
 
-    PAYMENT_TRANSACTIONS ||--o| LEASES : "mengaktifkan sewa awal"
     LEASES ||--o{ LEASE_RENEWALS : "diperpanjang"
-    PAYMENT_TRANSACTIONS ||--o| LEASE_RENEWALS : "membayar perpanjangan"
+    LEASES |o--o{ PAYMENT_TRANSACTIONS : "dibayar melalui"
+    LEASES ||--o{ SERVICE_BILLS : "terkait"
+    LEASES ||--o{ COMPLAINTS : "terkait"
+
     PAYMENT_TRANSACTIONS ||--o| TRANSACTION_RECEIPTS : "menghasilkan"
+    PAYMENT_TRANSACTIONS ||--o| RULE_ACKNOWLEDGMENTS : "disertai"
+    PAYMENT_TRANSACTIONS ||--o| LEASE_RENEWALS : "membayar perpanjangan"
     PAYMENT_TRANSACTIONS ||--o{ REFUND_REQUESTS : "menjadi dasar"
 
     HOUSE_RULES ||--o{ RULE_ACKNOWLEDGMENTS : "disetujui pada"
     ADDITIONAL_SERVICES ||--o{ SERVICE_BILLS : "ditagihkan"
-    LEASES ||--o{ SERVICE_BILLS : "terkait"
-    SERVICE_BILLS ||--o{ PAYMENT_TRANSACTIONS : "dibayar melalui"
-
+    SERVICE_BILLS |o--o{ PAYMENT_TRANSACTIONS : "dibayar melalui"
     COMPLAINTS ||--o{ COMPLAINT_NOTES : "memiliki catatan"
 
-    KOS_PROFILE
     DISCOUNTS
-
 ```
 
-_Catatan: tabel `discounts` tidak memiliki garis relasi karena diskon berlaku berdasarkan periode sewa, dan tabel `kos_profile` hanya berisi satu baris karena sistem mengelola satu lokasi kos._
+**Ringkasan Tabel:**
+
+| Tabel                  | Kolom kunci                                                                                                                                                                                                                  | Constraint penting                                                                                |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `users`                | `name`, `email`, `password_hash`, `role` (`ADMIN`/`USER`), `status` (`ACTIVE`/`INACTIVE`), `must_change_password`, `token_version`                                                                                           | `email` unik                                                                                      |
+| `tenant_profiles`      | `user_id`, `full_name`, `phone_number`                                                                                                                                                                                       | 1:1 dengan `users`                                                                                |
+| `identity_documents`   | `user_id`, `id_number`, `file_path`, `status`, `reason`, `fix_instruction`, `version`, `is_current`, `verified_by`, `verified_at`                                                                                            | Index `id_number` untuk deteksi BR-11                                                             |
+| `room_types`           | `name`, `description`, `facilities`                                                                                                                                                                                          | `name` unik                                                                                       |
+| `rooms`                | `room_type_id`, `room_number`, `photos`, `status`                                                                                                                                                                            | `room_number` unik                                                                                |
+| `rental_prices`        | `room_type_id`, `monthly_price`                                                                                                                                                                                              | 1:1 dengan `room_types`                                                                           |
+| `discounts`            | `duration_months` (6/12), `discount_percent`                                                                                                                                                                                 | `duration_months` unik                                                                            |
+| `house_rules`          | `version`, `content`                                                                                                                                                                                                         | `version` unik                                                                                    |
+| `rule_acknowledgments` | `user_id`, `house_rule_id`, `payment_transaction_id`, `acknowledged_at`                                                                                                                                                      | 1:1 dengan transaksi                                                                              |
+| `leases`               | `user_id`, `room_id`, `start_date`, `anchor_date`, `accumulated_months`, `end_date`, `status`, `is_manual`, `created_by`                                                                                                     | Partial unique: 1 `ACTIVE` per pengguna dan per kamar                                             |
+| `lease_renewals`       | `lease_id`, `payment_transaction_id`, `duration_months`, `previous_end_date`, `new_end_date`, `is_refunded`                                                                                                                  | 1:1 dengan transaksi                                                                              |
+| `payment_transactions` | `transaction_code`, `user_id`, `type`, `room_id`, `lease_id`, `service_bill_id`, `duration_months`, `amount`, `payment_method`, `proof_file_path`, `status`, `rejection_reason`, `is_simulation`, `decided_by`, `decided_at` | Partial unique: 1 `INITIAL_RENT` pending per kamar dan per pengguna, 1 `RENEWAL` pending per sewa |
+| `transaction_receipts` | `payment_transaction_id`, `receipt_number`, `summary_snapshot`                                                                                                                                                               | `receipt_number` unik                                                                             |
+| `refund_requests`      | `payment_transaction_id`, `user_id`, `attempt_number` (1/2), `reason`, `destination_type`, `destination_number`, `destination_account_name`, `amount`, `status`, `decision_reason`                                           | Unik (`payment_transaction_id`, `attempt_number`)                                                 |
+| `additional_services`  | `name`, `default_price`, `billing_cycle`, `is_mandatory`, `is_active`                                                                                                                                                        | `name` unik                                                                                       |
+| `service_bills`        | `lease_id`, `user_id`, `additional_service_id`, `period_label`, `amount`, `due_date`, `status`, `cancel_reason`                                                                                                              | Index (`status`, `due_date`)                                                                      |
+| `complaints`           | `lease_id`, `user_id`, `title`, `description`, `attachment_path`, `status`, `resolved_at`                                                                                                                                    | –                                                                                                 |
+| `complaint_notes`      | `complaint_id`, `author_id`, `note`, `is_internal`                                                                                                                                                                           | –                                                                                                 |
+| `notifications`        | `user_id`, `type`, `title`, `message`, `reference_id`, `is_read`                                                                                                                                                             | Index (`user_id`, `is_read`, `created_at`)                                                        |
+| `audit_logs`           | `actor_id` (null untuk sistem), `action`, `entity_type`, `entity_id`, `metadata`                                                                                                                                             | Tidak menyimpan password maupun nomor rekening refund                                             |
+
+**Status Utama:**
+
+| Objek      | Status                                                                                 |
+| ---------- | -------------------------------------------------------------------------------------- |
+| Identitas  | `NOT_UPLOADED`, `PENDING_VERIFICATION`, `NEEDS_REVISION`, `APPROVED`, `REJECTED_FINAL` |
+| Kamar      | `AVAILABLE`, `LOCKED`, `OCCUPIED`, `MAINTENANCE`                                       |
+| Sewa       | `ACTIVE`, `ENDED`, `CANCELLED`                                                         |
+| Pembayaran | `PENDING_VERIFICATION`, `APPROVED`, `REJECTED`, `CANCELLED`                            |
+| Refund     | `PENDING_REVIEW`, `UNDER_REVIEW`, `APPROVED`, `REJECTED`, `COMPLETED`                  |
+| Tagihan    | `UNPAID`, `OVERDUE`, `PENDING_VERIFICATION`, `PAID`, `CANCELLED`                       |
+| Pengaduan  | `SUBMITTED`, `IN_PROGRESS`, `RESOLVED`                                                 |
+
+Aturan transisinya ada di PRD Bagian 7.2 dan SRS Bagian 4.
+
+## 5. Arsitektur Backend
+
+Backend memakai _layered architecture_ berbasis modul (SDD Bagian 1). Setiap modul di `src/modules/<modul>/` berisi empat berkas:
+
+| Berkas                  | Tanggung jawab                                                                   |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| `<modul>.route.js`      | Endpoint dan rantai middleware (autentikasi, RBAC, rate limit, upload, validasi) |
+| `<modul>.controller.js` | Membaca request tervalidasi, memanggil service, mengirim respons standar         |
+| `<modul>.service.js`    | Aturan bisnis, transaksi atomik, AuditLog, dan notifikasi                        |
+| `<modul>.schema.js`     | Skema Zod. Angka batas validasi mengikuti SRS dan hanya ditulis di sini          |
+
+**Keamanan utama:**
+
+- Satu token JWT berlaku 24 jam di cookie `ekos_token` (`httpOnly`, `sameSite`, `secure` di produksi). Header `Authorization: Bearer` juga didukung untuk pengujian API.
+- Sesi dicabut seketika lewat `token_version` saat admin mereset password atau menonaktifkan akun.
+- Pengguna yang password-nya direset admin wajib menggantinya sebelum mengakses fitur lain.
+- Berkas privat (identitas, bukti bayar, lampiran pengaduan) disimpan di luar folder statis dan hanya bisa diunduh pemiliknya atau admin.
+- Unggahan dibatasi JPG/PNG/PDF maksimal 5 MB dan diperiksa _magic bytes_-nya.
+- Penguncian kamar memakai `SELECT ... FOR UPDATE` dan partial unique index, sehingga dua pembayaran bersamaan untuk kamar yang sama hanya satu yang berhasil.
+- Log Pino menyensor password, token, cookie, dan nomor tujuan refund.
+
+**Pekerjaan terjadwal** (setiap hari 00:00 WIB): mengakhiri sewa yang lewat tanggal akhir (kecuali ada perpanjangan yang menunggu verifikasi), menandai tagihan terlambat, dan membuat pengingat masa sewa H-7 dan H-3.
+
+**Ringkasan Endpoint** (base path `/api/v1`; detail lengkap di SDD Bagian 5.2):
+
+| Modul               | Endpoint utama                                                                                                                                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Autentikasi         | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/change-password`                                                                                                                               |
+| Pengguna (admin)    | `GET /admin/users`, `POST /admin/users/:id/reset-password`, `PATCH /admin/users/:id/status`                                                                                                                                                |
+| Katalog & kamar     | `GET /public/rooms`, `GET /public/rooms/:id`, `GET /public/house-rules/latest`, `/admin/room-types`, `/admin/rooms`, `PUT /admin/pricing/:roomTypeId`, `PUT /admin/discounts`, `POST /admin/house-rules`                                   |
+| Identitas           | `GET /identity/me`, `POST /identity`, `GET /admin/identities`, `PATCH /admin/identities/:id/decision`                                                                                                                                      |
+| Pembayaran          | `POST /payments/initial-rent`, `POST /payments/renewal`, `POST /payments/service-bills/:billId`, `POST /payments/:id/cancel`, `GET /payments/me`, `GET /payments/:id/receipt`, `GET /admin/payments`, `PATCH /admin/payments/:id/decision` |
+| Sewa                | `GET /leases/me`, `GET /admin/leases`, `POST /admin/leases/manual`                                                                                                                                                                         |
+| Refund              | `POST /refunds`, `GET /refunds/me`, `GET /admin/refunds`, `GET /admin/refunds/:id`, `PATCH /admin/refunds/:id/status`                                                                                                                      |
+| Layanan & tagihan   | `/admin/services`, `/admin/bills`, `PATCH /admin/bills/:id/cancel`, `GET /bills/me`                                                                                                                                                        |
+| Pengaduan           | `POST /complaints`, `GET /complaints/me`, `GET /admin/complaints`, `PATCH /admin/complaints/:id`                                                                                                                                           |
+| Berkas privat       | `GET /files/:category/:filename`                                                                                                                                                                                                           |
+| Notifikasi          | `GET /notifications/me`, `PATCH /notifications/:id/read`, `PATCH /notifications/read-all`                                                                                                                                                  |
+| Dashboard & laporan | `GET /admin/dashboard`, `GET /admin/reports`, `GET /admin/reports/export`, `GET /admin/audit-logs`                                                                                                                                         |
+
+Format respons sukses: `{ success: true, message, data, meta }`. Format error: `{ success: false, error: { code, message, details } }`.
+
+## 6. Menjalankan Backend
+
+> Status: fondasi server dan endpoint `GET /health` sudah berjalan. Modul lain dikerjakan bertahap mengikuti [Prompt Eksekusi Backend](docs/e_kos_backend_execution_prompts.md). Perintah database di bawah berlaku setelah Tahap 1 dan 2 selesai.
+
+**Prasyarat:** Node.js ≥ 20.19 dan PostgreSQL ≥ 15.
+
+```powershell
+cd backend
+npm install
+copy .env.example .env      # lalu isi DATABASE_URL, JWT_SECRET (min. 32 karakter), dan akun seed admin
+npx prisma migrate dev      # membuat tabel dan partial unique index
+npx prisma db seed          # admin pertama, peraturan versi 1, diskon default
+npm run dev                 # http://localhost:4000
+```
+
+Cek server: buka `http://localhost:4000/health`, hasilnya harus `{"status":"ok", ...}`.
+
+**Variabel lingkungan wajib** (SDD Bagian 7.1): `NODE_ENV`, `PORT`, `TZ`, `DATABASE_URL`, `FRONTEND_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `BCRYPT_ROUNDS`, `STORAGE_ROOT`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`. Variabel tambahan (rate limit, cron, proxy, cookie) dijelaskan di Prompt Eksekusi Backend Bagian 3.5.
+
+**Pemulihan admin:** jika satu-satunya admin lupa password, jalankan `npm run admin:recover -- --email <email-admin>` dari server untuk mendapatkan password sementara.
 
-**Struktur Tabel Awal:**
+## 7. Pengujian API (Postman)
 
-1.  **Tabel `users`** (Modul Autentikasi)
-    - `id` (UUID, Primary Key)
+Koleksi uji ada di `backend/postman/`:
 
-    - `name` (VARCHAR)
+| Berkas                                 | Isi                                                                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `E-Kos.postman_collection.json`        | 13 folder berurutan (`00 Health` s.d. `12 Keamanan & Logout`) dengan skrip uji otomatis           |
+| `E-Kos.local.postman_environment.json` | `baseUrl`, akun admin seed, password akun uji, dan variabel yang diisi otomatis saat run          |
+| `fixtures/`                            | `sample.png`, `sample.pdf`, dan `fake.png` (berkas teks berekstensi .png untuk uji _magic bytes_) |
 
-    - `email` (VARCHAR, Unique)
+Langkah menjalankan:
 
-    - `password_hash` (VARCHAR)
+1. Jalankan server dengan database yang sudah di-migrate dan di-seed.
+2. Di `.env`, naikkan `API_RATE_LIMIT_MAX` dan `AUTH_RATE_LIMIT_MAX` (misal `1000`). Satu run koleksi memakai lebih dari 10 request login/register dan lebih dari 120 request per menit.
+3. Pastikan `adminEmail` dan `adminPassword` di environment sama dengan `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` di `.env`.
+4. **Postman app:** import kedua berkas JSON, atur _Settings > General > Working directory_ ke folder `backend/postman`, pilih environment **E-Kos Local**, lalu jalankan koleksi lewat _Collection Runner_.
+5. **Newman (CLI)**, dari folder `backend/`:
 
-    - `role` (ENUM: 'ADMIN', 'PROSPECTIVE_TENANT', 'TENANT')
+   ```powershell
+   npx newman run postman/E-Kos.postman_collection.json -e postman/E-Kos.local.postman_environment.json --working-dir postman
+   ```
 
-    - `is_active` (BOOLEAN, default: true)
+Folder saling bergantung, jadi selalu jalankan dari `00`. Akun, nomor kamar, dan nama layanan dibuat unik per run, sehingga koleksi bisa diulang tanpa mereset database.
 
-    - `token_version` (INT, default: 1 - _untuk validasi sesi JWT_)
-
-    - `deleted_at` (TIMESTAMP, _Soft Delete_)
-
-    - `created_at`, `updated_at` (TIMESTAMP)
-
-2.  **Tabel `tenant_profiles`** (Modul Pengguna)
-    - `id` (UUID, Primary Key)
-
-    - `user_id` (UUID, Foreign Key references `users.id`, Unique)
-
-    - `full_name` (VARCHAR)
-
-    - `phone` (VARCHAR)
-
-    - `identity_number` (VARCHAR)
-
-    - `address` (VARCHAR)
-
-    - `identity_status` (ENUM: 'NOT_UPLOADED', 'PENDING_VERIFICATION', 'NEEDS_REPAIR', 'APPROVED', 'REJECTED_FINAL')
-
-    - `updated_at` (TIMESTAMP)
-
-3.  **Tabel `identity_documents`** (Modul Verifikasi Identitas)
-    - `id` (UUID, Primary Key)
-
-    - `user_id` (UUID, Foreign Key references `users.id`)
-
-    - `reviewed_by` (UUID, Foreign Key references `users.id`, nullable - _admin pemeriksa_)
-
-    - `document_type` (VARCHAR)
-
-    - `file_path` (VARCHAR - _lokasi berkas di penyimpanan privat_)
-
-    - `attempt_no` (INT - _urutan unggahan/riwayat unggah ulang_)
-
-    - `status` (ENUM: 'PENDING_VERIFICATION', 'NEEDS_REPAIR', 'APPROVED', 'REJECTED_FINAL')
-
-    - `rejection_reason`, `repair_instruction` (TEXT)
-
-    - `submitted_at`, `reviewed_at` (TIMESTAMP)
-
-4.  **Tabel `kos_profile`** (Modul Informasi Kos)
-    - `id` (INT, Primary Key - _satu baris_)
-
-    - `name`, `address`, `description`, `contact_phone` (VARCHAR/TEXT)
-
-    - `photos` (JSON)
-
-    - `updated_at` (TIMESTAMP)
-
-5.  **Tabel `room_types`** (Modul Kamar)
-    - `id` (UUID, Primary Key)
-
-    - `name` (VARCHAR, Unique)
-
-    - `description` (TEXT)
-
-    - `facilities` (JSON)
-
-    - `photos` (JSON)
-
-    - `created_at`, `updated_at` (TIMESTAMP)
-
-6.  **Tabel `rooms`** (Modul Kamar)
-    - `id` (UUID, Primary Key)
-
-    - `room_number` (VARCHAR, Unique)
-
-    - `room_type_id` (UUID, Foreign Key references `room_types.id`)
-
-    - `floor` (INT)
-
-    - `status` (ENUM: 'AVAILABLE', 'LOCKED', 'OCCUPIED', 'MAINTENANCE')
-
-    - `notes` (TEXT)
-
-    - `updated_at` (TIMESTAMP)
-
-7.  **Tabel `rental_prices`** (Modul Harga)
-    - `id` (UUID, Primary Key)
-
-    - `room_type_id` (UUID, Foreign Key references `room_types.id`)
-
-    - `period` (ENUM: 'MONTHLY', 'SIX_MONTHS', 'ONE_YEAR')
-
-    - `price` (DECIMAL)
-
-    - `effective_from` (DATE)
-
-    - `is_active` (BOOLEAN)
-
-8.  **Tabel `discounts`** (Modul Harga)
-    - `id` (UUID, Primary Key)
-
-    - `period` (ENUM: 'MONTHLY', 'SIX_MONTHS', 'ONE_YEAR')
-
-    - `discount_type` (ENUM: 'PERCENT', 'FIXED')
-
-    - `value` (DECIMAL)
-
-    - `start_date`, `end_date` (DATE)
-
-    - `is_active` (BOOLEAN)
-
-9.  **Tabel `house_rules`** (Modul Peraturan Kos)
-    - `id` (UUID, Primary Key)
-
-    - `version` (INT, Unique)
-
-    - `title` (VARCHAR)
-
-    - `content` (TEXT)
-
-    - `document_path` (VARCHAR - _merujuk `house-rules.pdf`_)
-
-    - `is_active` (BOOLEAN)
-
-    - `published_at` (TIMESTAMP)
-
-10. **Tabel `rule_acknowledgments`** (Modul Peraturan Kos)
-    - `id` (UUID, Primary Key)
-
-    - `user_id` (UUID, Foreign Key references `users.id`)
-
-    - `house_rule_id` (UUID, Foreign Key references `house_rules.id`)
-
-    - `payment_transaction_id` (UUID, Foreign Key references `payment_transactions.id`)
-
-    - `acknowledged_at` (TIMESTAMP)
-
-11. **Tabel `payment_transactions`** (Modul Pembayaran)
-    - `id` (UUID, Primary Key)
-
-    - `transaction_code` (VARCHAR, Unique)
-
-    - `user_id` (UUID, Foreign Key references `users.id`)
-
-    - `type` (ENUM: 'INITIAL_RENT', 'RENEWAL', 'SERVICE_BILL')
-
-    - `room_id` (UUID, Foreign Key references `rooms.id`, nullable - _untuk sewa awal_)
-
-    - `lease_id` (UUID, Foreign Key references `leases.id`, nullable - _untuk perpanjangan_)
-
-    - `service_bill_id` (UUID, Foreign Key references `service_bills.id`, nullable - _untuk tagihan layanan_)
-
-    - `period` (ENUM, nullable)
-
-    - `amount` (DECIMAL)
-
-    - `payment_method` (ENUM: 'SIMULATION')
-
-    - `is_simulation` (BOOLEAN, default: true)
-
-    - `status` (ENUM: 'PENDING_VERIFICATION', 'APPROVED', 'REJECTED')
-
-    - `rejection_reason` (TEXT)
-
-    - `verified_by` (UUID, Foreign Key references `users.id`, nullable)
-
-    - `verified_at`, `created_at` (TIMESTAMP)
-
-12. **Tabel `leases`** (Modul Masa Sewa)
-    - `id` (UUID, Primary Key)
-
-    - `user_id` (UUID, Foreign Key references `users.id`)
-
-    - `room_id` (UUID, Foreign Key references `rooms.id`)
-
-    - `initial_payment_id` (UUID, Foreign Key references `payment_transactions.id`, Unique)
-
-    - `period` (ENUM: 'MONTHLY', 'SIX_MONTHS', 'ONE_YEAR')
-
-    - `start_date`, `end_date` (DATE)
-
-    - `status` (ENUM: 'ACTIVE', 'ENDED', 'CANCELLED')
-
-    - `created_at`, `updated_at` (TIMESTAMP)
-
-13. **Tabel `transaction_receipts`** (Modul Bukti Transaksi)
-    - `id` (UUID, Primary Key)
-
-    - `payment_transaction_id` (UUID, Foreign Key references `payment_transactions.id`, Unique)
-
-    - `receipt_number` (VARCHAR, Unique)
-
-    - `is_simulation` (BOOLEAN)
-
-    - `issued_at` (TIMESTAMP)
-
-14. **Tabel `audit_logs`** (Modul Audit)
-    - `id` (BIGINT, Primary Key)
-
-    - `actor_id` (UUID, Foreign Key references `users.id`)
-
-    - `action` (VARCHAR) _(Contoh: 'identity.approve', 'payment.reject', 'refund.process')_
-
-    - `entity_type` (VARCHAR), `entity_id` (UUID)
-
-    - `old_value`, `new_value` (JSON)
-
-    - `reason` (TEXT)
-
-    - `ip_address` (VARCHAR)
-
-    - `created_at` (TIMESTAMP)
-
-15. **Tabel `lease_renewals`** (Persiapan Tahap Berikutnya)
-    - `id` (UUID, Primary Key)
-
-    - `lease_id` (UUID, Foreign Key references `leases.id`)
-
-    - `payment_transaction_id` (UUID, Foreign Key references `payment_transactions.id`, Unique)
-
-    - `period` (ENUM), `months_added` (INT)
-
-    - `previous_end_date`, `new_end_date` (DATE)
-
-    - `status` (ENUM: 'APPLIED', 'CANCELLED')
-
-    - `created_at` (TIMESTAMP)
-
-16. **Tabel `refund_requests`** (Persiapan Tahap Berikutnya)
-    - `id` (UUID, Primary Key)
-
-    - `payment_transaction_id` (UUID, Foreign Key references `payment_transactions.id`)
-
-    - `requested_by` (UUID, Foreign Key references `users.id`)
-
-    - `reason` (TEXT)
-
-    - `destination_type` (ENUM: 'BANK', 'E_WALLET')
-
-    - `destination_name`, `account_holder_name` (VARCHAR)
-
-    - `destination_number` (VARCHAR - _dienkripsi_)
-
-    - `amount` (DECIMAL)
-
-    - `status` (ENUM: 'PENDING_REVIEW', 'IN_PROGRESS', 'APPROVED', 'REJECTED', 'COMPLETED')
-
-    - `decision_reason` (TEXT)
-
-    - `processed_by` (UUID, Foreign Key references `users.id`, nullable)
-
-    - `requested_at`, `due_at`, `processed_at` (TIMESTAMP)
-
-17. **Tabel `additional_services`** (Persiapan Tahap Berikutnya)
-    - `id` (UUID, Primary Key)
-
-    - `name` (VARCHAR, Unique)
-
-    - `description` (TEXT)
-
-    - `default_rate` (DECIMAL)
-
-    - `billing_cycle` (VARCHAR)
-
-    - `is_mandatory`, `is_active` (BOOLEAN)
-
-18. **Tabel `service_bills`** (Persiapan Tahap Berikutnya)
-    - `id` (UUID, Primary Key)
-
-    - `user_id` (UUID, Foreign Key references `users.id`)
-
-    - `lease_id` (UUID, Foreign Key references `leases.id`)
-
-    - `additional_service_id` (UUID, Foreign Key references `additional_services.id`)
-
-    - `period_start`, `period_end`, `due_date` (DATE)
-
-    - `amount` (DECIMAL)
-
-    - `status` (ENUM: 'UNPAID', 'PENDING_VERIFICATION', 'PAID', 'OVERDUE', 'CANCELLED')
-
-    - `created_by` (UUID, Foreign Key references `users.id`)
-
-    - `created_at` (TIMESTAMP)
-
-19. **Tabel `complaints`** (Persiapan Tahap Berikutnya)
-    - `id` (UUID, Primary Key)
-
-    - `user_id` (UUID, Foreign Key references `users.id`)
-
-    - `title` (VARCHAR)
-
-    - `description` (TEXT)
-
-    - `status` (ENUM: 'SUBMITTED', 'IN_PROGRESS', 'RESOLVED')
-
-    - `created_at`, `resolved_at` (TIMESTAMP)
-
-20. **Tabel `complaint_notes`** (Persiapan Tahap Berikutnya)
-    - `id` (UUID, Primary Key)
-
-    - `complaint_id` (UUID, Foreign Key references `complaints.id`)
-
-    - `author_id` (UUID, Foreign Key references `users.id`)
-
-    - `note` (TEXT)
-
-    - `is_visible_to_tenant` (BOOLEAN)
-
-    - `created_at` (TIMESTAMP)
-
-21. **Tabel `notifications`** (Persiapan Tahap Berikutnya)
-    - `id` (UUID, Primary Key)
-
-    - `user_id` (UUID, Foreign Key references `users.id`, nullable - _kosong untuk pengingat admin_)
-
-    - `target_role` (VARCHAR)
-
-    - `type` (ENUM: 'LEASE_ENDING', 'BILL_UNPAID', 'BILL_OVERDUE')
-
-    - `title` (VARCHAR), `message` (TEXT)
-
-    - `reference_type` (VARCHAR), `reference_id` (UUID)
-
-    - `is_read` (BOOLEAN, default: false)
-
-    - `created_at` (TIMESTAMP)
-
-## 5. Repositori & Inisialisasi Proyek
+## 8. Repositori & Inisialisasi Proyek
 
 **Tautan Repositori GitHub:** https://github.com/nurrahmat-eko/E-Kos
 
@@ -473,98 +269,60 @@ Pastikan saya diinvite untuk akses repo (github/gitlab: supriyanto@uad.ac.id)
 
 **Status Setup Lingkungan:**
 
-- Repositori menggunakan format _Monorepo_ dengan folder `backend` dan `frontend`.
+- Repositori menggunakan format _Monorepo_ dengan folder `backend`, `frontend`, dan `docs`.
 
 - _Backend_ menggunakan Node.js + Express.js, terhubung ke PostgreSQL melalui Prisma ORM.
 
 - _Frontend_ diinisialisasi menggunakan React dengan _build tool_ Vite dan integrasi CSS.
 
-**Struktur Folder Repositori (Milestone 1):**
+**Struktur Folder Repositori:**
 
 ```
 e-kos/
 │
-├── backend/                                # Node.js + Express.js (REST API, prefix /api)
-│   ├── prisma/                             # Skema dan migrasi basis data (Prisma)
-│   │   ├── migrations/
-│   │   ├── schema.prisma
-│   │   └── seed.js
+├── docs/                                   # PRD, SRS, SDD Backend, Prompt Eksekusi Backend
+│
+├── backend/                                # Node.js + Express.js (REST API, prefix /api/v1)
+│   ├── prisma/
+│   │   ├── schema.prisma                   # Skema basis data (SDD Bagian 2)
+│   │   ├── migrations/                     # Migrasi, termasuk partial unique index
+│   │   └── seed.js                         # Admin awal, peraturan versi 1, diskon default
 │   │
-│   ├── scripts/                            # Skrip bantu pengembangan
+│   ├── scripts/                            # CLI pemulihan admin dan menjalankan job manual
+│   │
+│   ├── storage/
+│   │   ├── public/rooms/                   # Foto kamar (disajikan statis)
+│   │   └── private/                        # Tidak dapat diakses langsung
+│   │       ├── identities/
+│   │       ├── payments/
+│   │       └── complaints/
 │   │
 │   ├── src/
-│   │   │
-│   │   ├── config/                         # Konfigurasi env dan Prisma Client
-│   │   │   ├── env.js
-│   │   │   └── prisma.js
-│   │   │
-│   │   ├── security/                       # JWT dan hashing password
-│   │   │   ├── jwt.js
-│   │   │   └── password.js
-│   │   │
-│   │   ├── middlewares/                    # Autentikasi, otorisasi, validasi, upload, error
-│   │   │   ├── authenticate.js
-│   │   │   ├── authorize.js
-│   │   │   ├── validateRequest.js
-│   │   │   ├── upload.js
-│   │   │   ├── errorHandler.js
-│   │   │   └── notFound.js
-│   │   │
-│   │   ├── routes/                         # Penggabung seluruh rute (prefix /api)
-│   │   │   └── index.js
-│   │   │
-│   │   ├── modules/                        # Modul per domain (routes, controller, service, repository, validation)
-│   │   │   │
+│   │   ├── config/                         # env.js (validasi Zod), prisma.js, logger.js, multer.js
+│   │   ├── middlewares/                    # auth, rbac, validate, rateLimit, error
+│   │   ├── modules/                        # <modul>.route/controller/service/schema.js
 │   │   │   ├── auth/
-│   │   │   │   ├── auth.routes.js
-│   │   │   │   ├── auth.controller.js
-│   │   │   │   ├── auth.service.js
-│   │   │   │   ├── auth.repository.js
-│   │   │   │   └── auth.validation.js
-│   │   │   │
 │   │   │   ├── users/
-│   │   │   ├── kos/
 │   │   │   ├── rooms/
-│   │   │   ├── pricing/
-│   │   │   ├── identity/
-│   │   │   ├── leases/
+│   │   │   ├── identities/
 │   │   │   ├── payments/
+│   │   │   ├── leases/
 │   │   │   ├── refunds/
-│   │   │   ├── receipts/
-│   │   │   ├── additional-services/
-│   │   │   ├── service-bills/
+│   │   │   ├── bills/
 │   │   │   ├── complaints/
 │   │   │   ├── notifications/
 │   │   │   ├── dashboard/
-│   │   │   ├── reports/
-│   │   │   ├── audit-logs/
-│   │   │   └── rule-acknowledgments/
-│   │   │
-│   │   ├── integrations/                   # Integrasi penyimpanan file privat
-│   │   │   └── storage/
-│   │   │       └── privateFileStorage.js
-│   │   │
-│   │   ├── jobs/                           # Tugas terjadwal (masa sewa dan pengingat)
-│   │   │   ├── expireLeases.job.js
-│   │   │   └── generateReminders.job.js
-│   │   │
-│   │   ├── utils/                          # Fungsi bantu
-│   │   │   ├── ApiError.js
-│   │   │   ├── asyncHandler.js
-│   │   │   ├── date.js
-│   │   │   └── currency.js
-│   │   │
-│   │   ├── tests/                          # Pengujian (unit, integration, e2e)
-│   │   │   ├── unit/
-│   │   │   ├── integration/
-│   │   │   └── e2e/
-│   │   │
-│   │   ├── app.js
-│   │   └── server.js
+│   │   │   ├── files/
+│   │   │   └── audit/
+│   │   ├── jobs/                           # expireLeases, markOverdueBills, leaseReminder
+│   │   ├── utils/                          # date, pricing, file, mask, appError
+│   │   ├── app.js                          # Setup Express dan middleware global
+│   │   └── server.js                       # Entry point dan cron
 │   │
-│   ├── .env
+│   ├── tests/                              # unit/ dan integration/ (node:test + supertest)
+│   ├── postman/                            # Koleksi, environment, dan fixtures uji API
+│   ├── prisma.config.js                    # Konfigurasi Prisma 7 (URL database, seed)
 │   ├── .env.example
-│   ├── .env.test
 │   ├── .gitignore
 │   ├── package.json
 │   └── package-lock.json
@@ -650,7 +408,7 @@ e-kos/
 
 ```
 
-## 6. Rencana Pengerjaan dan Pembagian Tugas
+## 9. Rencana Pengerjaan dan Pembagian Tugas
 
 | Anggota             | Tanggung Jawab Milestone 1                                                                                              |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
