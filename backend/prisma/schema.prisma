@@ -1,0 +1,427 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum IdentityStatus {
+  NOT_UPLOADED
+  PENDING_VERIFICATION
+  NEEDS_REVISION
+  APPROVED
+  REJECTED_FINAL
+}
+
+enum RoomStatus {
+  AVAILABLE
+  LOCKED
+  OCCUPIED
+  MAINTENANCE
+}
+
+enum LeaseStatus {
+  ACTIVE
+  ENDED
+  CANCELLED
+}
+
+enum PaymentType {
+  INITIAL_RENT
+  RENEWAL
+  SERVICE_BILL
+}
+
+enum PaymentMethod {
+  TRANSFER_BANK
+  EWALLET
+}
+
+enum PaymentStatus {
+  PENDING_VERIFICATION
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum RefundDestinationType {
+  BANK
+  EWALLET
+}
+
+enum RefundStatus {
+  PENDING_REVIEW
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+enum BillStatus {
+  UNPAID
+  OVERDUE
+  PENDING_VERIFICATION
+  PAID
+  CANCELLED
+}
+
+enum ComplaintStatus {
+  SUBMITTED
+  IN_PROGRESS
+  RESOLVED
+}
+
+model User {
+  id                 String        @id @default(uuid())
+  name               String
+  email              String        @unique
+  passwordHash       String        @map("password_hash")
+  role               UserRole      @default(USER)
+  status             AccountStatus @default(ACTIVE)
+  mustChangePassword Boolean       @default(false) @map("must_change_password")
+  tokenVersion       Int           @default(0) @map("token_version")
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+
+  tenantProfile      TenantProfile?
+  identityDocuments  IdentityDocument[]
+  leases             Lease[]
+  paymentTransactions PaymentTransaction[]
+  refundRequests     RefundRequest[]
+  serviceBills       ServiceBill[]
+  complaints         Complaint[]
+  notifications      Notification[]
+  ruleAcknowledgments RuleAcknowledgment[]
+  auditLogs          AuditLog[]    @relation("AuditActor")
+
+  @@map("users")
+}
+
+model TenantProfile {
+  id          String   @id @default(uuid())
+  userId      String   @unique @map("user_id")
+  fullName    String   @map("full_name")
+  phoneNumber String   @map("phone_number")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("tenant_profiles")
+}
+
+model IdentityDocument {
+  id             String         @id @default(uuid())
+  userId         String         @map("user_id")
+  idNumber       String         @map("id_number")
+  filePath       String         @map("file_path")
+  status         IdentityStatus @default(PENDING_VERIFICATION)
+  reason         String?
+  fixInstruction String?        @map("fix_instruction")
+  version        Int            @default(1)
+  isCurrent      Boolean        @default(true) @map("is_current")
+  verifiedBy     String?        @map("verified_by")
+  verifiedAt     DateTime?      @map("verified_at")
+  createdAt      DateTime       @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, isCurrent])
+  @@index([idNumber])
+  @@map("identity_documents")
+}
+
+model RoomType {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  facilities  String[] @default([])
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  rooms       Room[]
+  rentalPrice RentalPrice?
+
+  @@map("room_types")
+}
+
+model Room {
+  id         String     @id @default(uuid())
+  roomTypeId String     @map("room_type_id")
+  roomNumber String     @unique @map("room_number")
+  photos     String[]   @default([])
+  status     RoomStatus @default(AVAILABLE)
+  createdAt  DateTime   @default(now()) @map("created_at")
+  updatedAt  DateTime   @updatedAt @map("updated_at")
+
+  roomType            RoomType             @relation(fields: [roomTypeId], references: [id])
+  leases              Lease[]
+  paymentTransactions PaymentTransaction[]
+
+  @@map("rooms")
+}
+
+model RentalPrice {
+  id           String   @id @default(uuid())
+  roomTypeId   String   @unique @map("room_type_id")
+  monthlyPrice Int      @map("monthly_price")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  roomType RoomType @relation(fields: [roomTypeId], references: [id])
+
+  @@map("rental_prices")
+}
+
+model Discount {
+  id              String   @id @default(uuid())
+  durationMonths  Int      @unique @map("duration_months") // 6 atau 12
+  discountPercent Decimal  @default(0) @db.Decimal(5, 2) @map("discount_percent")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("discounts")
+}
+
+model HouseRule {
+  id        String   @id @default(uuid())
+  version   Int      @unique
+  content   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  acknowledgments RuleAcknowledgment[]
+
+  @@map("house_rules")
+}
+
+model RuleAcknowledgment {
+  id                   String   @id @default(uuid())
+  userId               String   @map("user_id")
+  houseRuleId          String   @map("house_rule_id")
+  paymentTransactionId String   @unique @map("payment_transaction_id")
+  acknowledgedAt       DateTime @default(now()) @map("acknowledged_at")
+
+  user               User               @relation(fields: [userId], references: [id])
+  houseRule          HouseRule          @relation(fields: [houseRuleId], references: [id])
+  paymentTransaction PaymentTransaction @relation(fields: [paymentTransactionId], references: [id])
+
+  @@map("rule_acknowledgments")
+}
+
+model Lease {
+  id                String      @id @default(uuid())
+  userId            String      @map("user_id")
+  roomId            String      @map("room_id")
+  startDate         DateTime    @db.Date @map("start_date")
+  anchorDate        DateTime    @db.Date @map("anchor_date")
+  accumulatedMonths Int         @map("accumulated_months")
+  endDate           DateTime    @db.Date @map("end_date")
+  status            LeaseStatus @default(ACTIVE)
+  isManual          Boolean     @default(false) @map("is_manual")
+  createdBy         String?     @map("created_by")
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+
+  user                User                 @relation(fields: [userId], references: [id])
+  room                Room                 @relation(fields: [roomId], references: [id])
+  renewals            LeaseRenewal[]
+  paymentTransactions PaymentTransaction[]
+  serviceBills        ServiceBill[]
+  complaints          Complaint[]
+
+  @@index([status, endDate])
+  @@map("leases")
+}
+
+model LeaseRenewal {
+  id                   String   @id @default(uuid())
+  leaseId              String   @map("lease_id")
+  paymentTransactionId String   @unique @map("payment_transaction_id")
+  durationMonths       Int      @map("duration_months")
+  previousEndDate      DateTime @db.Date @map("previous_end_date")
+  newEndDate           DateTime @db.Date @map("new_end_date")
+  isRefunded           Boolean  @default(false) @map("is_refunded")
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  lease              Lease              @relation(fields: [leaseId], references: [id])
+  paymentTransaction PaymentTransaction @relation(fields: [paymentTransactionId], references: [id])
+
+  @@map("lease_renewals")
+}
+
+model PaymentTransaction {
+  id              String        @id @default(uuid())
+  transactionCode String        @unique @map("transaction_code")
+  userId          String        @map("user_id")
+  type            PaymentType
+  roomId          String?       @map("room_id")
+  leaseId         String?       @map("lease_id")
+  serviceBillId   String?       @map("service_bill_id")
+  durationMonths  Int?          @map("duration_months")
+  amount          Int
+  paymentMethod   PaymentMethod @map("payment_method")
+  proofFilePath   String        @map("proof_file_path")
+  status          PaymentStatus @default(PENDING_VERIFICATION)
+  rejectionReason String?       @map("rejection_reason")
+  isSimulation    Boolean       @default(true) @map("is_simulation")
+  submittedAt     DateTime      @default(now()) @map("submitted_at")
+  decidedBy       String?       @map("decided_by")
+  decidedAt       DateTime?     @map("decided_at")
+
+  user               User                @relation(fields: [userId], references: [id])
+  room               Room?               @relation(fields: [roomId], references: [id])
+  lease              Lease?              @relation(fields: [leaseId], references: [id])
+  serviceBill        ServiceBill?        @relation(fields: [serviceBillId], references: [id])
+  receipt            TransactionReceipt?
+  ruleAcknowledgment RuleAcknowledgment?
+  leaseRenewal       LeaseRenewal?
+  refundRequests     RefundRequest[]
+
+  @@index([status, submittedAt])
+  @@map("payment_transactions")
+}
+
+model TransactionReceipt {
+  id                   String   @id @default(uuid())
+  paymentTransactionId String   @unique @map("payment_transaction_id")
+  receiptNumber        String   @unique @map("receipt_number")
+  summarySnapshot      Json     @map("summary_snapshot")
+  generatedAt          DateTime @default(now()) @map("generated_at")
+
+  paymentTransaction PaymentTransaction @relation(fields: [paymentTransactionId], references: [id])
+
+  @@map("transaction_receipts")
+}
+
+model RefundRequest {
+  id                     String                @id @default(uuid())
+  paymentTransactionId   String                @map("payment_transaction_id")
+  userId                 String                @map("user_id")
+  attemptNumber          Int                   @map("attempt_number") // 1 atau 2
+  reason                 String
+  destinationType        RefundDestinationType @map("destination_type")
+  destinationNumber      String                @map("destination_number")
+  destinationAccountName String                @map("destination_account_name")
+  amount                 Int
+  status                 RefundStatus          @default(PENDING_REVIEW)
+  decisionReason         String?               @map("decision_reason")
+  submittedAt            DateTime              @default(now()) @map("submitted_at")
+  decidedBy              String?               @map("decided_by")
+  decidedAt              DateTime?             @map("decided_at")
+  completedAt            DateTime?             @map("completed_at")
+
+  paymentTransaction PaymentTransaction @relation(fields: [paymentTransactionId], references: [id])
+  user               User               @relation(fields: [userId], references: [id])
+
+  @@unique([paymentTransactionId, attemptNumber])
+  @@index([status, submittedAt])
+  @@map("refund_requests")
+}
+
+model AdditionalService {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  defaultPrice Int      @map("default_price")
+  billingCycle String   @map("billing_cycle")
+  isMandatory  Boolean  @default(false) @map("is_mandatory")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  bills ServiceBill[]
+
+  @@map("additional_services")
+}
+
+model ServiceBill {
+  id                  String     @id @default(uuid())
+  leaseId             String     @map("lease_id")
+  userId              String     @map("user_id")
+  additionalServiceId String     @map("additional_service_id")
+  periodLabel         String     @map("period_label")
+  amount              Int
+  dueDate             DateTime   @db.Date @map("due_date")
+  status              BillStatus @default(UNPAID)
+  cancelReason        String?    @map("cancel_reason")
+  createdAt           DateTime   @default(now()) @map("created_at")
+  updatedAt           DateTime   @updatedAt @map("updated_at")
+
+  lease               Lease                @relation(fields: [leaseId], references: [id])
+  user                User                 @relation(fields: [userId], references: [id])
+  additionalService   AdditionalService    @relation(fields: [additionalServiceId], references: [id])
+  paymentTransactions PaymentTransaction[]
+
+  @@index([status, dueDate])
+  @@map("service_bills")
+}
+
+model Complaint {
+  id             String          @id @default(uuid())
+  leaseId        String          @map("lease_id")
+  userId         String          @map("user_id")
+  title          String
+  description    String
+  attachmentPath String?         @map("attachment_path")
+  status         ComplaintStatus @default(SUBMITTED)
+  createdAt      DateTime        @default(now()) @map("created_at")
+  resolvedAt     DateTime?       @map("resolved_at")
+
+  lease Lease           @relation(fields: [leaseId], references: [id])
+  user  User            @relation(fields: [userId], references: [id])
+  notes ComplaintNote[]
+
+  @@map("complaints")
+}
+
+model ComplaintNote {
+  id          String   @id @default(uuid())
+  complaintId String   @map("complaint_id")
+  authorId    String   @map("author_id")
+  note        String
+  isInternal  Boolean  @default(false) @map("is_internal")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  complaint Complaint @relation(fields: [complaintId], references: [id])
+
+  @@map("complaint_notes")
+}
+
+model Notification {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  type        String
+  title       String
+  message     String
+  referenceId String?  @map("reference_id")
+  isRead      Boolean  @default(false) @map("is_read")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, isRead, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?  @map("actor_id") // null jika SYSTEM (cron job)
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

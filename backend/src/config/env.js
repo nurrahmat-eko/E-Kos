@@ -3,7 +3,7 @@ import { z } from "zod";
 
 dotenv.config({ quiet: true });
 
-const envScema = z.object({
+const envSchema = z.object({
     NODE_ENV: z
         .enum(["development", "production", "test"])
         .default("development"),
@@ -19,7 +19,7 @@ const envScema = z.object({
     SEED_ADMIN_PASSWORD: z.string().min(8).optional(),
 });
 
-const parsed = envScema.safeParse(process.env);
+const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success){
     console.log("Konfigurasi .env tidak valid!");

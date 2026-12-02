@@ -5,13 +5,20 @@
   "main": "src/server.js",
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:generate": "prisma generate",
+    "db:seed": "prisma db seed",
+    "db:studio": "prisma studio",
+    "postinstall": "prisma generate"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
@@ -39,5 +46,15 @@
   "devDependencies": {
     "nodemon": "^3.1.14",
     "prisma": "^7.10.1"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "nodemonConfig": {
+    "ignore": [
+      "postman/*",
+      "storage/*",
+      "tests/*"
+    ]
   }
 }

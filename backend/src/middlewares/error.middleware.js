@@ -26,11 +26,15 @@ export function errorHandler(err, req, res, next) {
     details = err.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
   } else if (err instanceof multer.MulterError) {
     status = 400;
-    code = err.code === 'LIMIT_FILE_SIZE' ? 'FILE_TOO_LARGE' : 'UPLOAD_ERROR';
+    code = err.code === 'LIMIT_FILE_SIZE' ? 'FILE_TOO_LARGE' : 'INVALID_FILE';
     message =
       err.code === 'LIMIT_FILE_SIZE'
         ? 'Ukuran berkas maksimal 5 MB.'
         : 'Unggahan berkas gagal.';
+  } else if (err?.type === 'entity.parse.failed' || err?.type === 'entity.too.large') {
+    status = 400;
+    code = 'VALIDATION_ERROR';
+    message = 'Body permintaan tidak valid.';
   } else if (err?.code === 'P2002') {
     status = 409;
     code = 'DUPLICATE_ENTRY';
