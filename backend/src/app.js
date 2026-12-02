@@ -8,6 +8,8 @@ import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
 import { prisma } from "./config/prisma.js";
 import { apiLimiter } from "./middlewares/rateLimit.middleware.js";
+import authRoutes from "./modules/auth/auth.route.js";
+import usersRoutes from "./modules/users/users.route.js";
 import {
   notFoundHandler,
   errorHandler,
@@ -42,6 +44,8 @@ app.use(
 
 // Titik mount router modul. Router tiap modul dipasang di sini pada tahap masing-masing.
 export const apiRouter = express.Router();
+apiRouter.use("/auth", authRoutes);
+apiRouter.use("/admin/users", usersRoutes);
 app.use("/api/v1", apiLimiter, apiRouter);
 
 app.use(notFoundHandler);
