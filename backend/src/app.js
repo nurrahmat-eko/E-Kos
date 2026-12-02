@@ -10,6 +10,7 @@ import { prisma } from "./config/prisma.js";
 import { apiLimiter } from "./middlewares/rateLimit.middleware.js";
 import authRoutes from "./modules/auth/auth.route.js";
 import usersRoutes from "./modules/users/users.route.js";
+import roomsRoutes from "./modules/rooms/rooms.route.js";
 import {
   notFoundHandler,
   errorHandler,
@@ -46,6 +47,7 @@ app.use(
 export const apiRouter = express.Router();
 apiRouter.use("/auth", authRoutes);
 apiRouter.use("/admin/users", usersRoutes);
+apiRouter.use(roomsRoutes);
 app.use("/api/v1", apiLimiter, apiRouter);
 
 app.use(notFoundHandler);
