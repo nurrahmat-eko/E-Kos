@@ -1,3 +1,4 @@
+import path from "node:path";
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
@@ -6,6 +7,7 @@ import { pinoHttp } from "pino-http";
 import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
 import { prisma } from "./config/prisma.js";
+import { apiLimiter } from "./middlewares/rateLimit.middleware.js";
 import {
   notFoundHandler,
   errorHandler,
@@ -28,6 +30,19 @@ app.get("/health", async (req, res) => {
     res.status(503).json({ status: "error", db: "down" });
   }
 });
+
+// Hanya foto kamar yang disajikan statis. storage/private tidak pernah dipasang di sini.
+app.use(
+  "/storage/rooms",
+  express.static(path.resolve(env.STORAGE_ROOT, "public", "rooms"), {
+    index: false,
+    dotfiles: "deny",
+  }),
+);
+
+// Titik mount router modul. Router tiap modul dipasang di sini pada tahap masing-masing.
+export const apiRouter = express.Router();
+app.use("/api/v1", apiLimiter, apiRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
