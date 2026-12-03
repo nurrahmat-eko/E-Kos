@@ -11,6 +11,9 @@ import { apiLimiter } from "./middlewares/rateLimit.middleware.js";
 import authRoutes from "./modules/auth/auth.route.js";
 import usersRoutes from "./modules/users/users.route.js";
 import roomsRoutes from "./modules/rooms/rooms.route.js";
+import identitiesRoutes from "./modules/identities/identities.route.js";
+import filesRoutes from "./modules/files/files.route.js";
+import paymentsRoutes from "./modules/payments/payments.route.js";
 import {
   notFoundHandler,
   errorHandler,
@@ -48,6 +51,9 @@ export const apiRouter = express.Router();
 apiRouter.use("/auth", authRoutes);
 apiRouter.use("/admin/users", usersRoutes);
 apiRouter.use(roomsRoutes);
+apiRouter.use(identitiesRoutes);
+apiRouter.use("/files", filesRoutes);
+apiRouter.use(paymentsRoutes);
 app.use("/api/v1", apiLimiter, apiRouter);
 
 app.use(notFoundHandler);
