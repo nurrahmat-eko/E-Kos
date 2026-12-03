@@ -1,0 +1,60 @@
+# Stack E-Kos: PostgreSQL 16 + API. Tidak terikat penyedia hosting.
+# Pemakaian (dari folder backend/):
+#   copy .env.docker.example .env.docker   # lalu isi rahasianya
+#   docker compose --env-file .env.docker up -d --build
+#   docker compose --env-file .env.docker exec api npm run db:seed
+name: ekos
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ekos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi}
+      POSTGRES_DB: ${POSTGRES_DB:-ekos_db}
+      TZ: Asia/Jakarta
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Port database sengaja tidak dibuka ke host; hanya api yang mengaksesnya.
+
+  api:
+    build: .
+    image: ekos-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      TZ: Asia/Jakarta
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ekos}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-ekos_db}?schema=public
+      FRONTEND_URL: ${FRONTEND_URL:?FRONTEND_URL wajib diisi}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib diisi (min. 32 karakter)}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-24h}
+      BCRYPT_ROUNDS: ${BCRYPT_ROUNDS:-10}
+      STORAGE_ROOT: /app/storage
+      API_RATE_LIMIT_MAX: ${API_RATE_LIMIT_MAX:-120}
+      AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-10}
+      UPLOAD_RATE_LIMIT_MAX: ${UPLOAD_RATE_LIMIT_MAX:-30}
+      CRON_ENABLED: ${CRON_ENABLED:-true}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+      COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+    ports:
+      - "${API_PORT:-4000}:4000"
+    volumes:
+      # Berkas identitas, bukti bayar, lampiran pengaduan, dan foto kamar disimpan di disk.
+      - storage:/app/storage
+    stop_grace_period: 15s
+
+volumes:
+  pgdata:
+  storage:

@@ -37,7 +37,7 @@
 
 - **Frontend:** React + JavaScript, CSS, Vite.
 
-- **Backend:** Node.js (≥ 20.19), Express.js 5 (REST API `/api/v1`), JWT di _HttpOnly cookie_, Zod (validasi), Multer (unggah berkas), Pino (logging), node-cron (pekerjaan terjadwal).
+- **Backend:** Node.js 24 LTS (≥ 24.22.1), Express.js 5 (REST API `/api/v1`), JWT di _HttpOnly cookie_, Zod (validasi), Multer (unggah berkas), Pino (logging), node-cron (pekerjaan terjadwal).
 
 - **Basis Data:** PostgreSQL (≥ 15) dengan Prisma ORM 7.
 
@@ -220,7 +220,7 @@ Format respons sukses: `{ success: true, message, data, meta }`. Format error: `
 
 > Status: fondasi server dan endpoint `GET /health` sudah berjalan. Modul lain dikerjakan bertahap mengikuti [Prompt Eksekusi Backend](docs/e_kos_backend_execution_prompts.md). Perintah database di bawah berlaku setelah Tahap 1 dan 2 selesai.
 
-**Prasyarat:** Node.js ≥ 20.19 dan PostgreSQL ≥ 15.
+**Prasyarat:** Node.js 24 LTS (≥ 24.22.1) dan PostgreSQL ≥ 15.
 
 ```powershell
 cd backend
@@ -261,7 +261,61 @@ Langkah menjalankan:
 
 Folder saling bergantung, jadi selalu jalankan dari `00`. Akun, nomor kamar, dan nama layanan dibuat unik per run, sehingga koleksi bisa diulang tanpa mereset database.
 
-## 8. Repositori & Inisialisasi Proyek
+## 8. Deploy
+
+Penyedia hosting belum diputuskan (PRD K-12). Artefak di `backend/` (`Dockerfile`, `docker-compose.yml`, `.dockerignore`) bisa dipakai di VPS mana pun atau platform yang menjalankan container. Tanpa Docker, server cukup memakai Node.js 24 LTS (≥ 24.22.1), PostgreSQL 16, dan perintah `npm ci --omit=dev` lalu `npm run start:prod` (menjalankan `prisma migrate deploy`, lalu server).
+
+**Variabel lingkungan produksi:**
+
+| Variabel                | Wajib     | Nilai produksi                                           | Keterangan                                                                |
+| ----------------------- | --------- | -------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `NODE_ENV`              | Ya        | `production`                                             | Mengaktifkan cookie `Secure` dan level log `info`                         |
+| `PORT`                  | Tidak     | `4000`                                                   | Port HTTP di dalam container/server                                       |
+| `TZ`                    | Ya        | `Asia/Jakarta`                                           | Zona waktu WIB                                                            |
+| `DATABASE_URL`          | Ya        | `postgresql://user:pass@host:5432/ekos_db?schema=public` | Di Docker Compose dirakit otomatis dari `POSTGRES_*`                      |
+| `FRONTEND_URL`          | Ya        | `https://kos.example.com`                                | Origin CORS. Beberapa origin dipisah koma                                 |
+| `JWT_SECRET`            | Ya        | string acak ≥ 32 karakter                                | Rahasia; jangan pakai nilai contoh                                        |
+| `JWT_EXPIRES_IN`        | Tidak     | `24h`                                                    | Masa berlaku sesi                                                         |
+| `BCRYPT_ROUNDS`         | Tidak     | `10` atau lebih                                          | Biaya hashing password                                                    |
+| `STORAGE_ROOT`          | Ya        | path di disk persisten                                   | Di Docker: `/app/storage` (volume `storage`)                              |
+| `API_RATE_LIMIT_MAX`    | Tidak     | `120`                                                    | Request per menit per IP                                                  |
+| `AUTH_RATE_LIMIT_MAX`   | Tidak     | `10`                                                     | Login/register per 15 menit per IP                                        |
+| `UPLOAD_RATE_LIMIT_MAX` | Tidak     | `30`                                                     | Unggahan per 15 menit per IP                                              |
+| `CRON_ENABLED`          | Tidak     | `true`                                                   | Hanya satu instance yang boleh `true` jika API dijalankan lebih dari satu |
+| `TRUST_PROXY`           | Tidak     | `0` tanpa proxy, `1` di belakang satu reverse proxy      | Wajib benar agar rate limit membaca IP klien, bukan IP proxy              |
+| `COOKIE_SAMESITE`       | Tidak     | `lax`                                                    | Lihat catatan Frontend beda domain di bawah                               |
+| `SEED_ADMIN_EMAIL`      | Saat seed | email admin pertama                                      | Hanya dibaca `npm run db:seed`                                            |
+| `SEED_ADMIN_PASSWORD`   | Saat seed | password kuat                                            | Ganti setelah login pertama; hapus dari environment setelah seed          |
+
+Docker Compose memakai berkas `backend/.env.docker` (salin dari `.env.docker.example`). Selain variabel di atas, berkas ini berisi `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, dan `API_PORT` (port di host).
+
+**Langkah Docker Compose** (dari folder `backend/`):
+
+```powershell
+copy .env.docker.example .env.docker               # isi POSTGRES_PASSWORD, JWT_SECRET, FRONTEND_URL, akun seed
+docker compose --env-file .env.docker up -d --build # build image, jalankan postgres:16 + api, migrate deploy otomatis
+docker compose --env-file .env.docker ps            # api harus berstatus healthy
+curl http://localhost:4000/health                   # {"status":"ok","db":"up"}
+docker compose --env-file .env.docker exec api npm run db:seed   # sekali saja: admin pertama, peraturan v1, diskon default
+docker compose --env-file .env.docker logs -f api   # log JSON Pino
+```
+
+Pembaruan versi: `git pull` lalu ulangi `up -d --build`; migrasi baru dijalankan saat container start. Container menerima `SIGTERM` dan menutup server secara tertib (cron berhenti, request berjalan diselesaikan, koneksi database ditutup, paksa keluar setelah 10 detik).
+
+**Disk persisten wajib untuk storage.** Dokumen identitas, bukti bayar, lampiran pengaduan, dan foto kamar disimpan sebagai berkas di `STORAGE_ROOT`, bukan di database. Di Docker Compose folder ini memakai volume `storage`, dan database memakai volume `pgdata`. Jangan memakai `docker compose down -v` di produksi karena menghapus kedua volume. Di platform container dengan filesystem sementara, pasang _persistent disk/volume_ ke `STORAGE_ROOT`; tanpa itu semua berkas hilang setiap redeploy. Cadangkan volume `storage` bersama dump database.
+
+**Frontend beda domain.** Jika Frontend dan API berada di _site_ yang sama (misal `kos.example.com` dan `api.kos.example.com`), biarkan `COOKIE_SAMESITE=lax`. Jika _site_-nya berbeda (misal `ekos-fe.example.app` dan `ekos-api.example.net`), browser tidak mengirim cookie `lax` pada request lintas situs, jadi atur `COOKIE_SAMESITE=none`. Nilai `none` otomatis membuat cookie `Secure`, sehingga API wajib diakses lewat HTTPS. Isi `FRONTEND_URL` dengan origin Frontend yang persis (skema + domain + port, tanpa `/` di akhir).
+
+**Pemulihan admin:** jika satu-satunya admin lupa password, jalankan dari server:
+
+```powershell
+docker compose --env-file .env.docker exec api npm run admin:recover -- --email <email-admin>   # Docker
+npm run admin:recover -- --email <email-admin>                                                 # tanpa Docker
+```
+
+Password sementara tampil sekali di terminal dan admin wajib menggantinya saat login.
+
+## 9. Repositori & Inisialisasi Proyek
 
 **Tautan Repositori GitHub:** https://github.com/nurrahmat-eko/E-Kos
 
@@ -322,7 +376,11 @@ e-kos/
 │   ├── tests/                              # unit/ dan integration/ (node:test + supertest)
 │   ├── postman/                            # Koleksi, environment, dan fixtures uji API
 │   ├── prisma.config.js                    # Konfigurasi Prisma 7 (URL database, seed)
+│   ├── Dockerfile                          # Image produksi (Node 24 LTS, user non-root)
+│   ├── docker-compose.yml                  # postgres:16 + api, volume pgdata dan storage
+│   ├── .dockerignore
 │   ├── .env.example
+│   ├── .env.docker.example                 # Variabel untuk docker-compose.yml
 │   ├── .gitignore
 │   ├── package.json
 │   └── package-lock.json
@@ -408,7 +466,7 @@ e-kos/
 
 ```
 
-## 9. Rencana Pengerjaan dan Pembagian Tugas
+## 10. Rencana Pengerjaan dan Pembagian Tugas
 
 | Anggota             | Tanggung Jawab Milestone 1                                                                                              |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------- |

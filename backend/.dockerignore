@@ -1,0 +1,25 @@
+# Dependensi dipasang ulang di dalam image (npm ci)
+node_modules
+npm-debug.log*
+*.log
+
+# Rahasia dan konfigurasi lokal tidak pernah masuk image
+.env
+.env*
+
+# Berkas unggahan pengguna (struktur folder dibuat di Dockerfile)
+storage/private/*/*
+storage/public/rooms/*
+storage-test
+
+# Hanya untuk pengembangan dan pengujian
+tests
+postman
+coverage
+
+# Metadata
+.git
+.gitignore
+.dockerignore
+Dockerfile
+docker-compose.yml
