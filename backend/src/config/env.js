@@ -18,6 +18,10 @@ const envSchema = z.object({
   API_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(120),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
   UPLOAD_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(30),
+  CRON_ENABLED: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
   SEED_ADMIN_EMAIL: z.email().optional(),
   SEED_ADMIN_PASSWORD: z.string().min(8).optional(),
 });
@@ -31,3 +35,4 @@ if (!parsed.success) {
 }
 
 export const env = parsed.data;
+
