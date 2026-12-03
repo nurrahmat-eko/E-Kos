@@ -13,12 +13,14 @@ import {
 import { validate } from "../../middlewares/validate.middleware.js";
 import * as controller from "./payments.controller.js";
 import {
+  billIdParamsSchema,
   decisionSchema,
   initialRentSchema,
   listPaymentsQuerySchema,
   paymentIdParamsSchema,
   receiptQuerySchema,
   renewalSchema,
+  serviceBillPaymentSchema,
 } from "./payments.schema.js";
 
 // Dipasang di /api/v1. Middleware dipasang per rute agar tidak berlaku untuk modul lain.
@@ -43,6 +45,15 @@ router.post(
   uploadSingle("proofFile"),
   validate({ body: renewalSchema }),
   controller.submitRenewal,
+);
+// Pemilik tagihan (penyewa maupun mantan penyewa), tanpa requireActiveTenant (BR-19).
+router.post(
+  "/payments/service-bills/:billId",
+  ...user,
+  uploadLimiter,
+  uploadSingle("proofFile"),
+  validate({ params: billIdParamsSchema, body: serviceBillPaymentSchema }),
+  controller.submitServiceBill,
 );
 router.get(
   "/payments/me",

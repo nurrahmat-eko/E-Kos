@@ -50,6 +50,12 @@ export const renewalSchema = z.object({
   paymentMethod,
 });
 
+export const serviceBillPaymentSchema = z.object({ paymentMethod });
+
+export const billIdParamsSchema = z.object({
+  billId: z.uuid({ error: "ID tagihan tidak valid." }),
+});
+
 export const paymentIdParamsSchema = z.object({
   id: z.uuid({ error: "ID transaksi tidak valid." }),
 });

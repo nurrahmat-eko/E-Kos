@@ -1,4 +1,4 @@
-import path from "node:path";
+﻿import path from "node:path";
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
@@ -16,6 +16,8 @@ import filesRoutes from "./modules/files/files.route.js";
 import paymentsRoutes from "./modules/payments/payments.route.js";
 import leasesRoutes from "./modules/leases/leases.route.js";
 import refundsRoutes from "./modules/refunds/refunds.route.js";
+import billsRoutes from "./modules/bills/bills.route.js";
+import complaintsRoutes from "./modules/complaints/complaints.route.js";
 import {
   notFoundHandler,
   errorHandler,
@@ -58,9 +60,12 @@ apiRouter.use("/files", filesRoutes);
 apiRouter.use(paymentsRoutes);
 apiRouter.use(leasesRoutes);
 apiRouter.use(refundsRoutes);
+apiRouter.use(billsRoutes);
+apiRouter.use(complaintsRoutes);
 app.use("/api/v1", apiLimiter, apiRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
 
 export default app;
+
