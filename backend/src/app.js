@@ -15,6 +15,7 @@ import identitiesRoutes from "./modules/identities/identities.route.js";
 import filesRoutes from "./modules/files/files.route.js";
 import paymentsRoutes from "./modules/payments/payments.route.js";
 import leasesRoutes from "./modules/leases/leases.route.js";
+import refundsRoutes from "./modules/refunds/refunds.route.js";
 import {
   notFoundHandler,
   errorHandler,
@@ -56,6 +57,7 @@ apiRouter.use(identitiesRoutes);
 apiRouter.use("/files", filesRoutes);
 apiRouter.use(paymentsRoutes);
 apiRouter.use(leasesRoutes);
+apiRouter.use(refundsRoutes);
 app.use("/api/v1", apiLimiter, apiRouter);
 
 app.use(notFoundHandler);
