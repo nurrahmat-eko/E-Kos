@@ -17,6 +17,8 @@ storage/private/*/*
 !storage/private/*/.gitkeep
 storage/public/rooms/*
 !storage/public/rooms/.gitkeep
+# Laporan Newman (npm run test:api:report)
+postman/reports/
 # Berkas hasil integration test (STORAGE_ROOT di .env.test)
 storage-test/
 

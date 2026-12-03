@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "689f20b3-0d6d-4b2a-a09a-345052d353e0",
     "name": "E-Kos Backend API",
-    "description": "Koleksi uji end-to-end backend E-Kos sesuai SDD Backend Bagian 5 dan Kontrak API di docs/e_kos_backend_execution_prompts.md.\n\nCara menjalankan:\n1. Database bersih: migrate + seed. Server jalan di baseUrl.\n2. Naikkan API_RATE_LIMIT_MAX dan AUTH_RATE_LIMIT_MAX di .env (misal 1000), karena satu run memakai lebih dari 10 request login/register.\n3. Pastikan adminEmail dan adminPassword di environment sama dengan SEED_ADMIN_EMAIL dan SEED_ADMIN_PASSWORD.\n4. Postman app: Settings > General > Working directory = folder backend/postman (berkas uji ada di fixtures/).\n5. Newman dari folder backend: npx newman run postman/E-Kos.postman_collection.json -e postman/E-Kos.local.postman_environment.json --working-dir postman\n\nFolder saling bergantung, jalankan berurutan dari 00. Akun dan nomor kamar dibuat unik per run sehingga koleksi bisa diulang tanpa reset database.",
+    "description": "Koleksi uji end-to-end backend E-Kos sesuai SDD Backend Bagian 5 dan Kontrak API di docs/e_kos_backend_execution_prompts.md. Dokumentasi lengkap: docs/e_kos_backend_postman_testing.md.\n\nCara menjalankan:\n1. Database bersih: migrate + seed. Server jalan di baseUrl.\n2. Naikkan API_RATE_LIMIT_MAX, AUTH_RATE_LIMIT_MAX, dan UPLOAD_RATE_LIMIT_MAX (misal 1000), karena satu run memakai lebih dari 10 request login/register.\n3. Pastikan adminEmail dan adminPassword di environment sama dengan SEED_ADMIN_EMAIL dan SEED_ADMIN_PASSWORD.\n4. Postman app: Settings > General > Working directory = folder backend/postman (berkas uji ada di fixtures/).\n5. Newman dari folder backend: npm run test:api (cli) atau npm run test:api:report (cli + JSON di postman/reports/).\n\nFolder saling bergantung, jalankan berurutan dari 00. Akun dan nomor kamar dibuat unik per run sehingga koleksi bisa diulang tanpa reset database.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -50,7 +50,8 @@
             "url": "{{baseUrl}}/health",
             "auth": {
               "type": "noauth"
-            }
+            },
+            "description": "**Tujuan:** Health check.\n\n**Endpoint:** `GET /health`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- status ok"
           }
         }
       ]
@@ -113,7 +114,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Register User.\n\n**Endpoint:** `POST /api/v1/auth/register`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Body:** JSON: `name`, `email`, `password`\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true\n- role USER\n- tanpa passwordHash"
           }
         },
         {
@@ -152,7 +154,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Register User2.\n\n**Endpoint:** `POST /api/v1/auth/register`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Body:** JSON: `name`, `email`, `password`\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true"
           }
         },
         {
@@ -191,7 +194,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Register email duplikat (beda huruf besar) ditolak.\n\n**Endpoint:** `POST /api/v1/auth/register`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Body:** JSON: `name`, `email`, `password`\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = EMAIL_TAKEN"
           }
         },
         {
@@ -230,7 +234,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Register password terlalu pendek ditolak.\n\n**Endpoint:** `POST /api/v1/auth/register`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Body:** JSON: `name`, `email`, `password`\n\n**Pemeriksaan otomatis:**\n- Status 400\n- success = false\n- error.code = VALIDATION_ERROR"
           }
         },
         {
@@ -276,7 +281,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Login Admin.\n\n**Endpoint:** `POST /api/v1/auth/login`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Body:** JSON: `email`, `password`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- Cookie ekos_token diterima\n- role ADMIN\n- tidak wajib ganti password"
           }
         },
         {
@@ -320,7 +326,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Login User.\n\n**Endpoint:** `POST /api/v1/auth/login`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Body:** JSON: `email`, `password`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- Cookie ekos_token diterima\n- belum penyewa aktif"
           }
         },
         {
@@ -363,7 +370,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Login User2.\n\n**Endpoint:** `POST /api/v1/auth/login`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Body:** JSON: `email`, `password`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- Cookie ekos_token diterima"
           }
         },
         {
@@ -402,7 +410,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Login password salah ditolak.\n\n**Endpoint:** `POST /api/v1/auth/login`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Body:** JSON: `email`, `password`\n\n**Pemeriksaan otomatis:**\n- Status 401\n- success = false\n- error.code = INVALID_CREDENTIALS"
           }
         },
         {
@@ -437,7 +446,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Profil User (me).\n\n**Endpoint:** `GET /api/v1/auth/me`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- email sesuai\n- identitas belum diunggah\n- belum punya sewa aktif\n- jumlah notifikasi belum dibaca berupa angka"
           }
         }
       ]
@@ -478,7 +488,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Daftar pengguna (cari email).\n\n**Endpoint:** `GET /api/v1/admin/users?search={{userEmail}}`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- data berupa array\n- User ditemukan\n- tanpa passwordHash\n- ada meta paginasi"
           }
         },
         {
@@ -510,7 +521,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Daftar pengguna oleh User ditolak.\n\n**Endpoint:** `GET /api/v1/admin/users`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 403\n- success = false\n- error.code = FORBIDDEN"
           }
         },
         {
@@ -552,7 +564,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Reset password User2.\n\n**Endpoint:** `POST /api/v1/admin/users/{{user2Id}}/reset-password`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- password sementara minimal 10 karakter"
           }
         },
         {
@@ -584,7 +597,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Token lama User2 ditolak setelah reset.\n\n**Endpoint:** `GET /api/v1/auth/me`\n\n**Akses:** User2 (token sebelum reset/nonaktif)\n\n**Pemeriksaan otomatis:**\n- Status 401\n- success = false\n- error.code = UNAUTHENTICATED"
           }
         },
         {
@@ -628,7 +642,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Login User2 dengan password sementara.\n\n**Endpoint:** `POST /api/v1/auth/login`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Body:** JSON: `email`, `password`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- Cookie ekos_token diterima\n- wajib ganti password"
           }
         },
         {
@@ -660,7 +675,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** User2 diblokir sebelum ganti password.\n\n**Endpoint:** `GET /api/v1/auth/me`\n\n**Akses:** User2\n\n**Pemeriksaan otomatis:**\n- Status 403\n- success = false\n- error.code = PASSWORD_CHANGE_REQUIRED"
           }
         },
         {
@@ -706,7 +722,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Ganti password konfirmasi tidak cocok ditolak.\n\n**Endpoint:** `POST /api/v1/auth/change-password`\n\n**Akses:** User2\n\n**Body:** JSON: `newPassword`, `confirmPassword`\n\n**Pemeriksaan otomatis:**\n- Status 400\n- success = false\n- error.code = VALIDATION_ERROR"
           }
         },
         {
@@ -752,7 +769,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Ganti password User2.\n\n**Endpoint:** `POST /api/v1/auth/change-password`\n\n**Akses:** User2\n\n**Body:** JSON: `newPassword`, `confirmPassword`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true"
           }
         },
         {
@@ -784,7 +802,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** User2 bisa akses setelah ganti password.\n\n**Endpoint:** `GET /api/v1/auth/me`\n\n**Akses:** User2\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- tidak wajib ganti password lagi"
           }
         },
         {
@@ -823,7 +842,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Register User3.\n\n**Endpoint:** `POST /api/v1/auth/register`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Body:** JSON: `name`, `email`, `password`\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true"
           }
         },
         {
@@ -866,7 +886,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Login User3.\n\n**Endpoint:** `POST /api/v1/auth/login`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Body:** JSON: `email`, `password`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- Cookie ekos_token diterima"
           }
         },
         {
@@ -912,7 +933,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Nonaktifkan User3.\n\n**Endpoint:** `PATCH /api/v1/admin/users/{{user3Id}}/status`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status INACTIVE"
           }
         },
         {
@@ -944,7 +966,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Token User3 langsung ditolak setelah nonaktif.\n\n**Endpoint:** `GET /api/v1/auth/me`\n\n**Akses:** User3\n\n**Pemeriksaan otomatis:**\n- Status 403\n- success = false\n- error.code = ACCOUNT_INACTIVE"
           }
         },
         {
@@ -983,7 +1006,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Login User3 nonaktif ditolak.\n\n**Endpoint:** `POST /api/v1/auth/login`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Body:** JSON: `email`, `password`\n\n**Pemeriksaan otomatis:**\n- Status 403\n- success = false\n- error.code = ACCOUNT_INACTIVE"
           }
         },
         {
@@ -1029,7 +1053,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Aktifkan kembali User3.\n\n**Endpoint:** `PATCH /api/v1/admin/users/{{user3Id}}/status`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status ACTIVE"
           }
         },
         {
@@ -1072,7 +1097,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Login ulang User3.\n\n**Endpoint:** `POST /api/v1/auth/login`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Body:** JSON: `email`, `password`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- Cookie ekos_token diterima"
           }
         }
       ]
@@ -1136,7 +1162,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Buat tipe kamar.\n\n**Endpoint:** `POST /api/v1/admin/room-types`\n\n**Akses:** Admin\n\n**Body:** JSON: `name`, `description`, `facilities`\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true"
           }
         },
         {
@@ -1181,7 +1208,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Ubah tipe kamar.\n\n**Endpoint:** `PATCH /api/v1/admin/room-types/{{roomTypeId}}`\n\n**Akses:** Admin\n\n**Body:** JSON: `description`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true"
           }
         },
         {
@@ -1213,7 +1241,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Daftar tipe kamar (admin).\n\n**Endpoint:** `GET /api/v1/admin/room-types`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- tipe kamar ditemukan"
           }
         },
         {
@@ -1259,7 +1288,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Buat tipe kamar oleh User ditolak.\n\n**Endpoint:** `POST /api/v1/admin/room-types`\n\n**Akses:** User (penyewa utama)\n\n**Body:** JSON: `name`\n\n**Pemeriksaan otomatis:**\n- Status 403\n- success = false\n- error.code = FORBIDDEN"
           }
         },
         {
@@ -1305,7 +1335,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Atur harga bulanan.\n\n**Endpoint:** `PUT /api/v1/admin/pricing/{{roomTypeId}}`\n\n**Akses:** Admin\n\n**Body:** JSON: `monthlyPrice`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- harga tersimpan"
           }
         },
         {
@@ -1351,7 +1382,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Harga nol ditolak.\n\n**Endpoint:** `PUT /api/v1/admin/pricing/{{roomTypeId}}`\n\n**Akses:** Admin\n\n**Body:** JSON: `monthlyPrice`\n\n**Pemeriksaan otomatis:**\n- Status 400\n- success = false\n- error.code = VALIDATION_ERROR"
           }
         },
         {
@@ -1396,7 +1428,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Atur diskon 6 dan 12 bulan.\n\n**Endpoint:** `PUT /api/v1/admin/discounts`\n\n**Akses:** Admin\n\n**Body:** JSON: `discounts`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true"
           }
         },
         {
@@ -1443,7 +1476,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Terbitkan peraturan kos versi baru.\n\n**Endpoint:** `POST /api/v1/admin/house-rules`\n\n**Akses:** Admin\n\n**Body:** JSON: `content`\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true\n- versi berupa angka"
           }
         },
         {
@@ -1498,7 +1532,8 @@
                   "src": "fixtures/sample.png"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Buat kamar A (dengan foto).\n\n**Endpoint:** `POST /api/v1/admin/rooms`\n\n**Akses:** Admin\n\n**Body:** multipart: `roomTypeId`, `roomNumber`, `photos` (berkas fixtures/sample.png)\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true\n- status AVAILABLE\n- 1 foto tersimpan"
           }
         },
         {
@@ -1545,7 +1580,8 @@
                   "type": "text"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Buat kamar B.\n\n**Endpoint:** `POST /api/v1/admin/rooms`\n\n**Akses:** Admin\n\n**Body:** multipart: `roomTypeId`, `roomNumber`\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true"
           }
         },
         {
@@ -1592,7 +1628,8 @@
                   "type": "text"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Nomor kamar duplikat ditolak.\n\n**Endpoint:** `POST /api/v1/admin/rooms`\n\n**Akses:** Admin\n\n**Body:** multipart: `roomTypeId`, `roomNumber`\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = DUPLICATE_ENTRY"
           }
         },
         {
@@ -1615,7 +1652,8 @@
             "url": "{{baseUrl}}{{roomPhotoUrl}}",
             "auth": {
               "type": "noauth"
-            }
+            },
+            "description": "**Tujuan:** Foto kamar bisa diakses publik.\n\n**Endpoint:** `GET {{roomPhotoUrl}}`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- Header Content-Type memuat image/png"
           }
         },
         {
@@ -1661,7 +1699,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Kamar B ke Dalam Perawatan.\n\n**Endpoint:** `PATCH /api/v1/admin/rooms/{{room2Id}}`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status MAINTENANCE"
           }
         },
         {
@@ -1707,7 +1746,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Kamar B kembali Tersedia.\n\n**Endpoint:** `PATCH /api/v1/admin/rooms/{{room2Id}}`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status AVAILABLE"
           }
         },
         {
@@ -1753,7 +1793,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Status LOCKED manual ditolak.\n\n**Endpoint:** `PATCH /api/v1/admin/rooms/{{room2Id}}`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 400\n- success = false\n- error.code = VALIDATION_ERROR"
           }
         },
         {
@@ -1778,7 +1819,8 @@
             "url": "{{baseUrl}}/api/v1/public/rooms",
             "auth": {
               "type": "noauth"
-            }
+            },
+            "description": "**Tujuan:** Katalog kamar publik.\n\n**Endpoint:** `GET /api/v1/public/rooms`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- kamar A tampil"
           }
         },
         {
@@ -1806,7 +1848,8 @@
             "url": "{{baseUrl}}/api/v1/public/rooms/{{roomId}}",
             "auth": {
               "type": "noauth"
-            }
+            },
+            "description": "**Tujuan:** Detail kamar + simulasi harga.\n\n**Endpoint:** `GET /api/v1/public/rooms/{{roomId}}`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- 1 bulan = 1.500.000\n- 6 bulan diskon 5% = 8.550.000\n- 12 bulan diskon 10% = 16.200.000"
           }
         },
         {
@@ -1831,7 +1874,8 @@
             "url": "{{baseUrl}}/api/v1/public/house-rules/latest",
             "auth": {
               "type": "noauth"
-            }
+            },
+            "description": "**Tujuan:** Peraturan kos terbaru.\n\n**Endpoint:** `GET /api/v1/public/house-rules/latest`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- versi terbaru sesuai"
           }
         }
       ]
@@ -1897,7 +1941,8 @@
                   "src": "fixtures/sample.pdf"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Unggah identitas User.\n\n**Endpoint:** `POST /api/v1/identity`\n\n**Akses:** User (penyewa utama)\n\n**Body:** multipart: `fullName`, `phoneNumber`, `idNumber`, `documentFile` (berkas fixtures/sample.pdf)\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true\n- status PENDING_VERIFICATION\n- fileUrl lewat endpoint files"
           }
         },
         {
@@ -1954,7 +1999,8 @@
                   "src": "fixtures/sample.pdf"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Unggah ulang saat menunggu verifikasi ditolak.\n\n**Endpoint:** `POST /api/v1/identity`\n\n**Akses:** User (penyewa utama)\n\n**Body:** multipart: `fullName`, `phoneNumber`, `idNumber`, `documentFile` (berkas fixtures/sample.pdf)\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = IDENTITY_UPLOAD_NOT_ALLOWED"
           }
         },
         {
@@ -2011,7 +2057,8 @@
                   "src": "fixtures/fake.png"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Berkas palsu (magic bytes) ditolak.\n\n**Endpoint:** `POST /api/v1/identity`\n\n**Akses:** User2\n\n**Body:** multipart: `fullName`, `phoneNumber`, `idNumber`, `documentFile` (berkas fixtures/fake.png)\n\n**Pemeriksaan otomatis:**\n- Status 400\n- success = false\n- error.code = INVALID_FILE"
           }
         },
         {
@@ -2068,7 +2115,8 @@
                   "src": "fixtures/sample.png"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Unggah identitas User2.\n\n**Endpoint:** `POST /api/v1/identity`\n\n**Akses:** User2\n\n**Body:** multipart: `fullName`, `phoneNumber`, `idNumber`, `documentFile` (berkas fixtures/sample.png)\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true"
           }
         },
         {
@@ -2100,7 +2148,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Status identitas User.\n\n**Endpoint:** `GET /api/v1/identity/me`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status PENDING_VERIFICATION"
           }
         },
         {
@@ -2134,7 +2183,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Antrean verifikasi identitas (admin).\n\n**Endpoint:** `GET /api/v1/admin/identities?status=PENDING_VERIFICATION`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- identitas User ada di antrean\n- flag risiko tersedia"
           }
         },
         {
@@ -2180,7 +2230,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Minta perbaikan tanpa instruksi ditolak.\n\n**Endpoint:** `PATCH /api/v1/admin/identities/{{user2IdentityId}}/decision`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`, `reason`\n\n**Pemeriksaan otomatis:**\n- Status 400\n- success = false\n- error.code = VALIDATION_ERROR"
           }
         },
         {
@@ -2226,7 +2277,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Setujui identitas User.\n\n**Endpoint:** `PATCH /api/v1/admin/identities/{{identityId}}/decision`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status APPROVED"
           }
         },
         {
@@ -2272,7 +2324,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Minta perbaikan identitas User2.\n\n**Endpoint:** `PATCH /api/v1/admin/identities/{{user2IdentityId}}/decision`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`, `reason`, `fixInstruction`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status NEEDS_REVISION"
           }
         },
         {
@@ -2330,7 +2383,8 @@
                   "src": "fixtures/sample.png"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Unggah ulang identitas User2.\n\n**Endpoint:** `POST /api/v1/identity`\n\n**Akses:** User2\n\n**Body:** multipart: `fullName`, `phoneNumber`, `idNumber`, `documentFile` (berkas fixtures/sample.png)\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true\n- versi 2"
           }
         },
         {
@@ -2375,7 +2429,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Setujui identitas User2.\n\n**Endpoint:** `PATCH /api/v1/admin/identities/{{user2IdentityId}}/decision`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true"
           }
         },
         {
@@ -2406,7 +2461,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Berkas identitas oleh pemilik.\n\n**Endpoint:** `GET {{identityFileUrl}}`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- Header Content-Type memuat application/pdf\n- Header Cache-Control memuat no-store"
           }
         },
         {
@@ -2438,7 +2494,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Berkas identitas oleh pengguna lain ditolak (IDOR).\n\n**Endpoint:** `GET {{identityFileUrl}}`\n\n**Akses:** User2\n\n**Pemeriksaan otomatis:**\n- Status 403\n- success = false\n- error.code = FORBIDDEN"
           }
         },
         {
@@ -2467,7 +2524,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Berkas identitas oleh admin.\n\n**Endpoint:** `GET {{identityFileUrl}}`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200"
           }
         }
       ]
@@ -2535,7 +2593,8 @@
                   "src": "fixtures/sample.png"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Tanpa persetujuan peraturan ditolak.\n\n**Endpoint:** `POST /api/v1/payments/initial-rent`\n\n**Akses:** User (penyewa utama)\n\n**Body:** multipart: `roomId`, `durationMonths`, `ruleAcknowledged`, `paymentMethod`, `proofFile` (berkas fixtures/sample.png)\n\n**Pemeriksaan otomatis:**\n- Status 400\n- success = false\n- error.code = RULE_NOT_ACKNOWLEDGED"
           }
         },
         {
@@ -2597,7 +2656,8 @@
                   "src": "fixtures/sample.png"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Identitas belum disetujui ditolak (User3).\n\n**Endpoint:** `POST /api/v1/payments/initial-rent`\n\n**Akses:** User3\n\n**Body:** multipart: `roomId`, `durationMonths`, `ruleAcknowledged`, `paymentMethod`, `proofFile` (berkas fixtures/sample.png)\n\n**Pemeriksaan otomatis:**\n- Status 403\n- success = false\n- error.code = IDENTITY_NOT_APPROVED"
           }
         },
         {
@@ -2663,7 +2723,8 @@
                   "src": "fixtures/sample.png"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Kirim pembayaran User kamar A 6 bulan.\n\n**Endpoint:** `POST /api/v1/payments/initial-rent`\n\n**Akses:** User (penyewa utama)\n\n**Body:** multipart: `roomId`, `durationMonths`, `ruleAcknowledged`, `paymentMethod`, `proofFile` (berkas fixtures/sample.png)\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true\n- status PENDING_VERIFICATION\n- nominal terkunci 8.550.000\n- transaksi simulasi\n- kode transaksi format TRX-"
           }
         },
         {
@@ -2688,7 +2749,8 @@
             "url": "{{baseUrl}}/api/v1/public/rooms/{{roomId}}",
             "auth": {
               "type": "noauth"
-            }
+            },
+            "description": "**Tujuan:** Status kamar A = LOCKED.\n\n**Endpoint:** `GET /api/v1/public/rooms/{{roomId}}`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status LOCKED"
           }
         },
         {
@@ -2750,7 +2812,8 @@
                   "src": "fixtures/sample.png"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Kamar A sudah terkunci (User2) ditolak.\n\n**Endpoint:** `POST /api/v1/payments/initial-rent`\n\n**Akses:** User2\n\n**Body:** multipart: `roomId`, `durationMonths`, `ruleAcknowledged`, `paymentMethod`, `proofFile` (berkas fixtures/sample.png)\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = ROOM_UNAVAILABLE"
           }
         },
         {
@@ -2812,7 +2875,8 @@
                   "src": "fixtures/sample.png"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Transaksi sewa awal ganda User ditolak.\n\n**Endpoint:** `POST /api/v1/payments/initial-rent`\n\n**Akses:** User (penyewa utama)\n\n**Body:** multipart: `roomId`, `durationMonths`, `ruleAcknowledged`, `paymentMethod`, `proofFile` (berkas fixtures/sample.png)\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = PENDING_PAYMENT_EXISTS"
           }
         },
         {
@@ -2875,7 +2939,8 @@
                   "src": "fixtures/sample.pdf"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Kirim pembayaran User2 kamar B 1 bulan.\n\n**Endpoint:** `POST /api/v1/payments/initial-rent`\n\n**Akses:** User2\n\n**Body:** multipart: `roomId`, `durationMonths`, `ruleAcknowledged`, `paymentMethod`, `proofFile` (berkas fixtures/sample.pdf)\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true\n- nominal 1.500.000"
           }
         },
         {
@@ -2907,7 +2972,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Batalkan pembayaran milik orang lain ditolak.\n\n**Endpoint:** `POST /api/v1/payments/{{payment2Id}}/cancel`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 403\n- success = false\n- error.code = FORBIDDEN"
           }
         },
         {
@@ -2939,7 +3005,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Batalkan pembayaran User2 (mandiri).\n\n**Endpoint:** `POST /api/v1/payments/{{payment2Id}}/cancel`\n\n**Akses:** User2\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status CANCELLED"
           }
         },
         {
@@ -2964,7 +3031,8 @@
             "url": "{{baseUrl}}/api/v1/public/rooms/{{room2Id}}",
             "auth": {
               "type": "noauth"
-            }
+            },
+            "description": "**Tujuan:** Status kamar B = AVAILABLE.\n\n**Endpoint:** `GET /api/v1/public/rooms/{{room2Id}}`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status AVAILABLE"
           }
         },
         {
@@ -2996,7 +3064,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Batalkan ulang ditolak.\n\n**Endpoint:** `POST /api/v1/payments/{{payment2Id}}/cancel`\n\n**Akses:** User2\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = PAYMENT_NOT_PENDING"
           }
         },
         {
@@ -3028,7 +3097,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Riwayat pembayaran User.\n\n**Endpoint:** `GET /api/v1/payments/me`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- transaksi User tampil"
           }
         },
         {
@@ -3061,7 +3131,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Bukti transaksi oleh pemilik.\n\n**Endpoint:** `GET /api/v1/payments/{{paymentId}}/receipt`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- penanda simulasi\n- nomor bukti RCP-"
           }
         },
         {
@@ -3091,7 +3162,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Bukti transaksi PDF.\n\n**Endpoint:** `GET /api/v1/payments/{{paymentId}}/receipt?format=pdf`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- Header Content-Type memuat application/pdf"
           }
         },
         {
@@ -3123,7 +3195,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Bukti transaksi oleh pengguna lain ditolak (IDOR).\n\n**Endpoint:** `GET /api/v1/payments/{{paymentId}}/receipt`\n\n**Akses:** User2\n\n**Pemeriksaan otomatis:**\n- Status 403\n- success = false\n- error.code = FORBIDDEN"
           }
         },
         {
@@ -3157,7 +3230,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Antrean pembayaran (admin).\n\n**Endpoint:** `GET /api/v1/admin/payments?status=PENDING_VERIFICATION`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- transaksi ada di antrean\n- flag isOverdueReview"
           }
         },
         {
@@ -3203,7 +3277,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Tolak tanpa alasan ditolak.\n\n**Endpoint:** `PATCH /api/v1/admin/payments/{{paymentId}}/decision`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 400\n- success = false\n- error.code = VALIDATION_ERROR"
           }
         },
         {
@@ -3251,7 +3326,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Setujui pembayaran sewa awal.\n\n**Endpoint:** `PATCH /api/v1/admin/payments/{{paymentId}}/decision`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status APPROVED\n- sewa dibuat"
           }
         },
         {
@@ -3297,7 +3373,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Putuskan ulang ditolak.\n\n**Endpoint:** `PATCH /api/v1/admin/payments/{{paymentId}}/decision`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = PAYMENT_NOT_PENDING"
           }
         },
         {
@@ -3322,7 +3399,8 @@
             "url": "{{baseUrl}}/api/v1/public/rooms/{{roomId}}",
             "auth": {
               "type": "noauth"
-            }
+            },
+            "description": "**Tujuan:** Status kamar A = OCCUPIED.\n\n**Endpoint:** `GET /api/v1/public/rooms/{{roomId}}`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status OCCUPIED"
           }
         },
         {
@@ -3354,7 +3432,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** User kini penyewa aktif.\n\n**Endpoint:** `GET /api/v1/auth/me`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- activeLease sesuai"
           }
         }
       ]
@@ -3394,7 +3473,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Sewa saya (User).\n\n**Endpoint:** `GET /api/v1/leases/me`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- sewa aktif sesuai\n- bukan sewa manual\n- accumulatedMonths 6"
           }
         },
         {
@@ -3426,7 +3506,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Daftar sewa (admin).\n\n**Endpoint:** `GET /api/v1/admin/leases?status=ACTIVE`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- sewa User tampil"
           }
         },
         {
@@ -3475,7 +3556,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Sewa manual User2 di kamar B.\n\n**Endpoint:** `POST /api/v1/admin/leases/manual`\n\n**Akses:** Admin\n\n**Body:** JSON: `userId`, `roomId`, `startDate`, `endDate`\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true\n- ditandai manual\n- bulan akumulasi 0\n- tanggal acuan = tanggal akhir"
           }
         },
         {
@@ -3521,7 +3603,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Sewa manual ganda ditolak.\n\n**Endpoint:** `POST /api/v1/admin/leases/manual`\n\n**Akses:** Admin\n\n**Body:** JSON: `userId`, `roomId`, `startDate`, `endDate`\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = ALREADY_ACTIVE_TENANT"
           }
         },
         {
@@ -3567,7 +3650,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Sewa manual tanggal mulai di masa depan ditolak.\n\n**Endpoint:** `POST /api/v1/admin/leases/manual`\n\n**Akses:** Admin\n\n**Body:** JSON: `userId`, `roomId`, `startDate`, `endDate`\n\n**Pemeriksaan otomatis:**\n- Status 400\n- success = false\n- error.code = VALIDATION_ERROR"
           }
         },
         {
@@ -3613,7 +3697,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Nonaktifkan penyewa aktif ditolak.\n\n**Endpoint:** `PATCH /api/v1/admin/users/{{userId}}/status`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = ACCOUNT_HAS_OBLIGATIONS"
           }
         },
         {
@@ -3670,7 +3755,8 @@
                   "src": "fixtures/sample.png"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Perpanjangan oleh non-penyewa ditolak (User3).\n\n**Endpoint:** `POST /api/v1/payments/renewal`\n\n**Akses:** User3\n\n**Body:** multipart: `durationMonths`, `ruleAcknowledged`, `paymentMethod`, `proofFile` (berkas fixtures/sample.png)\n\n**Pemeriksaan otomatis:**\n- Status 403\n- success = false\n- error.code = NOT_ACTIVE_TENANT"
           }
         },
         {
@@ -3729,7 +3815,8 @@
                   "src": "fixtures/sample.png"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Kirim perpanjangan User 1 bulan.\n\n**Endpoint:** `POST /api/v1/payments/renewal`\n\n**Akses:** User (penyewa utama)\n\n**Body:** multipart: `durationMonths`, `ruleAcknowledged`, `paymentMethod`, `proofFile` (berkas fixtures/sample.png)\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true\n- tipe RENEWAL\n- harga terkini 1.500.000"
           }
         },
         {
@@ -3786,7 +3873,8 @@
                   "src": "fixtures/sample.png"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Perpanjangan ganda ditolak.\n\n**Endpoint:** `POST /api/v1/payments/renewal`\n\n**Akses:** User (penyewa utama)\n\n**Body:** multipart: `durationMonths`, `ruleAcknowledged`, `paymentMethod`, `proofFile` (berkas fixtures/sample.png)\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = RENEWAL_PENDING_EXISTS"
           }
         },
         {
@@ -3832,7 +3920,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Setujui perpanjangan.\n\n**Endpoint:** `PATCH /api/v1/admin/payments/{{renewalPaymentId}}/decision`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status APPROVED"
           }
         },
         {
@@ -3865,7 +3954,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Sewa User: bulan akumulasi = 7.\n\n**Endpoint:** `GET /api/v1/leases/me`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- sewa ACTIVE\n- accumulatedMonths 7"
           }
         }
       ]
@@ -3917,7 +4007,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Refund sewa awal diblokir (sudah ada perpanjangan).\n\n**Endpoint:** `POST /api/v1/refunds`\n\n**Akses:** User (penyewa utama)\n\n**Body:** JSON: `paymentTransactionId`, `reason`, `destinationType`, `destinationNumber`, `destinationAccountName`\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = REFUND_NOT_ALLOWED"
           }
         },
         {
@@ -3963,7 +4054,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Alasan refund terlalu pendek ditolak.\n\n**Endpoint:** `POST /api/v1/refunds`\n\n**Akses:** User (penyewa utama)\n\n**Body:** JSON: `paymentTransactionId`, `reason`, `destinationType`, `destinationNumber`, `destinationAccountName`\n\n**Pemeriksaan otomatis:**\n- Status 400\n- success = false\n- error.code = VALIDATION_ERROR"
           }
         },
         {
@@ -4012,7 +4104,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Ajukan refund perpanjangan.\n\n**Endpoint:** `POST /api/v1/refunds`\n\n**Akses:** User (penyewa utama)\n\n**Body:** JSON: `paymentTransactionId`, `reason`, `destinationType`, `destinationNumber`, `destinationAccountName`\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true\n- percobaan ke-1\n- status PENDING_REVIEW\n- nominal penuh"
           }
         },
         {
@@ -4058,7 +4151,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Refund ganda ditolak.\n\n**Endpoint:** `POST /api/v1/refunds`\n\n**Akses:** User (penyewa utama)\n\n**Body:** JSON: `paymentTransactionId`, `reason`, `destinationType`, `destinationNumber`, `destinationAccountName`\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = REFUND_ACTIVE_EXISTS"
           }
         },
         {
@@ -4115,7 +4209,8 @@
                   "src": "fixtures/sample.png"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Perpanjangan diblokir saat refund berjalan.\n\n**Endpoint:** `POST /api/v1/payments/renewal`\n\n**Akses:** User (penyewa utama)\n\n**Body:** multipart: `durationMonths`, `ruleAcknowledged`, `paymentMethod`, `proofFile` (berkas fixtures/sample.png)\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = REFUND_IN_PROGRESS"
           }
         },
         {
@@ -4148,7 +4243,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Refund saya (nomor tujuan tersamar).\n\n**Endpoint:** `GET /api/v1/refunds/me`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- nomor tujuan di-mask"
           }
         },
         {
@@ -4182,7 +4278,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Antrean refund (admin).\n\n**Endpoint:** `GET /api/v1/admin/refunds?status=PENDING_REVIEW`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- refund ada di antrean\n- flag isOverdueReview"
           }
         },
         {
@@ -4214,7 +4311,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Detail refund (admin, nomor lengkap).\n\n**Endpoint:** `GET /api/v1/admin/refunds/{{refundId}}`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- nomor tujuan lengkap"
           }
         },
         {
@@ -4260,7 +4358,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Mulai tinjau refund.\n\n**Endpoint:** `PATCH /api/v1/admin/refunds/{{refundId}}/status`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status UNDER_REVIEW"
           }
         },
         {
@@ -4306,7 +4405,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Tolak refund tanpa alasan ditolak.\n\n**Endpoint:** `PATCH /api/v1/admin/refunds/{{refundId}}/status`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 400\n- success = false\n- error.code = VALIDATION_ERROR"
           }
         },
         {
@@ -4352,7 +4452,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Tolak refund (data tujuan tidak valid).\n\n**Endpoint:** `PATCH /api/v1/admin/refunds/{{refundId}}/status`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`, `decisionReason`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status REJECTED"
           }
         },
         {
@@ -4398,7 +4499,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Transisi dari REJECTED ditolak.\n\n**Endpoint:** `PATCH /api/v1/admin/refunds/{{refundId}}/status`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = INVALID_STATUS_TRANSITION"
           }
         },
         {
@@ -4445,7 +4547,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Ajukan ulang refund (percobaan ke-2).\n\n**Endpoint:** `POST /api/v1/refunds`\n\n**Akses:** User (penyewa utama)\n\n**Body:** JSON: `paymentTransactionId`, `reason`, `destinationType`, `destinationNumber`, `destinationAccountName`\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true\n- percobaan ke-2"
           }
         },
         {
@@ -4491,7 +4594,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Setujui refund ulang.\n\n**Endpoint:** `PATCH /api/v1/admin/refunds/{{refund2Id}}/status`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status APPROVED"
           }
         },
         {
@@ -4524,7 +4628,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Sewa User: bulan akumulasi = 6.\n\n**Endpoint:** `GET /api/v1/leases/me`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- sewa ACTIVE\n- accumulatedMonths 6"
           }
         },
         {
@@ -4570,7 +4675,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Tandai refund selesai.\n\n**Endpoint:** `PATCH /api/v1/admin/refunds/{{refund2Id}}/status`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status COMPLETED"
           }
         },
         {
@@ -4616,7 +4722,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Ajukan lagi setelah diproses ditolak.\n\n**Endpoint:** `POST /api/v1/refunds`\n\n**Akses:** User (penyewa utama)\n\n**Body:** JSON: `paymentTransactionId`, `reason`, `destinationType`, `destinationNumber`, `destinationAccountName`\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = REFUND_ALREADY_PROCESSED"
           }
         }
       ]
@@ -4677,7 +4784,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Buat layanan tambahan.\n\n**Endpoint:** `POST /api/v1/admin/services`\n\n**Akses:** Admin\n\n**Body:** JSON: `name`, `defaultPrice`, `billingCycle`, `isMandatory`\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true"
           }
         },
         {
@@ -4709,7 +4817,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Daftar layanan tambahan.\n\n**Endpoint:** `GET /api/v1/admin/services`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- layanan tampil"
           }
         },
         {
@@ -4754,7 +4863,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Ubah tarif layanan.\n\n**Endpoint:** `PATCH /api/v1/admin/services/{{serviceId}}`\n\n**Akses:** Admin\n\n**Body:** JSON: `defaultPrice`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true"
           }
         },
         {
@@ -4801,7 +4911,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Buat tagihan untuk User.\n\n**Endpoint:** `POST /api/v1/admin/bills`\n\n**Akses:** Admin\n\n**Body:** JSON: `userId`, `additionalServiceId`, `periodLabel`, `amount`, `dueDate`\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true\n- status UNPAID"
           }
         },
         {
@@ -4847,7 +4958,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Tagihan untuk non-penyewa ditolak.\n\n**Endpoint:** `POST /api/v1/admin/bills`\n\n**Akses:** Admin\n\n**Body:** JSON: `userId`, `additionalServiceId`, `periodLabel`, `amount`, `dueDate`\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = USER_NOT_ACTIVE_TENANT"
           }
         },
         {
@@ -4879,7 +4991,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Tagihan saya.\n\n**Endpoint:** `GET /api/v1/bills/me`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- tagihan tampil"
           }
         },
         {
@@ -4928,7 +5041,8 @@
                   "src": "fixtures/sample.pdf"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Bayar tagihan.\n\n**Endpoint:** `POST /api/v1/payments/service-bills/{{billId}}`\n\n**Akses:** User (penyewa utama)\n\n**Body:** multipart: `paymentMethod`, `proofFile` (berkas fixtures/sample.pdf)\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true\n- tipe SERVICE_BILL\n- nominal sesuai tagihan"
           }
         },
         {
@@ -4975,7 +5089,8 @@
                   "src": "fixtures/sample.pdf"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Bayar ulang saat menunggu verifikasi ditolak.\n\n**Endpoint:** `POST /api/v1/payments/service-bills/{{billId}}`\n\n**Akses:** User (penyewa utama)\n\n**Body:** multipart: `paymentMethod`, `proofFile` (berkas fixtures/sample.pdf)\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = BILL_NOT_PAYABLE"
           }
         },
         {
@@ -5021,7 +5136,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Batalkan tagihan yang menunggu verifikasi ditolak.\n\n**Endpoint:** `PATCH /api/v1/admin/bills/{{billId}}/cancel`\n\n**Akses:** Admin\n\n**Body:** JSON: `cancelReason`\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = BILL_NOT_CANCELLABLE"
           }
         },
         {
@@ -5066,7 +5182,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Setujui pembayaran tagihan.\n\n**Endpoint:** `PATCH /api/v1/admin/payments/{{billPaymentId}}/decision`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true"
           }
         },
         {
@@ -5098,7 +5215,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Tagihan menjadi lunas.\n\n**Endpoint:** `GET /api/v1/bills/me`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status PAID"
           }
         },
         {
@@ -5144,7 +5262,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Buat tagihan kedua.\n\n**Endpoint:** `POST /api/v1/admin/bills`\n\n**Akses:** Admin\n\n**Body:** JSON: `userId`, `additionalServiceId`, `periodLabel`, `amount`, `dueDate`\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true"
           }
         },
         {
@@ -5190,7 +5309,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Batalkan tagihan kedua.\n\n**Endpoint:** `PATCH /api/v1/admin/bills/{{bill2Id}}/cancel`\n\n**Akses:** Admin\n\n**Body:** JSON: `cancelReason`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status CANCELLED"
           }
         },
         {
@@ -5222,7 +5342,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Daftar tagihan (admin).\n\n**Endpoint:** `GET /api/v1/admin/bills`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- data berupa array"
           }
         }
       ]
@@ -5282,7 +5403,8 @@
                   "src": "fixtures/sample.png"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Buat pengaduan (dengan lampiran).\n\n**Endpoint:** `POST /api/v1/complaints`\n\n**Akses:** User (penyewa utama)\n\n**Body:** multipart: `title`, `description`, `attachment` (berkas fixtures/sample.png)\n\n**Pemeriksaan otomatis:**\n- Status 201\n- success = true\n- status SUBMITTED"
           }
         },
         {
@@ -5329,7 +5451,8 @@
                   "type": "text"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Judul terlalu pendek ditolak.\n\n**Endpoint:** `POST /api/v1/complaints`\n\n**Akses:** User (penyewa utama)\n\n**Body:** multipart: `title`, `description`\n\n**Pemeriksaan otomatis:**\n- Status 400\n- success = false\n- error.code = VALIDATION_ERROR"
           }
         },
         {
@@ -5376,7 +5499,8 @@
                   "type": "text"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Pengaduan oleh non-penyewa ditolak (User3).\n\n**Endpoint:** `POST /api/v1/complaints`\n\n**Akses:** User3\n\n**Body:** multipart: `title`, `description`\n\n**Pemeriksaan otomatis:**\n- Status 403\n- success = false\n- error.code = NOT_ACTIVE_TENANT"
           }
         },
         {
@@ -5408,7 +5532,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Pengaduan saya.\n\n**Endpoint:** `GET /api/v1/complaints/me`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- pengaduan tampil"
           }
         },
         {
@@ -5440,7 +5565,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Daftar pengaduan (admin).\n\n**Endpoint:** `GET /api/v1/admin/complaints`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- pengaduan tampil"
           }
         },
         {
@@ -5486,7 +5612,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Proses pengaduan + catatan untuk penyewa.\n\n**Endpoint:** `PATCH /api/v1/admin/complaints/{{complaintId}}`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`, `note`, `isInternal`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status IN_PROGRESS"
           }
         },
         {
@@ -5531,7 +5658,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Tambah catatan internal.\n\n**Endpoint:** `PATCH /api/v1/admin/complaints/{{complaintId}}`\n\n**Akses:** Admin\n\n**Body:** JSON: `note`, `isInternal`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true"
           }
         },
         {
@@ -5565,7 +5693,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Penyewa hanya melihat catatan non-internal.\n\n**Endpoint:** `GET /api/v1/complaints/me`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- 1 catatan terlihat\n- catatan internal tersembunyi"
           }
         },
         {
@@ -5611,7 +5740,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Selesaikan pengaduan.\n\n**Endpoint:** `PATCH /api/v1/admin/complaints/{{complaintId}}`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- status RESOLVED"
           }
         },
         {
@@ -5657,7 +5787,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "**Tujuan:** Buka kembali pengaduan ditolak.\n\n**Endpoint:** `PATCH /api/v1/admin/complaints/{{complaintId}}`\n\n**Akses:** Admin\n\n**Body:** JSON: `status`\n\n**Pemeriksaan otomatis:**\n- Status 409\n- success = false\n- error.code = INVALID_STATUS_TRANSITION"
           }
         },
         {
@@ -5687,7 +5818,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Lampiran oleh pemilik.\n\n**Endpoint:** `GET {{complaintAttachmentUrl}}`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- Header Content-Type memuat image/png"
           }
         },
         {
@@ -5719,7 +5851,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Lampiran oleh pengguna lain ditolak (IDOR).\n\n**Endpoint:** `GET {{complaintAttachmentUrl}}`\n\n**Akses:** User2\n\n**Pemeriksaan otomatis:**\n- Status 403\n- success = false\n- error.code = FORBIDDEN"
           }
         }
       ]
@@ -5759,7 +5892,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Notifikasi saya.\n\n**Endpoint:** `GET /api/v1/notifications/me`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- ada notifikasi"
           }
         },
         {
@@ -5791,7 +5925,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Tandai satu notifikasi dibaca.\n\n**Endpoint:** `PATCH /api/v1/notifications/{{notificationId}}/read`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- isRead true"
           }
         },
         {
@@ -5823,7 +5958,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Tandai notifikasi milik orang lain ditolak.\n\n**Endpoint:** `PATCH /api/v1/notifications/{{notificationId}}/read`\n\n**Akses:** User2\n\n**Pemeriksaan otomatis:**\n- Status 404\n- success = false\n- error.code = NOT_FOUND"
           }
         },
         {
@@ -5855,7 +5991,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Tandai semua dibaca.\n\n**Endpoint:** `PATCH /api/v1/notifications/read-all`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- jumlah diperbarui berupa angka"
           }
         },
         {
@@ -5887,7 +6024,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Tidak ada notifikasi belum dibaca.\n\n**Endpoint:** `GET /api/v1/notifications/me?isRead=false`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- kosong"
           }
         }
       ]
@@ -5926,7 +6064,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Dashboard admin.\n\n**Endpoint:** `GET /api/v1/admin/dashboard`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- ringkasan kamar\n- jumlah penyewa aktif"
           }
         },
         {
@@ -5958,7 +6097,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Dashboard oleh User ditolak.\n\n**Endpoint:** `GET /api/v1/admin/dashboard`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 403\n- success = false\n- error.code = FORBIDDEN"
           }
         },
         {
@@ -5990,7 +6130,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Laporan transaksi.\n\n**Endpoint:** `GET /api/v1/admin/reports?reportType=transactions&dateFrom={{reportFrom}}&dateTo={{reportTo}}`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- ada baris"
           }
         },
         {
@@ -6022,7 +6163,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Laporan sewa menandai sewa manual.\n\n**Endpoint:** `GET /api/v1/admin/reports?reportType=leases&dateFrom={{reportFrom}}&dateTo={{reportTo}}`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- ada sewa manual"
           }
         },
         {
@@ -6054,7 +6196,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Laporan refund menyamarkan nomor tujuan.\n\n**Endpoint:** `GET /api/v1/admin/reports?reportType=refunds&dateFrom={{reportFrom}}&dateTo={{reportTo}}`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- nomor tujuan lengkap tidak muncul"
           }
         },
         {
@@ -6085,7 +6228,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Ekspor laporan CSV.\n\n**Endpoint:** `GET /api/v1/admin/reports/export?format=csv&reportType=transactions&dateFrom={{reportFrom}}&dateTo={{reportTo}}`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- Header Content-Type memuat text/csv\n- Header Content-Disposition memuat attachment"
           }
         },
         {
@@ -6116,7 +6260,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Ekspor laporan PDF.\n\n**Endpoint:** `GET /api/v1/admin/reports/export?format=pdf&reportType=transactions&dateFrom={{reportFrom}}&dateTo={{reportTo}}`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- Header Content-Type memuat application/pdf\n- Header Content-Disposition memuat attachment"
           }
         },
         {
@@ -6149,7 +6294,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Audit log pembayaran.\n\n**Endpoint:** `GET /api/v1/admin/audit-logs?entityType=PaymentTransaction`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- ada catatan\n- password tidak tercatat"
           }
         },
         {
@@ -6181,14 +6327,15 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Audit log oleh User ditolak.\n\n**Endpoint:** `GET /api/v1/admin/audit-logs`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 403\n- success = false\n- error.code = FORBIDDEN"
           }
         }
       ]
     },
     {
       "name": "12 Keamanan & Logout",
-      "description": "Token tidak valid, logout, akses tanpa token. Logout dijalankan sebelum uji tanpa token agar cookie jar Postman kosong.",
+      "description": "Token tidak valid, sanitasi masukan (SQL injection, operator injection, XSS), header keamanan, path traversal, logout, dan akses tanpa token (NFR-01, NFR-02). Logout dijalankan sebelum uji tanpa token agar cookie jar Postman kosong.",
       "item": [
         {
           "name": "Lampiran palsu (magic bytes) ditolak",
@@ -6239,7 +6386,8 @@
                   "src": "fixtures/fake.png"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Lampiran palsu (magic bytes) ditolak.\n\n**Endpoint:** `POST /api/v1/complaints`\n\n**Akses:** User (penyewa utama)\n\n**Body:** multipart: `title`, `description`, `attachment` (berkas fixtures/fake.png)\n\n**Pemeriksaan otomatis:**\n- Status 400\n- success = false\n- error.code = INVALID_FILE"
           }
         },
         {
@@ -6271,7 +6419,461 @@
                   "type": "string"
                 }
               ]
+            },
+            "description": "**Tujuan:** Token tidak valid ditolak.\n\n**Endpoint:** `GET /api/v1/auth/me`\n\n**Akses:** Bearer `token.tidak.valid`\n\n**Pemeriksaan otomatis:**\n- Status 401\n- success = false\n- error.code = UNAUTHENTICATED"
+          }
+        },
+        {
+          "name": "SQL injection: kata kunci pencarian diperlakukan sebagai teks",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"data kosong (payload tidak dieksekusi sebagai SQL)\", function () { pm.expect(j.data).to.be.an('array').that.is.empty; });",
+                  "pm.test(\"meta.total = 0\", function () { pm.expect(j.meta.total).to.eql(0); });"
+                ]
+              }
             }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/users?search=%27%20OR%20%271%27%3D%271%27%20--",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Tujuan:** SQL injection: kata kunci pencarian diperlakukan sebagai teks.\n\nPayload `' OR '1'='1' --` dikirim ke `search`. Prisma mengirim nilai sebagai parameter terikat, sehingga payload dicari sebagai teks biasa dan tidak ada akun yang cocok (bukan seluruh akun).\n\n**Endpoint:** `GET /api/v1/admin/users?search=%27%20OR%20%271%27%3D%271%27%20--`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 200\n- data kosong (payload tidak dieksekusi sebagai SQL)\n- meta.total = 0"
+          }
+        },
+        {
+          "name": "SQL injection: parameter ID ditolak validasi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"error.code = VALIDATION_ERROR\", function () { pm.expect(j.error.code).to.eql('VALIDATION_ERROR'); });",
+                  "pm.test(\"details menunjuk field id\", function () { pm.expect(j.error.details.map(function (d) { return d.path; })).to.include('id'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/public/rooms/1%27%20OR%20%271%27%3D%271",
+            "description": "**Tujuan:** SQL injection: parameter ID ditolak validasi.\n\nPath parameter wajib UUID. Payload SQL di posisi ID ditolak sebelum menyentuh database.\n\n**Endpoint:** `GET /api/v1/public/rooms/1%27%20OR%20%271%27%3D%271`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Pemeriksaan otomatis:**\n- Status 400\n- error.code = VALIDATION_ERROR\n- details menunjuk field id"
+          }
+        },
+        {
+          "name": "SQL injection: filter enum ditolak validasi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"error.code = VALIDATION_ERROR\", function () { pm.expect(j.error.code).to.eql('VALIDATION_ERROR'); });",
+                  "pm.test(\"details menunjuk field status\", function () { pm.expect(j.error.details.map(function (d) { return d.path; })).to.include('status'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/payments?status=APPROVED%27%20OR%201%3D1--",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Tujuan:** SQL injection: filter enum ditolak validasi.\n\nQuery `status` hanya menerima nilai enum. Payload SQL ditolak.\n\n**Endpoint:** `GET /api/v1/admin/payments?status=APPROVED%27%20OR%201%3D1--`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 400\n- error.code = VALIDATION_ERROR\n- details menunjuk field status"
+          }
+        },
+        {
+          "name": "SQL injection: password login tidak melewati autentikasi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', function () { pm.response.to.have.status(401); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"error.code = INVALID_CREDENTIALS\", function () { pm.expect(j.error.code).to.eql('INVALID_CREDENTIALS'); });",
+                  "pm.test(\"Tidak ada cookie sesi\", function () { pm.expect(pm.response.headers.has('Set-Cookie')).to.eql(false); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"' OR '1'='1' --\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Tujuan:** SQL injection: password login tidak melewati autentikasi.\n\nEmail admin yang benar dengan password berisi payload SQL tetap ditolak dan tidak menerima cookie sesi.\n\n**Endpoint:** `POST /api/v1/auth/login`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Body:** JSON: `email`, `password`\n\n**Pemeriksaan otomatis:**\n- Status 401\n- error.code = INVALID_CREDENTIALS\n- Tidak ada cookie sesi"
+          }
+        },
+        {
+          "name": "Operator injection: objek di field email ditolak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"error.code = VALIDATION_ERROR\", function () { pm.expect(j.error.code).to.eql('VALIDATION_ERROR'); });",
+                  "pm.test(\"details menunjuk field email\", function () { pm.expect(j.error.details.map(function (d) { return d.path; })).to.include('email'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": {\n    \"contains\": \"@\"\n  },\n  \"password\": \"apa-saja\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Tujuan:** Operator injection: objek di field email ditolak.\n\nObjek seperti `{ \"contains\": \"@\" }` tidak bisa diteruskan sebagai filter Prisma karena Zod mewajibkan string.\n\n**Endpoint:** `POST /api/v1/auth/login`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Body:** JSON: `email`, `password`\n\n**Pemeriksaan otomatis:**\n- Status 400\n- error.code = VALIDATION_ERROR\n- details menunjuk field email"
+          }
+        },
+        {
+          "name": "XSS: tag script di registrasi ditolak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"error.code = VALIDATION_ERROR\", function () { pm.expect(j.error.code).to.eql('VALIDATION_ERROR'); });",
+                  "pm.test(\"details menunjuk field name\", function () { pm.expect(j.error.details.map(function (d) { return d.path; })).to.include('name'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"<script>alert(1)</script>\",\n  \"email\": \"xss.{{runId}}@ekos.test\",\n  \"password\": \"PasswordXss123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Tujuan:** XSS: tag script di registrasi ditolak.\n\nTeks bebas yang berisi tag HTML ditolak dengan `VALIDATION_ERROR` sehingga tidak pernah tersimpan.\n\n**Endpoint:** `POST /api/v1/auth/register`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Body:** JSON: `name`, `email`, `password`\n\n**Pemeriksaan otomatis:**\n- Status 400\n- error.code = VALIDATION_ERROR\n- details menunjuk field name"
+          }
+        },
+        {
+          "name": "XSS: atribut event di judul pengaduan ditolak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"error.code = VALIDATION_ERROR\", function () { pm.expect(j.error.code).to.eql('VALIDATION_ERROR'); });",
+                  "pm.test(\"details menunjuk field title\", function () { pm.expect(j.error.details.map(function (d) { return d.path; })).to.include('title'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/complaints",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "<img src=x onerror=alert(1)>",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Uji XSS pada judul.",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": "**Tujuan:** XSS: atribut event di judul pengaduan ditolak.\n\nPayload `<img onerror>` di field multipart ditolak.\n\n**Endpoint:** `POST /api/v1/complaints`\n\n**Akses:** User (penyewa utama)\n\n**Body:** multipart: `title`, `description`\n\n**Pemeriksaan otomatis:**\n- Status 400\n- error.code = VALIDATION_ERROR\n- details menunjuk field title"
+          }
+        },
+        {
+          "name": "XSS: catatan admin berisi tautan javascript ditolak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"error.code = VALIDATION_ERROR\", function () { pm.expect(j.error.code).to.eql('VALIDATION_ERROR'); });",
+                  "pm.test(\"details menunjuk field note\", function () { pm.expect(j.error.details.map(function (d) { return d.path; })).to.include('note'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/complaints/{{complaintId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"<a href=\\\"javascript:alert(1)\\\">klik</a>\",\n  \"isInternal\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Tujuan:** XSS: catatan admin berisi tautan javascript ditolak.\n\nCatatan pengaduan oleh admin juga melewati penjaga tag HTML.\n\n**Endpoint:** `PATCH /api/v1/admin/complaints/{{complaintId}}`\n\n**Akses:** Admin\n\n**Body:** JSON: `note`, `isInternal`\n\n**Pemeriksaan otomatis:**\n- Status 400\n- error.code = VALIDATION_ERROR\n- details menunjuk field note"
+          }
+        },
+        {
+          "name": "XSS: payload di query pencarian ditolak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"error.code = VALIDATION_ERROR\", function () { pm.expect(j.error.code).to.eql('VALIDATION_ERROR'); });",
+                  "pm.test(\"details menunjuk field search\", function () { pm.expect(j.error.details.map(function (d) { return d.path; })).to.include('search'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/users?search=%3Cscript%3Ealert(1)%3C%2Fscript%3E",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Tujuan:** XSS: payload di query pencarian ditolak.\n\nQuery string juga diperiksa, bukan hanya body.\n\n**Endpoint:** `GET /api/v1/admin/users?search=%3Cscript%3Ealert(1)%3C%2Fscript%3E`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 400\n- error.code = VALIDATION_ERROR\n- details menunjuk field search"
+          }
+        },
+        {
+          "name": "XSS: tanda < biasa tetap diterima",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"status SUBMITTED\", function () { pm.expect(j.data.status).to.eql('SUBMITTED'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/complaints",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Suhu AC < 20 derajat",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Tanda < dan > boleh dipakai dalam teks biasa.",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": "**Tujuan:** XSS: tanda < biasa tetap diterima.\n\nPenjaga hanya menolak awal tag HTML. Teks seperti `suhu < 20` tetap valid.\n\n**Endpoint:** `POST /api/v1/complaints`\n\n**Akses:** User (penyewa utama)\n\n**Body:** multipart: `title`, `description`\n\n**Pemeriksaan otomatis:**\n- Status 201\n- status SUBMITTED"
+          }
+        },
+        {
+          "name": "Header keamanan respons API",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Content-Type JSON\", function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });",
+                  "pm.test(\"X-Content-Type-Options nosniff\", function () { pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test(\"Content-Security-Policy ada\", function () { pm.expect(pm.response.headers.get('Content-Security-Policy')).to.include(\"default-src 'self'\"); });",
+                  "pm.test(\"X-Frame-Options ada\", function () { pm.expect(pm.response.headers.has('X-Frame-Options')).to.eql(true); });",
+                  "pm.test(\"Tanpa X-Powered-By\", function () { pm.expect(pm.response.headers.has('X-Powered-By')).to.eql(false); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/public/rooms",
+            "description": "**Tujuan:** Header keamanan respons API.\n\nHelmet mengirim `nosniff`, CSP, dan `X-Frame-Options`; respons API selalu JSON; `X-Powered-By` tidak dikirim.\n\n**Endpoint:** `GET /api/v1/public/rooms`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- Content-Type JSON\n- X-Content-Type-Options nosniff\n- Content-Security-Policy ada\n- X-Frame-Options ada\n- Tanpa X-Powered-By"
+          }
+        },
+        {
+          "name": "Path traversal berkas privat ditolak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', function () { pm.response.to.have.status(400); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"error.code = VALIDATION_ERROR\", function () { pm.expect(j.error.code).to.eql('VALIDATION_ERROR'); });",
+                  "pm.test(\"details menunjuk field filename\", function () { pm.expect(j.error.details.map(function (d) { return d.path; })).to.include('filename'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/files/identities/..%2F..%2F.env",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Tujuan:** Path traversal berkas privat ditolak.\n\nNama berkas wajib `<uuid>.<jpg|png|pdf>`, sehingga `../../.env` ditolak walau pemanggil admin.\n\n**Endpoint:** `GET /api/v1/files/identities/..%2F..%2F.env`\n\n**Akses:** Admin\n\n**Pemeriksaan otomatis:**\n- Status 400\n- error.code = VALIDATION_ERROR\n- details menunjuk field filename"
+          }
+        },
+        {
+          "name": "Path traversal foto publik ditolak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/storage/rooms/..%2F..%2Fprivate%2Fidentities%2F.gitkeep",
+            "description": "**Tujuan:** Path traversal foto publik ditolak.\n\nFolder statis `/storage/rooms` tidak bisa dipakai untuk membaca `storage/private`.\n\n**Endpoint:** `GET /storage/rooms/..%2F..%2Fprivate%2Fidentities%2F.gitkeep`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Pemeriksaan otomatis:**\n- Status 404"
           }
         },
         {
@@ -6303,7 +6905,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "**Tujuan:** Logout User.\n\n**Endpoint:** `POST /api/v1/auth/logout`\n\n**Akses:** User (penyewa utama)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- success = true\n- Header Set-Cookie memuat ekos_token="
           }
         },
         {
@@ -6328,7 +6931,8 @@
             "url": "{{baseUrl}}/api/v1/payments/me",
             "auth": {
               "type": "noauth"
-            }
+            },
+            "description": "**Tujuan:** Tanpa token ditolak.\n\n**Endpoint:** `GET /api/v1/payments/me`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Pemeriksaan otomatis:**\n- Status 401\n- success = false\n- error.code = UNAUTHENTICATED"
           }
         },
         {
@@ -6353,7 +6957,8 @@
             "url": "{{baseUrl}}{{identityFileUrl}}",
             "auth": {
               "type": "noauth"
-            }
+            },
+            "description": "**Tujuan:** Berkas privat tanpa token ditolak.\n\n**Endpoint:** `GET {{identityFileUrl}}`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Pemeriksaan otomatis:**\n- Status 401\n- success = false\n- error.code = UNAUTHENTICATED"
           }
         },
         {
@@ -6378,7 +6983,8 @@
             "url": "{{baseUrl}}/api/v1/admin/dashboard",
             "auth": {
               "type": "noauth"
-            }
+            },
+            "description": "**Tujuan:** Endpoint admin tanpa token ditolak.\n\n**Endpoint:** `GET /api/v1/admin/dashboard`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Pemeriksaan otomatis:**\n- Status 401\n- success = false\n- error.code = UNAUTHENTICATED"
           }
         }
       ]

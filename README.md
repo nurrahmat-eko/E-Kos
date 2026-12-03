@@ -194,31 +194,36 @@ Backend memakai _layered architecture_ berbasis modul (SDD Bagian 1). Setiap mod
 - Unggahan dibatasi JPG/PNG/PDF maksimal 5 MB dan diperiksa _magic bytes_-nya.
 - Penguncian kamar memakai `SELECT ... FOR UPDATE` dan partial unique index, sehingga dua pembayaran bersamaan untuk kamar yang sama hanya satu yang berhasil.
 - Log Pino menyensor password, token, cookie, dan nomor tujuan refund.
+- Bebas SQL injection: semua query lewat Prisma dengan parameter terikat. Query mentah hanya `$queryRaw` _tagged template_ untuk `SELECT ... FOR UPDATE`, tanpa `$queryRawUnsafe`. Input divalidasi Zod sehingga objek operator (misal `{ "contains": "@" }`) tidak bisa menyusup ke filter.
+- Penjaga XSS: teks di body dan query yang berisi tag HTML ditolak `400 VALIDATION_ERROR` (password dikecualikan), respons selalu JSON dengan header Helmet (`nosniff`, CSP), dan ekspor CSV menetralkan _formula injection_.
 
 **Pekerjaan terjadwal** (setiap hari 00:00 WIB): mengakhiri sewa yang lewat tanggal akhir (kecuali ada perpanjangan yang menunggu verifikasi), menandai tagihan terlambat, dan membuat pengingat masa sewa H-7 dan H-3.
 
-**Ringkasan Endpoint** (base path `/api/v1`; detail lengkap di SDD Bagian 5.2):
+**Daftar Endpoint Final** (base path `/api/v1`; desain di SDD Bagian 5.2):
 
-| Modul               | Endpoint utama                                                                                                                                                                                                                             |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Autentikasi         | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/change-password`                                                                                                                               |
-| Pengguna (admin)    | `GET /admin/users`, `POST /admin/users/:id/reset-password`, `PATCH /admin/users/:id/status`                                                                                                                                                |
-| Katalog & kamar     | `GET /public/rooms`, `GET /public/rooms/:id`, `GET /public/house-rules/latest`, `/admin/room-types`, `/admin/rooms`, `PUT /admin/pricing/:roomTypeId`, `PUT /admin/discounts`, `POST /admin/house-rules`                                   |
-| Identitas           | `GET /identity/me`, `POST /identity`, `GET /admin/identities`, `PATCH /admin/identities/:id/decision`                                                                                                                                      |
-| Pembayaran          | `POST /payments/initial-rent`, `POST /payments/renewal`, `POST /payments/service-bills/:billId`, `POST /payments/:id/cancel`, `GET /payments/me`, `GET /payments/:id/receipt`, `GET /admin/payments`, `PATCH /admin/payments/:id/decision` |
-| Sewa                | `GET /leases/me`, `GET /admin/leases`, `POST /admin/leases/manual`                                                                                                                                                                         |
-| Refund              | `POST /refunds`, `GET /refunds/me`, `GET /admin/refunds`, `GET /admin/refunds/:id`, `PATCH /admin/refunds/:id/status`                                                                                                                      |
-| Layanan & tagihan   | `/admin/services`, `/admin/bills`, `PATCH /admin/bills/:id/cancel`, `GET /bills/me`                                                                                                                                                        |
-| Pengaduan           | `POST /complaints`, `GET /complaints/me`, `GET /admin/complaints`, `PATCH /admin/complaints/:id`                                                                                                                                           |
-| Berkas privat       | `GET /files/:category/:filename`                                                                                                                                                                                                           |
-| Notifikasi          | `GET /notifications/me`, `PATCH /notifications/:id/read`, `PATCH /notifications/read-all`                                                                                                                                                  |
-| Dashboard & laporan | `GET /admin/dashboard`, `GET /admin/reports`, `GET /admin/reports/export`, `GET /admin/audit-logs`                                                                                                                                         |
+| Modul               | Endpoint                                                                                                                                                                                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sistem              | `GET /health` (di luar `/api/v1`), `GET /storage/rooms/:filename` (foto kamar publik)                                                                                                                                                                                           |
+| Autentikasi         | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/change-password`                                                                                                                                                                    |
+| Pengguna (admin)    | `GET /admin/users`, `POST /admin/users/:id/reset-password`, `PATCH /admin/users/:id/status`                                                                                                                                                                                     |
+| Katalog & kamar     | `GET /public/rooms`, `GET /public/rooms/:id`, `GET /public/house-rules/latest`, `GET/POST /admin/room-types`, `PATCH /admin/room-types/:id`, `POST /admin/rooms`, `PATCH /admin/rooms/:id`, `PUT /admin/pricing/:roomTypeId`, `PUT /admin/discounts`, `POST /admin/house-rules` |
+| Identitas           | `GET /identity/me`, `POST /identity`, `GET /admin/identities`, `PATCH /admin/identities/:id/decision`                                                                                                                                                                           |
+| Pembayaran          | `POST /payments/initial-rent`, `POST /payments/renewal`, `POST /payments/service-bills/:billId`, `POST /payments/:id/cancel`, `GET /payments/me`, `GET /payments/:id/receipt`, `GET /admin/payments`, `PATCH /admin/payments/:id/decision`                                      |
+| Sewa                | `GET /leases/me`, `GET /admin/leases`, `POST /admin/leases/manual`                                                                                                                                                                                                              |
+| Refund              | `POST /refunds`, `GET /refunds/me`, `GET /admin/refunds`, `GET /admin/refunds/:id`, `PATCH /admin/refunds/:id/status`                                                                                                                                                           |
+| Layanan & tagihan   | `GET/POST /admin/services`, `PATCH /admin/services/:id`, `GET/POST /admin/bills`, `PATCH /admin/bills/:id/cancel`, `GET /bills/me`                                                                                                                                              |
+| Pengaduan           | `POST /complaints`, `GET /complaints/me`, `GET /admin/complaints`, `PATCH /admin/complaints/:id`                                                                                                                                                                                |
+| Berkas privat       | `GET /files/:category/:filename`                                                                                                                                                                                                                                                |
+| Notifikasi          | `GET /notifications/me`, `PATCH /notifications/:id/read`, `PATCH /notifications/read-all`                                                                                                                                                                                       |
+| Dashboard & laporan | `GET /admin/dashboard`, `GET /admin/reports`, `GET /admin/reports/export`, `GET /admin/audit-logs`                                                                                                                                                                              |
+
+Total 58 endpoint di `/api/v1`. Field request/respons dan kode error per endpoint ada di Kontrak API Tambahan (Prompt Eksekusi Backend Bagian 4).
 
 Format respons sukses: `{ success: true, message, data, meta }`. Format error: `{ success: false, error: { code, message, details } }`.
 
 ## 6. Menjalankan Backend
 
-> Status: fondasi server dan endpoint `GET /health` sudah berjalan. Modul lain dikerjakan bertahap mengikuti [Prompt Eksekusi Backend](docs/e_kos_backend_execution_prompts.md). Perintah database di bawah berlaku setelah Tahap 1 dan 2 selesai.
+> Status: backend selesai (Tahap 0 s.d. 17). Seluruh modul PRD/SRS, pekerjaan terjadwal, integration test, artefak deploy, dan koleksi Postman final sudah tersedia. Uji terakhir: 68 unit/integration test dan 166 request Newman (514 asersi) lulus.
 
 **Prasyarat:** Node.js 24 LTS (≥ 24.22.1) dan PostgreSQL ≥ 15.
 
@@ -237,26 +242,39 @@ Cek server: buka `http://localhost:4000/health`, hasilnya harus `{"status":"ok",
 
 **Pemulihan admin:** jika satu-satunya admin lupa password, jalankan `npm run admin:recover -- --email <email-admin>` dari server untuk mendapatkan password sementara.
 
-## 7. Pengujian API (Postman)
+**Perintah lain:** `npm run jobs:run` (menjalankan ketiga job terjadwal sekali), `npm run start:prod` (migrate deploy lalu server, untuk produksi).
+
+## 7. Pengujian
+
+**Unit dan integration test** (`node:test` + `supertest`). Integration test memakai database terpisah dari `.env.test` (salin dari `.env.test.example`):
+
+```powershell
+npm run test:unit         # unit test, tanpa database
+npm run test:db:reset     # reset + seed database uji (ekos_test)
+npm test                  # unit + integration (race condition, tanggal WIB, IDOR, refund)
+```
+
+**Pengujian API (Postman/Newman).** Dokumentasi lengkap (prasyarat, variabel, alur folder, uji SQL injection/XSS, daftar 166 skenario) ada di [Dokumentasi Pengujian API](docs/e_kos_backend_postman_testing.md).
 
 Koleksi uji ada di `backend/postman/`:
 
-| Berkas                                 | Isi                                                                                               |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `E-Kos.postman_collection.json`        | 13 folder berurutan (`00 Health` s.d. `12 Keamanan & Logout`) dengan skrip uji otomatis           |
-| `E-Kos.local.postman_environment.json` | `baseUrl`, akun admin seed, password akun uji, dan variabel yang diisi otomatis saat run          |
-| `fixtures/`                            | `sample.png`, `sample.pdf`, dan `fake.png` (berkas teks berekstensi .png untuk uji _magic bytes_) |
+| Berkas                                 | Isi                                                                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `E-Kos.postman_collection.json`        | 13 folder berurutan (`00 Health` s.d. `12 Keamanan & Logout`), 166 request dengan skrip uji dan deskripsi |
+| `E-Kos.local.postman_environment.json` | `baseUrl`, akun admin seed, password akun uji, dan variabel yang diisi otomatis saat run                  |
+| `fixtures/`                            | `sample.png`, `sample.pdf`, dan `fake.png` (berkas teks berekstensi .png untuk uji _magic bytes_)         |
 
 Langkah menjalankan:
 
 1. Jalankan server dengan database yang sudah di-migrate dan di-seed.
-2. Di `.env`, naikkan `API_RATE_LIMIT_MAX` dan `AUTH_RATE_LIMIT_MAX` (misal `1000`). Satu run koleksi memakai lebih dari 10 request login/register dan lebih dari 120 request per menit.
+2. Di `.env`, naikkan `API_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX`, dan `UPLOAD_RATE_LIMIT_MAX` (misal `1000`). Satu run koleksi memakai lebih dari 10 request login/register dan lebih dari 120 request per menit.
 3. Pastikan `adminEmail` dan `adminPassword` di environment sama dengan `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` di `.env`.
 4. **Postman app:** import kedua berkas JSON, atur _Settings > General > Working directory_ ke folder `backend/postman`, pilih environment **E-Kos Local**, lalu jalankan koleksi lewat _Collection Runner_.
 5. **Newman (CLI)**, dari folder `backend/`:
 
    ```powershell
-   npx newman run postman/E-Kos.postman_collection.json -e postman/E-Kos.local.postman_environment.json --working-dir postman
+   npm run test:api          # reporter cli
+   npm run test:api:report   # cli + laporan JSON di postman/reports/ (tidak di-commit)
    ```
 
 Folder saling bergantung, jadi selalu jalankan dari `00`. Akun, nomor kamar, dan nama layanan dibuat unik per run, sehingga koleksi bisa diulang tanpa mereset database.
