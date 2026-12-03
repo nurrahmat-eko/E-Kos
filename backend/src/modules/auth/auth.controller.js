@@ -6,8 +6,8 @@ export const COOKIE_NAME = "ekos_token";
 
 const cookieOptions = {
   httpOnly: true,
-  sameSite: "lax",
-  secure: env.NODE_ENV === "production",
+  sameSite: env.COOKIE_SAMESITE,
+  secure: env.COOKIE_SECURE,
   path: "/",
 };
 

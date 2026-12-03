@@ -1,4 +1,4 @@
-import path from "node:path";
+﻿import path from "node:path";
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
@@ -27,6 +27,8 @@ import {
 } from "./middlewares/error.middleware.js";
 
 const app = express();
+// Jumlah proxy tepercaya; menentukan req.ip yang dipakai rate limit dan log.
+app.set("trust proxy", env.TRUST_PROXY);
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
@@ -74,5 +76,3 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 export default app;
-
-
