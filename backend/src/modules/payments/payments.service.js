@@ -115,14 +115,17 @@ async function createReceiptAndAcknowledgment(
   tx,
   { payment, houseRule, now, details },
 ) {
-  await tx.ruleAcknowledgment.create({
-    data: {
-      userId: payment.userId,
-      houseRuleId: houseRule.id,
-      paymentTransactionId: payment.id,
-      acknowledgedAt: now,
-    },
-  });
+  // Tagihan layanan tidak memerlukan persetujuan peraturan (SRS-8.2), jadi houseRule boleh null.
+  if (houseRule) {
+    await tx.ruleAcknowledgment.create({
+      data: {
+        userId: payment.userId,
+        houseRuleId: houseRule.id,
+        paymentTransactionId: payment.id,
+        acknowledgedAt: now,
+      },
+    });
+  }
   const user = await tx.user.findUnique({
     where: { id: payment.userId },
     select: { name: true, email: true },
@@ -141,7 +144,7 @@ async function createReceiptAndAcknowledgment(
         ...details,
         amount: payment.amount,
         paymentMethod: payment.paymentMethod,
-        houseRuleVersion: houseRule.version,
+        houseRuleVersion: houseRule?.version ?? null,
         status: payment.status,
         isSimulation: true,
         label: SIMULATION_LABEL,
@@ -616,6 +619,121 @@ async function renewalGuards(db, leaseId) {
   return null;
 }
 
+// ---------- Tagihan layanan ----------
+
+const billNotPayable = () =>
+  new AppError(
+    409,
+    "BILL_NOT_PAYABLE",
+    "Tagihan ini tidak dapat dibayar. Hanya tagihan Belum Dibayar atau Terlambat yang dapat dibayar.",
+  );
+
+/** SRS-8.2: pemilik tagihan (penyewa maupun mantan penyewa), tanpa persetujuan peraturan. */
+export async function submitServiceBillPayment(
+  userId,
+  billId,
+  { paymentMethod },
+  file,
+) {
+  let proof;
+  try {
+    proof = assertAllowedFile(file, PROOF_TYPES);
+  } catch {
+    throw ERR.invalidProof();
+  }
+
+  let savedPath = null;
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const [locked] =
+        await tx.$queryRaw`SELECT id FROM service_bills WHERE id = ${billId} FOR UPDATE`;
+      if (!locked)
+        throw new AppError(404, "NOT_FOUND", "Tagihan tidak ditemukan.");
+      const bill = await tx.serviceBill.findUnique({
+        where: { id: billId },
+        include: {
+          additionalService: true,
+          lease: { include: { room: true } },
+        },
+      });
+      if (bill.userId !== userId) {
+        throw new AppError(
+          403,
+          "FORBIDDEN",
+          "Anda tidak memiliki akses ke tagihan ini.",
+        );
+      }
+      if (!["UNPAID", "OVERDUE"].includes(bill.status)) throw billNotPayable();
+
+      savedPath = await savePrivateFile("payments", file.buffer, proof.ext);
+      await tx.serviceBill.update({
+        where: { id: billId },
+        data: { status: "PENDING_VERIFICATION" },
+      });
+
+      const now = new Date();
+      const payment = await tx.paymentTransaction.create({
+        data: {
+          transactionCode: generateTransactionCode(now),
+          userId,
+          type: "SERVICE_BILL",
+          roomId: bill.lease.roomId,
+          leaseId: bill.leaseId,
+          serviceBillId: bill.id,
+          amount: bill.amount,
+          paymentMethod,
+          proofFilePath: savedPath,
+          status: "PENDING_VERIFICATION",
+          isSimulation: true,
+          submittedAt: now,
+        },
+      });
+      const receipt = await createReceiptAndAcknowledgment(tx, {
+        payment,
+        houseRule: null,
+        now,
+        details: {
+          room: {
+            id: bill.lease.roomId,
+            roomNumber: bill.lease.room.roomNumber,
+          },
+          leaseId: bill.leaseId,
+          service: {
+            name: bill.additionalService.name,
+            periodLabel: bill.periodLabel,
+          },
+          bill: { id: bill.id, dueDate: fromDbDate(bill.dueDate) },
+        },
+      });
+      await recordAudit(tx, {
+        actorId: userId,
+        action: "PAYMENT_SUBMITTED",
+        entityType: "PaymentTransaction",
+        entityId: payment.id,
+        metadata: {
+          type: "SERVICE_BILL",
+          billId: bill.id,
+          amount: bill.amount,
+          previousBillStatus: bill.status,
+        },
+      });
+      return {
+        id: payment.id,
+        transactionCode: payment.transactionCode,
+        type: payment.type,
+        amount: payment.amount,
+        status: payment.status,
+        isSimulation: payment.isSimulation,
+        receiptNumber: receipt.receiptNumber,
+        proofFileUrl: toFileUrl(savedPath),
+      };
+    }, TX_OPTIONS);
+  } catch (err) {
+    if (savedPath) await removeFileSafe(savedPath);
+    throw err;
+  }
+}
+
 // ---------- Pembatalan mandiri ----------
 
 export async function cancelPayment(userId, id) {
@@ -758,7 +876,42 @@ async function approveRenewal(tx, adminId, payment) {
   };
 }
 
-const APPROVERS = { INITIAL_RENT: approveInitialRent, RENEWAL: approveRenewal };
+async function approveServiceBill(tx, adminId, payment) {
+  const [locked] =
+    await tx.$queryRaw`SELECT id FROM service_bills WHERE id = ${payment.serviceBillId} FOR UPDATE`;
+  const bill = locked
+    ? await tx.serviceBill.findUnique({ where: { id: payment.serviceBillId } })
+    : null;
+  if (!bill || bill.status !== "PENDING_VERIFICATION") {
+    throw new AppError(
+      409,
+      "INVALID_STATUS_TRANSITION",
+      "Tagihan tidak dalam status menunggu verifikasi.",
+    );
+  }
+  await tx.serviceBill.update({
+    where: { id: bill.id },
+    data: { status: "PAID" },
+  });
+  return { leaseId: payment.leaseId, period: null };
+}
+
+function approvalMessage(payment, period) {
+  const code = payment.transactionCode;
+  if (payment.type === "RENEWAL") {
+    return `Pembayaran ${code} disetujui. Sewa Anda diperpanjang sampai ${period.endDate}.`;
+  }
+  if (payment.type === "SERVICE_BILL") {
+    return `Pembayaran ${code} disetujui. Tagihan layanan Anda telah lunas.`;
+  }
+  return `Pembayaran ${code} disetujui. Sewa Anda aktif sampai ${period.endDate}.`;
+}
+
+const APPROVERS = {
+  INITIAL_RENT: approveInitialRent,
+  RENEWAL: approveRenewal,
+  SERVICE_BILL: approveServiceBill,
+};
 
 export async function decidePayment(
   adminId,
@@ -775,7 +928,6 @@ export async function decidePayment(
       if (nextStatus === "APPROVED") {
         const approve = APPROVERS[payment.type];
         if (!approve) {
-          // Cabang SERVICE_BILL dikerjakan di Tahap 11.
           throw new AppError(
             409,
             "INVALID_STATUS_TRANSITION",
@@ -808,10 +960,7 @@ export async function decidePayment(
           userId: payment.userId,
           type: "PAYMENT_APPROVED",
           title: "Pembayaran disetujui",
-          message:
-            payment.type === "RENEWAL"
-              ? `Pembayaran ${payment.transactionCode} disetujui. Sewa Anda diperpanjang sampai ${period.endDate}.`
-              : `Pembayaran ${payment.transactionCode} disetujui. Sewa Anda aktif sampai ${period.endDate}.`,
+          message: approvalMessage(payment, period),
           referenceId: id,
         });
         return { id, status: "APPROVED", leaseId };

@@ -29,6 +29,20 @@ export async function submitRenewal(req, res) {
   });
 }
 
+export async function submitServiceBill(req, res) {
+  const data = await paymentsService.submitServiceBillPayment(
+    req.user.id,
+    req.validated.params.billId,
+    req.body,
+    req.file,
+  );
+  sendSuccess(res, {
+    status: 201,
+    message: "Pembayaran tagihan terkirim dan menunggu verifikasi.",
+    data,
+  });
+}
+
 export async function cancel(req, res) {
   const data = await paymentsService.cancelPayment(
     req.user.id,
