@@ -44,6 +44,12 @@ export const initialRentSchema = z.object({
   paymentMethod,
 });
 
+export const renewalSchema = z.object({
+  durationMonths,
+  ruleAcknowledged,
+  paymentMethod,
+});
+
 export const paymentIdParamsSchema = z.object({
   id: z.uuid({ error: "ID transaksi tidak valid." }),
 });

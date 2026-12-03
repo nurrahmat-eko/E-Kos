@@ -15,6 +15,20 @@ export async function submitInitialRent(req, res) {
   });
 }
 
+export async function submitRenewal(req, res) {
+  const data = await paymentsService.submitRenewalPayment(
+    req.user.id,
+    req.activeLease,
+    req.body,
+    req.file,
+  );
+  sendSuccess(res, {
+    status: 201,
+    message: "Perpanjangan simulasi terkirim dan menunggu verifikasi.",
+    data,
+  });
+}
+
 export async function cancel(req, res) {
   const data = await paymentsService.cancelPayment(
     req.user.id,

@@ -6,6 +6,7 @@ import {
 } from "../../middlewares/auth.middleware.js";
 import { uploadLimiter } from "../../middlewares/rateLimit.middleware.js";
 import {
+  requireActiveTenant,
   requireAdmin,
   requireApprovedIdentity,
 } from "../../middlewares/rbac.middleware.js";
@@ -17,6 +18,7 @@ import {
   listPaymentsQuerySchema,
   paymentIdParamsSchema,
   receiptQuerySchema,
+  renewalSchema,
 } from "./payments.schema.js";
 
 // Dipasang di /api/v1. Middleware dipasang per rute agar tidak berlaku untuk modul lain.
@@ -32,6 +34,15 @@ router.post(
   uploadSingle("proofFile"),
   validate({ body: initialRentSchema }),
   controller.submitInitialRent,
+);
+router.post(
+  "/payments/renewal",
+  ...user,
+  uploadLimiter,
+  requireActiveTenant,
+  uploadSingle("proofFile"),
+  validate({ body: renewalSchema }),
+  controller.submitRenewal,
 );
 router.get(
   "/payments/me",

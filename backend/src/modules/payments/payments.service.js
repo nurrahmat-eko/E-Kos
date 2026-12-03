@@ -110,6 +110,46 @@ async function lockRoom(tx, id) {
   return room ?? null;
 }
 
+/** Persetujuan peraturan (BR-15) dan bukti transaksi (BR-13) untuk transaksi sewa baru. */
+async function createReceiptAndAcknowledgment(
+  tx,
+  { payment, houseRule, now, details },
+) {
+  await tx.ruleAcknowledgment.create({
+    data: {
+      userId: payment.userId,
+      houseRuleId: houseRule.id,
+      paymentTransactionId: payment.id,
+      acknowledgedAt: now,
+    },
+  });
+  const user = await tx.user.findUnique({
+    where: { id: payment.userId },
+    select: { name: true, email: true },
+  });
+  return tx.transactionReceipt.create({
+    data: {
+      paymentTransactionId: payment.id,
+      receiptNumber: generateReceiptNumber(now),
+      generatedAt: now,
+      summarySnapshot: {
+        transactionCode: payment.transactionCode,
+        type: payment.type,
+        typeLabel: TYPE_LABELS[payment.type],
+        recordedAtWIB: formatWIB(now),
+        user,
+        ...details,
+        amount: payment.amount,
+        paymentMethod: payment.paymentMethod,
+        houseRuleVersion: houseRule.version,
+        status: payment.status,
+        isSimulation: true,
+        label: SIMULATION_LABEL,
+      },
+    },
+  });
+}
+
 /** BR-11: nomor identitas dipakai pada sewa ACTIVE akun lain. */
 async function isIdNumberInActiveLease(tx, idNumber, userId) {
   const count = await tx.lease.count({
@@ -336,48 +376,21 @@ export async function submitInitialRentPayment(
           submittedAt: now,
         },
       });
-      await tx.ruleAcknowledgment.create({
-        data: {
-          userId,
-          houseRuleId: houseRule.id,
-          paymentTransactionId: payment.id,
-          acknowledgedAt: now,
-        },
-      });
-
-      const user = await tx.user.findUnique({
-        where: { id: userId },
-        select: { name: true, email: true },
-      });
-      const receipt = await tx.transactionReceipt.create({
-        data: {
-          paymentTransactionId: payment.id,
-          receiptNumber: generateReceiptNumber(now),
-          generatedAt: now,
-          summarySnapshot: {
-            transactionCode: payment.transactionCode,
-            type: payment.type,
-            typeLabel: TYPE_LABELS[payment.type],
-            recordedAtWIB: formatWIB(now),
-            user,
-            room: {
-              id: roomId,
-              roomNumber: room.roomNumber,
-              roomType: roomType.name,
-            },
-            durationMonths,
-            monthlyPrice,
-            discountPercent,
-            amount,
-            paymentMethod,
-            houseRuleVersion: houseRule.version,
-            status: payment.status,
-            isSimulation: true,
-            label: SIMULATION_LABEL,
+      const receipt = await createReceiptAndAcknowledgment(tx, {
+        payment,
+        houseRule,
+        now,
+        details: {
+          room: {
+            id: roomId,
+            roomNumber: room.roomNumber,
+            roomType: roomType.name,
           },
+          durationMonths,
+          monthlyPrice,
+          discountPercent,
         },
       });
-
       await recordAudit(tx, {
         actorId: userId,
         action: "PAYMENT_SUBMITTED",
@@ -411,6 +424,196 @@ export async function submitInitialRentPayment(
     if (constraint === "uq_tx_pending_initial_user") throw ERR.pendingExists();
     throw err;
   }
+}
+
+// ---------- Perpanjangan ----------
+
+export async function submitRenewalPayment(
+  userId,
+  activeLease,
+  { durationMonths, ruleAcknowledged, paymentMethod },
+  file,
+) {
+  // 1. Pra-transaksi, urutan mengikuti prompt Tahap 9 dan SRS-6.1.
+  const today = todayWIB();
+  if (today > fromDbDate(activeLease.endDate)) {
+    throw new AppError(
+      409,
+      "RENEWAL_WINDOW_CLOSED",
+      "Masa perpanjangan sudah lewat. Perpanjangan hanya dapat diajukan paling lambat pada tanggal akhir sewa.",
+    );
+  }
+  const guards = await renewalGuards(prisma, activeLease.id);
+  if (guards) throw guards;
+  if (ruleAcknowledged !== true) {
+    throw new AppError(
+      400,
+      "RULE_NOT_ACKNOWLEDGED",
+      "Anda wajib menyetujui peraturan kos sebelum membayar.",
+    );
+  }
+  let proof;
+  try {
+    proof = assertAllowedFile(file, PROOF_TYPES);
+  } catch {
+    throw ERR.invalidProof();
+  }
+
+  // 2. Transaksi: kunci baris sewa agar tidak bentrok dengan pengajuan refund (Tahap 10).
+  let savedPath = null;
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const [locked] = await tx.$queryRaw`
+        SELECT id FROM leases WHERE id = ${activeLease.id} FOR UPDATE`;
+      if (!locked)
+        throw new AppError(404, "NOT_FOUND", "Sewa tidak ditemukan.");
+      const lease = await tx.lease.findUnique({
+        where: { id: activeLease.id },
+        include: {
+          room: { include: { roomType: { include: { rentalPrice: true } } } },
+        },
+      });
+      if (lease.status !== "ACTIVE") {
+        throw new AppError(
+          403,
+          "NOT_ACTIVE_TENANT",
+          "Fitur ini hanya untuk penyewa dengan sewa aktif.",
+        );
+      }
+      if (todayWIB() > fromDbDate(lease.endDate)) {
+        throw new AppError(
+          409,
+          "RENEWAL_WINDOW_CLOSED",
+          "Masa perpanjangan sudah lewat.",
+        );
+      }
+      const blocked = await renewalGuards(tx, lease.id);
+      if (blocked) throw blocked;
+
+      const rentalPrice = lease.room.roomType.rentalPrice;
+      if (!rentalPrice)
+        throw new AppError(
+          409,
+          "PRICE_NOT_SET",
+          "Harga kamar belum ditetapkan admin.",
+        );
+      // Tarif dan diskon yang berlaku saat pembayaran dikirim (BR-18), dikunci di amount.
+      const discount =
+        durationMonths === 1
+          ? null
+          : await tx.discount.findUnique({ where: { durationMonths } });
+      const discountPercent = discount ? Number(discount.discountPercent) : 0;
+      const amount = calculateTotalRent(
+        rentalPrice.monthlyPrice,
+        durationMonths,
+        discountPercent,
+      );
+
+      const houseRule = await tx.houseRule.findFirst({
+        orderBy: { version: "desc" },
+      });
+      if (!houseRule)
+        throw new AppError(
+          500,
+          "INTERNAL_ERROR",
+          "Peraturan kos belum diterbitkan.",
+        );
+
+      savedPath = await savePrivateFile("payments", file.buffer, proof.ext);
+      const now = new Date();
+      const payment = await tx.paymentTransaction.create({
+        data: {
+          transactionCode: generateTransactionCode(now),
+          userId,
+          type: "RENEWAL",
+          roomId: lease.roomId,
+          leaseId: lease.id,
+          durationMonths,
+          amount,
+          paymentMethod,
+          proofFilePath: savedPath,
+          status: "PENDING_VERIFICATION",
+          isSimulation: true,
+          submittedAt: now,
+        },
+      });
+      const receipt = await createReceiptAndAcknowledgment(tx, {
+        payment,
+        houseRule,
+        now,
+        details: {
+          room: {
+            id: lease.roomId,
+            roomNumber: lease.room.roomNumber,
+            roomType: lease.room.roomType.name,
+          },
+          leaseId: lease.id,
+          durationMonths,
+          monthlyPrice: rentalPrice.monthlyPrice,
+          discountPercent,
+          period: { startDate: fromDbDate(lease.endDate), endDate: null },
+        },
+      });
+      await recordAudit(tx, {
+        actorId: userId,
+        action: "PAYMENT_SUBMITTED",
+        entityType: "PaymentTransaction",
+        entityId: payment.id,
+        metadata: {
+          type: "RENEWAL",
+          leaseId: lease.id,
+          durationMonths,
+          amount,
+          houseRuleVersion: houseRule.version,
+        },
+      });
+      return {
+        id: payment.id,
+        transactionCode: payment.transactionCode,
+        type: payment.type,
+        amount: payment.amount,
+        status: payment.status,
+        isSimulation: payment.isSimulation,
+        receiptNumber: receipt.receiptNumber,
+        proofFileUrl: toFileUrl(savedPath),
+      };
+    }, TX_OPTIONS);
+  } catch (err) {
+    if (savedPath) await removeFileSafe(savedPath);
+    if (violatedConstraint(err) === "uq_tx_pending_renewal_lease")
+      throw renewalPendingExists();
+    throw err;
+  }
+}
+
+function renewalPendingExists() {
+  return new AppError(
+    409,
+    "RENEWAL_PENDING_EXISTS",
+    "Anda masih memiliki perpanjangan yang menunggu verifikasi. Batalkan transaksi sebelumnya atau tunggu keputusan admin.",
+  );
+}
+
+/** Blokir perpanjangan ganda dan blokir dua arah dengan refund (BR-18). Mengembalikan error atau null. */
+async function renewalGuards(db, leaseId) {
+  const pendingRenewals = await db.paymentTransaction.count({
+    where: { leaseId, type: "RENEWAL", status: "PENDING_VERIFICATION" },
+  });
+  if (pendingRenewals > 0) return renewalPendingExists();
+  const openRefunds = await db.refundRequest.count({
+    where: {
+      status: { in: ["PENDING_REVIEW", "UNDER_REVIEW"] },
+      paymentTransaction: { leaseId },
+    },
+  });
+  if (openRefunds > 0) {
+    return new AppError(
+      409,
+      "REFUND_IN_PROGRESS",
+      "Perpanjangan tidak dapat diajukan karena ada pengajuan refund yang sedang diproses.",
+    );
+  }
+  return null;
 }
 
 // ---------- Pembatalan mandiri ----------
@@ -500,6 +703,63 @@ async function approveInitialRent(tx, adminId, payment) {
   return { leaseId: lease.id, period: { startDate: today, endDate } };
 }
 
+async function approveRenewal(tx, adminId, payment) {
+  // Urutan kunci: transaksi pembayaran (sudah dikunci pemanggil), lalu sewa.
+  const [locked] =
+    await tx.$queryRaw`SELECT id FROM leases WHERE id = ${payment.leaseId} FOR UPDATE`;
+  const lease = locked
+    ? await tx.lease.findUnique({ where: { id: payment.leaseId } })
+    : null;
+  if (!lease || lease.status !== "ACTIVE") {
+    throw new AppError(
+      409,
+      "INVALID_STATUS_TRANSITION",
+      "Sewa untuk perpanjangan ini sudah tidak aktif.",
+    );
+  }
+
+  const previousEndDate = fromDbDate(lease.endDate);
+  const accumulatedMonths = lease.accumulatedMonths + payment.durationMonths;
+  // Tanggal akhir selalu dihitung ulang dari tanggal acuan (BR-02), bukan dari tanggal akhir lama.
+  const newEndDate = calculateEndDate(
+    fromDbDate(lease.anchorDate),
+    accumulatedMonths,
+  );
+
+  await tx.leaseRenewal.create({
+    data: {
+      leaseId: lease.id,
+      paymentTransactionId: payment.id,
+      durationMonths: payment.durationMonths,
+      previousEndDate: lease.endDate,
+      newEndDate: toDbDate(newEndDate),
+    },
+  });
+  await tx.lease.update({
+    where: { id: lease.id },
+    data: { accumulatedMonths, endDate: toDbDate(newEndDate) },
+  });
+  await recordAudit(tx, {
+    actorId: adminId,
+    action: "LEASE_RENEWED",
+    entityType: "Lease",
+    entityId: lease.id,
+    metadata: {
+      paymentId: payment.id,
+      durationMonths: payment.durationMonths,
+      previousEndDate,
+      newEndDate,
+      accumulatedMonths,
+    },
+  });
+  return {
+    leaseId: lease.id,
+    period: { startDate: previousEndDate, endDate: newEndDate },
+  };
+}
+
+const APPROVERS = { INITIAL_RENT: approveInitialRent, RENEWAL: approveRenewal };
+
 export async function decidePayment(
   adminId,
   id,
@@ -513,19 +773,16 @@ export async function decidePayment(
 
       const decidedAt = new Date();
       if (nextStatus === "APPROVED") {
-        if (payment.type !== "INITIAL_RENT") {
-          // Cabang RENEWAL (Tahap 9) dan SERVICE_BILL (Tahap 11) belum tersedia.
+        const approve = APPROVERS[payment.type];
+        if (!approve) {
+          // Cabang SERVICE_BILL dikerjakan di Tahap 11.
           throw new AppError(
             409,
             "INVALID_STATUS_TRANSITION",
             `Persetujuan transaksi ${payment.type} belum didukung.`,
           );
         }
-        const { leaseId, period } = await approveInitialRent(
-          tx,
-          adminId,
-          payment,
-        );
+        const { leaseId, period } = await approve(tx, adminId, payment);
         await tx.paymentTransaction.update({
           where: { id },
           data: { status: "APPROVED", decidedBy: adminId, decidedAt, leaseId },
@@ -551,7 +808,10 @@ export async function decidePayment(
           userId: payment.userId,
           type: "PAYMENT_APPROVED",
           title: "Pembayaran disetujui",
-          message: `Pembayaran ${payment.transactionCode} disetujui. Sewa Anda aktif sampai ${period.endDate}.`,
+          message:
+            payment.type === "RENEWAL"
+              ? `Pembayaran ${payment.transactionCode} disetujui. Sewa Anda diperpanjang sampai ${period.endDate}.`
+              : `Pembayaran ${payment.transactionCode} disetujui. Sewa Anda aktif sampai ${period.endDate}.`,
           referenceId: id,
         });
         return { id, status: "APPROVED", leaseId };
