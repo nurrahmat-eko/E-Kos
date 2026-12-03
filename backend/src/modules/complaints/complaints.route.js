@@ -1,4 +1,4 @@
-﻿import { Router } from "express";
+import { Router } from "express";
 import { uploadSingleImage } from "../../config/multer.js";
 import {
   authenticate,

@@ -1,4 +1,4 @@
-﻿import { buildMeta, sendSuccess } from "../../utils/response.util.js";
+import { buildMeta, sendSuccess } from "../../utils/response.util.js";
 import * as complaintsService from "./complaints.service.js";
 
 export async function create(req, res) {

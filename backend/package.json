@@ -12,6 +12,7 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "admin:recover": "node scripts/recover-admin.js",
+    "jobs:run": "node scripts/run-jobs.js",
     "test:unit": "node --test \"tests/unit/**/*.test.js\"",
     "test:api": "newman run postman/E-Kos.postman_collection.json -e postman/E-Kos.local.postman_environment.json --working-dir postman",
     "postinstall": "prisma generate"
@@ -65,3 +66,4 @@
     ]
   }
 }
+
