@@ -19,7 +19,8 @@
     "test": "npm run test:unit && npm run test:integration",
     "test:api": "newman run postman/E-Kos.postman_collection.json -e postman/E-Kos.local.postman_environment.json --working-dir postman",
     "postinstall": "prisma generate",
-    "start:prod": "prisma migrate deploy && node src/server.js"
+    "start:prod": "prisma migrate deploy && node src/server.js",
+    "test:api:report": "newman run postman/E-Kos.postman_collection.json -e postman/E-Kos.local.postman_environment.json --working-dir postman --reporters cli,json --reporter-json-export postman/reports/newman-report.json"
   },
   "keywords": [],
   "author": "",
