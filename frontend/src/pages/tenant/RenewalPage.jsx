@@ -1,29 +1,77 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { DEMO_DISCOUNTS, DEMO_HOUSE_RULE, DEMO_LEASE } from '@/services/demoData';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getMyLeases } from '@/features/leases/leases.api';
+import { getLatestHouseRule, getPublicRoom } from '@/features/rooms/rooms.api';
+import { submitRenewalPayment } from '@/features/payments/payments.api';
 import { PAYMENT_METHOD, RENTAL_DURATIONS } from '@/constants/enums';
 import { calculateTotalRent, formatIDR } from '@/utils/currency.util';
 import { formatDateWIB } from '@/utils/date.util';
-import { ROUTES } from '@/routes/routePaths';
+import { extractApiError } from '@/utils/error.util';
 import { SimulationBanner } from '@/components/feedback/SimulationBanner';
 import { FileUpload } from '@/components/ui/FileUpload';
 
 export function RenewalPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [duration, setDuration] = useState(1);
   const [ruleAgreed, setRuleAgreed] = useState(false);
   const [method, setMethod] = useState(PAYMENT_METHOD.TRANSFER_BANK);
   const [proofFile, setProofFile] = useState(null);
   const [error, setError] = useState(null);
 
+  const leasesQuery = useQuery({
+    queryKey: ['leases', 'me'],
+    queryFn: getMyLeases,
+  });
+
+  const activeLease = leasesQuery.data?.active || null;
+
+  const roomQuery = useQuery({
+    queryKey: ['public', 'rooms', activeLease?.roomId],
+    queryFn: () => getPublicRoom(activeLease.roomId),
+    enabled: Boolean(activeLease?.roomId),
+  });
+
+  const ruleQuery = useQuery({
+    queryKey: ['public', 'house-rules', 'latest'],
+    queryFn: getLatestHouseRule,
+  });
+
+  const renewalMutation = useMutation({
+    mutationFn: submitRenewalPayment,
+    onSuccess: async (created) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['payments', 'me'] }),
+        queryClient.invalidateQueries({ queryKey: ['leases', 'me'] }),
+      ]);
+      navigate(`/portal/payments/${created.id}/receipt`, { replace: true });
+    },
+    onError: (err) => setError(extractApiError(err).message),
+  });
+
+  if (leasesQuery.isLoading || roomQuery.isLoading || ruleQuery.isLoading) {
+    return <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Menyiapkan formulir perpanjangan...</div>;
+  }
+
+  if (!activeLease) {
+    return <div className="alert alert-warning">Anda tidak memiliki sewa aktif untuk diperpanjang.</div>;
+  }
+
+  const room = roomQuery.data;
+  const houseRule = ruleQuery.data;
+  const discountMap = Object.fromEntries(
+    (room?.discounts || []).map((d) => [d.durationMonths, d.discountPercent])
+  );
   const pricing = calculateTotalRent(
-    DEMO_LEASE.monthlyPrice,
+    room?.monthlyPrice || 0,
     duration,
-    DEMO_DISCOUNTS[duration] || 0
+    discountMap[duration] || 0
   );
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    setError(null);
     if (!ruleAgreed) {
       setError('Anda wajib mencentang persetujuan Peraturan Kos sebelum memperpanjang sewa (K-10).');
       return;
@@ -32,15 +80,22 @@ export function RenewalPage() {
       setError('Bukti pembayaran simulasi wajib dilampirkan.');
       return;
     }
-    navigate(ROUTES.PORTAL_PAYMENTS);
+    renewalMutation.mutate({
+      durationMonths: duration,
+      ruleAcknowledged: true,
+      paymentMethod: method,
+      proofFile,
+    });
   };
 
   return (
     <form className="stack-lg" onSubmit={handleSubmit}>
       <div className="stack-xs">
-        <h1 style={{ fontSize: '1.55rem' }}>Perpanjangan Masa Sewa · Kamar {DEMO_LEASE.roomNumber}</h1>
+        <h1 style={{ fontSize: '1.55rem' }}>
+          Perpanjangan Masa Sewa · Kamar {activeLease.room?.roomNumber}
+        </h1>
         <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-          Tanggal akhir saat ini: <strong>{formatDateWIB(DEMO_LEASE.endDate)}</strong> · Tarif mengikuti harga & diskon terkini (BR-18).
+          Tanggal akhir saat ini: <strong>{formatDateWIB(activeLease.endDate)}</strong> · Tarif mengikuti harga & diskon terkini (BR-18).
         </p>
       </div>
 
@@ -72,7 +127,7 @@ export function RenewalPage() {
               onChange={(e) => setRuleAgreed(e.target.checked)}
               style={{ width: 17, height: 17, accentColor: 'var(--color-primary)' }}
             />
-            <span>Saya menyetujui Peraturan Kos versi v{DEMO_HOUSE_RULE.version}.</span>
+            <span>Saya menyetujui Peraturan Kos versi v{houseRule?.version ?? 1}.</span>
           </label>
 
           <label className="field">
@@ -103,8 +158,12 @@ export function RenewalPage() {
               <span className="tabular text-primary">{formatIDR(pricing.total)}</span>
             </div>
           </div>
-          <button type="submit" className="btn btn-primary btn-block" disabled={!ruleAgreed}>
-            Kirim Pembayaran Perpanjangan
+          <button
+            type="submit"
+            className="btn btn-primary btn-block"
+            disabled={!ruleAgreed || renewalMutation.isPending}
+          >
+            {renewalMutation.isPending ? 'Mengirim...' : 'Kirim Pembayaran Perpanjangan'}
           </button>
         </div>
       </div>

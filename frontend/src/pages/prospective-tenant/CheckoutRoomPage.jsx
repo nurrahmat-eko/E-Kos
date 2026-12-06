@@ -1,8 +1,12 @@
 import { useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { DEMO_DISCOUNTS, DEMO_HOUSE_RULE, DEMO_ROOMS } from '@/services/demoData';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getLatestHouseRule, getPublicRoom } from '@/features/rooms/rooms.api';
+import { submitInitialRentPayment } from '@/features/payments/payments.api';
 import { PAYMENT_METHOD, RENTAL_DURATIONS } from '@/constants/enums';
+import { ROUTES } from '@/routes/routePaths';
 import { calculateTotalRent, formatIDR } from '@/utils/currency.util';
+import { extractApiError } from '@/utils/error.util';
 import { SimulationBanner } from '@/components/feedback/SimulationBanner';
 import { FileUpload } from '@/components/ui/FileUpload';
 
@@ -10,54 +14,110 @@ export function CheckoutRoomPage() {
   const { roomId } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const initialDuration = Number(searchParams.get('duration')) || 6;
-  const room = DEMO_ROOMS.find((r) => r.id === roomId) || DEMO_ROOMS[0];
-
   const [duration, setDuration] = useState(
     RENTAL_DURATIONS.includes(initialDuration) ? initialDuration : 6
   );
   const [ruleAgreed, setRuleAgreed] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState(PAYMENT_METHOD.TRANSFER_BANK);
   const [proofFile, setProofFile] = useState(null);
-  const [error, setError] = useState(null);
+  const [errorInfo, setErrorInfo] = useState(null);
 
+  const roomQuery = useQuery({
+    queryKey: ['public', 'rooms', roomId],
+    queryFn: () => getPublicRoom(roomId),
+    enabled: Boolean(roomId),
+  });
+
+  const ruleQuery = useQuery({
+    queryKey: ['public', 'house-rules', 'latest'],
+    queryFn: getLatestHouseRule,
+  });
+
+  const submitMutation = useMutation({
+    mutationFn: submitInitialRentPayment,
+    onSuccess: async (created) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['public', 'rooms'] }),
+        queryClient.invalidateQueries({ queryKey: ['payments', 'me'] }),
+      ]);
+      navigate(`/portal/payments/${created.id}/receipt`, { replace: true });
+    },
+    onError: (err) => {
+      setErrorInfo(extractApiError(err));
+    },
+  });
+
+  if (roomQuery.isLoading || ruleQuery.isLoading) {
+    return <div className="card" style={{ textAlign: 'center', padding: '2.5rem' }}>Menyiapkan halaman checkout...</div>;
+  }
+
+  const room = roomQuery.data;
+  const houseRule = ruleQuery.data;
+
+  if (!room) {
+    return (
+      <div className="alert alert-danger row-between">
+        <span>Kamar tidak ditemukan.</span>
+        <Link to={ROUTES.ROOMS} className="btn btn-sm btn-outline">Kembali ke Katalog</Link>
+      </div>
+    );
+  }
+
+  const discountMap = Object.fromEntries(
+    (room.discounts || []).map((d) => [d.durationMonths, d.discountPercent])
+  );
   const pricing = calculateTotalRent(
-    room.roomType.monthlyPrice,
+    room.monthlyPrice || 0,
     duration,
-    DEMO_DISCOUNTS[duration] || 0
+    discountMap[duration] || 0
   );
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setError(null);
+    setErrorInfo(null);
     if (!ruleAgreed) {
-      setError('Anda wajib menyetujui Peraturan Kos terlebih dahulu (BR-15).');
+      setErrorInfo({ message: 'Anda wajib menyetujui Peraturan Kos terlebih dahulu (BR-15).' });
       return;
     }
     if (!proofFile) {
-      setError('Bukti pembayaran simulasi wajib diunggah (JPG/PNG/PDF, maks. 5 MB).');
+      setErrorInfo({ message: 'Bukti pembayaran simulasi wajib diunggah (JPG/PNG/PDF, maks. 5 MB).' });
       return;
     }
-    navigate('/portal/payments/pay-001/receipt');
+    submitMutation.mutate({
+      roomId: room.id,
+      durationMonths: duration,
+      ruleAcknowledged: true,
+      paymentMethod,
+      proofFile,
+    });
   };
 
   return (
     <form className="stack-lg" onSubmit={handleSubmit}>
       <div className="stack-xs">
         <h1 style={{ fontSize: '1.55rem' }}>Checkout Sewa Langsung · Kamar {room.roomNumber}</h1>
-        <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-          {room.roomType.name} · Lantai {room.floor}
-        </p>
+        <p className="text-muted" style={{ fontSize: '0.84rem' }}>{room.roomType?.name}</p>
       </div>
 
       <SimulationBanner />
 
-      {error && <div className="alert alert-danger">{error}</div>}
+      {errorInfo && (
+        <div className="alert alert-danger row-between">
+          <span>{errorInfo.message}</span>
+          {errorInfo.code === 'ROOM_UNAVAILABLE' && (
+            <Link to={ROUTES.ROOMS} className="btn btn-sm btn-outline">Pilih Kamar Lain</Link>
+          )}
+          {errorInfo.code === 'PENDING_PAYMENT_EXISTS' && (
+            <Link to={ROUTES.PORTAL_PAYMENTS} className="btn btn-sm btn-outline">Lihat Transaksi</Link>
+          )}
+        </div>
+      )}
 
       <div className="grid-split">
         <div className="stack-md">
-          {/* 1. Periode */}
           <div className="card stack-sm">
             <strong style={{ fontSize: '0.92rem' }}>1. Pilih Periode Sewa</strong>
             <div className="segmented segmented-3">
@@ -70,27 +130,22 @@ export function CheckoutRoomPage() {
                 >
                   <div>{m} Bln</div>
                   <div style={{ fontSize: '0.7rem', fontWeight: 500 }}>
-                    {DEMO_DISCOUNTS[m] ? `Diskon ${DEMO_DISCOUNTS[m]}%` : 'Normal'}
+                    {discountMap[m] ? `Diskon ${discountMap[m]}%` : 'Normal'}
                   </div>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* 2. Persetujuan Peraturan Kos */}
           <div className="card stack-sm">
             <div className="row-between">
               <strong style={{ fontSize: '0.92rem' }}>
-                2. Persetujuan Peraturan Kos (Versi v{DEMO_HOUSE_RULE.version})
+                2. Persetujuan Peraturan Kos (Versi v{houseRule?.version ?? 1})
               </strong>
               <span className="badge badge-info">Wajib (BR-15)</span>
             </div>
-            <div className="card-subtle" style={{ maxHeight: 140, overflowY: 'auto', fontSize: '0.8rem' }}>
-              <ol style={{ margin: 0, paddingLeft: '1.1rem' }}>
-                {DEMO_HOUSE_RULE.rules.map((r, i) => (
-                  <li key={i} style={{ marginBottom: '0.25rem' }}>{r}</li>
-                ))}
-              </ol>
+            <div className="card-subtle" style={{ maxHeight: 160, overflowY: 'auto', fontSize: '0.8rem', whiteSpace: 'pre-line' }}>
+              {houseRule?.content || 'Memuat peraturan kos...'}
             </div>
             <label className="row" style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
               <input
@@ -99,11 +154,10 @@ export function CheckoutRoomPage() {
                 onChange={(e) => setRuleAgreed(e.target.checked)}
                 style={{ width: 17, height: 17, accentColor: 'var(--color-primary)' }}
               />
-              <span>Saya telah membaca dan menyetujui Peraturan Kos versi v{DEMO_HOUSE_RULE.version}.</span>
+              <span>Saya telah membaca dan menyetujui Peraturan Kos versi v{houseRule?.version ?? 1}.</span>
             </label>
           </div>
 
-          {/* 3. Metode & Unggah Bukti */}
           <div className="card stack-sm">
             <strong style={{ fontSize: '0.92rem' }}>3. Metode Simulasi & Bukti Pembayaran</strong>
             <label className="field">
@@ -126,7 +180,6 @@ export function CheckoutRoomPage() {
           </div>
         </div>
 
-        {/* Ringkasan Biaya */}
         <div className="card-lg stack-md">
           <h2 style={{ fontSize: '1.15rem' }}>Ringkasan Pembayaran</h2>
           <div className="stack-xs" style={{ fontSize: '0.86rem' }}>
@@ -149,8 +202,16 @@ export function CheckoutRoomPage() {
             Saat dikirim, kamar otomatis menjadi <strong>Terkunci</strong> dalam satu transaksi atomik hingga Admin memverifikasi atau Anda membatalkannya secara mandiri.
           </p>
 
-          <button type="submit" className="btn btn-primary btn-block" disabled={!ruleAgreed}>
-            {ruleAgreed ? 'Kirim Pembayaran Simulasi' : 'Centang Peraturan Kos Terlebih Dahulu'}
+          <button
+            type="submit"
+            className="btn btn-primary btn-block"
+            disabled={!ruleAgreed || submitMutation.isPending}
+          >
+            {submitMutation.isPending
+              ? 'Mengirim Pembayaran...'
+              : ruleAgreed
+                ? 'Kirim Pembayaran Simulasi'
+                : 'Centang Peraturan Kos Terlebih Dahulu'}
           </button>
         </div>
       </div>

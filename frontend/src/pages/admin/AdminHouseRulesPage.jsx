@@ -1,16 +1,40 @@
-import { useState } from 'react';
-import { DEMO_HOUSE_RULE } from '@/services/demoData';
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getLatestHouseRule, publishHouseRule } from '@/features/rooms/rooms.api';
 import { formatDateTimeWIB } from '@/utils/date.util';
+import { extractApiError } from '@/utils/error.util';
 
 export function AdminHouseRulesPage() {
-  const [currentVersion, setCurrentVersion] = useState(DEMO_HOUSE_RULE.version);
-  const [content, setContent] = useState(DEMO_HOUSE_RULE.rules.join('\n'));
-  const [publishedAt, setPublishedAt] = useState(DEMO_HOUSE_RULE.publishedAt);
+  const queryClient = useQueryClient();
+  const [content, setContent] = useState('');
+  const [feedback, setFeedback] = useState(null);
+
+  const ruleQuery = useQuery({
+    queryKey: ['public', 'house-rules', 'latest'],
+    queryFn: getLatestHouseRule,
+  });
+
+  useEffect(() => {
+    if (ruleQuery.data?.content && !content) {
+      setContent(ruleQuery.data.content);
+    }
+  }, [ruleQuery.data, content]);
+
+  const publishMutation = useMutation({
+    mutationFn: publishHouseRule,
+    onSuccess: async (res) => {
+      setFeedback({ type: 'success', text: `Peraturan kos versi v${res.version} berhasil diterbitkan.` });
+      await queryClient.invalidateQueries({ queryKey: ['public', 'house-rules', 'latest'] });
+    },
+    onError: (err) => setFeedback({ type: 'danger', text: extractApiError(err).message }),
+  });
+
+  const currentVersion = ruleQuery.data?.version ?? 0;
 
   const handlePublish = (e) => {
     e.preventDefault();
-    setCurrentVersion((v) => v + 1);
-    setPublishedAt(new Date().toISOString());
+    setFeedback(null);
+    publishMutation.mutate(content.trim());
   };
 
   return (
@@ -19,18 +43,20 @@ export function AdminHouseRulesPage() {
         <div className="stack-xs">
           <h1 style={{ fontSize: '1.55rem' }}>Peraturan Kos Berversi</h1>
           <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Setiap pembaruan membuat versi baru (v{currentVersion + 1}) agar persetujuan lama tetap merujuk versi yang disetujui saat itu (SRS-2.2).
+            Setiap pembaruan membuat versi baru (v{currentVersion + 1}) agar persetujuan historis tetap merujuk versi saat itu (SRS-2.2).
           </p>
         </div>
-        <span className="badge badge-success">Versi Aktif v{currentVersion}</span>
+        {currentVersion > 0 && <span className="badge badge-success">Versi Aktif v{currentVersion}</span>}
       </div>
+
+      {feedback && <div className={`alert alert-${feedback.type}`}>{feedback.text}</div>}
 
       <form className="card stack-md" onSubmit={handlePublish}>
         <label className="field">
-          <span className="field-label">Isi Peraturan Kos (1 pasal per baris)</span>
+          <span className="field-label">Isi Peraturan Kos</span>
           <textarea
             className="textarea"
-            rows={7}
+            rows={8}
             required
             value={content}
             onChange={(e) => setContent(e.target.value)}
@@ -38,10 +64,12 @@ export function AdminHouseRulesPage() {
         </label>
         <div className="row-between">
           <span className="text-muted" style={{ fontSize: '0.78rem' }}>
-            Terakhir terbit: {formatDateTimeWIB(publishedAt)}
+            {ruleQuery.data?.createdAt
+              ? `Terakhir terbit: ${formatDateTimeWIB(ruleQuery.data.createdAt)}`
+              : 'Belum ada versi terbit'}
           </span>
-          <button type="submit" className="btn btn-primary">
-            Terbitkan Versi v{currentVersion + 1}
+          <button type="submit" className="btn btn-primary" disabled={publishMutation.isPending}>
+            {publishMutation.isPending ? 'Menerbitkan...' : `Terbitkan Versi v${currentVersion + 1}`}
           </button>
         </div>
       </form>

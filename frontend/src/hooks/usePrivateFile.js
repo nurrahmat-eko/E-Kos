@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchPrivateFileBlob } from '@/services/fileService';
 
-export function usePrivateFile(category, filename) {
+export function usePrivateFile(fileUrlOrCategory, maybeFilename) {
   const [state, setState] = useState({
     url: null,
     contentType: null,
@@ -10,7 +10,11 @@ export function usePrivateFile(category, filename) {
   });
 
   useEffect(() => {
-    if (!category || !filename) {
+    const hasTarget = maybeFilename
+      ? Boolean(fileUrlOrCategory && maybeFilename)
+      : Boolean(fileUrlOrCategory);
+
+    if (!hasTarget) {
       setState({ url: null, contentType: null, isLoading: false, error: null });
       return undefined;
     }
@@ -20,7 +24,7 @@ export function usePrivateFile(category, filename) {
 
     setState({ url: null, contentType: null, isLoading: true, error: null });
 
-    fetchPrivateFileBlob(category, filename)
+    fetchPrivateFileBlob(fileUrlOrCategory, maybeFilename)
       .then(({ blob, contentType }) => {
         if (cancelled) return;
         objectUrl = URL.createObjectURL(blob);
@@ -42,7 +46,7 @@ export function usePrivateFile(category, filename) {
         URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [category, filename]);
+  }, [fileUrlOrCategory, maybeFilename]);
 
   return state;
 }

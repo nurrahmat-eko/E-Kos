@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Check } from 'lucide-react';
-import { DEMO_DISCOUNTS, DEMO_ROOMS } from '@/services/demoData';
+import { getPublicRoom } from '@/features/rooms/rooms.api';
+import { resolvePublicFileUrl } from '@/services/fileService';
 import { IDENTITY_STATUS, RENTAL_DURATIONS, ROOM_STATUS, USER_ROLE } from '@/constants/enums';
 import { calculateTotalRent, formatIDR } from '@/utils/currency.util';
+import { extractApiError } from '@/utils/error.util';
 import { ROUTES } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -14,14 +17,66 @@ export function RoomDetailPage() {
   const navigate = useNavigate();
   const { user, isActiveTenant, identityStatus } = useAuth();
   const [duration, setDuration] = useState(6);
+  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
 
-  const room = DEMO_ROOMS.find((r) => r.id === id) || DEMO_ROOMS[0];
-  const discount = DEMO_DISCOUNTS[duration] || 0;
-  const pricing = calculateTotalRent(room.roomType.monthlyPrice, duration, discount);
+  const { data: room, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['public', 'rooms', id],
+    queryFn: () => getPublicRoom(id),
+    enabled: Boolean(id),
+  });
 
-  const isAvailable = room.status === ROOM_STATUS.AVAILABLE;
+  if (isLoading) {
+    return (
+      <div className="container page-section">
+        <div className="card" style={{ textAlign: 'center', padding: '2.5rem' }}>
+          Memuat detail kamar...
+        </div>
+      </div>
+    );
+  }
+
+  if (isError || !room) {
+    return (
+      <div className="container page-section stack-md">
+        <Link to={ROUTES.ROOMS} className="row text-primary" style={{ fontSize: '0.86rem', fontWeight: 600 }}>
+          <ArrowLeft size={16} /> Kembali ke Katalog
+        </Link>
+        <div className="alert alert-danger row-between">
+          <span>{extractApiError(error).message}</span>
+          <button type="button" className="btn btn-sm btn-outline" onClick={() => refetch()}>
+            Coba Lagi
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const discountMap = Object.fromEntries(
+    (room.discounts || []).map((d) => [d.durationMonths, d.discountPercent])
+  );
+  const simItem = (room.priceSimulation || []).find((s) => s.durationMonths === duration);
+  const hasPrice = typeof room.monthlyPrice === 'number' && room.monthlyPrice > 0;
+  const pricing = simItem
+    ? {
+        subtotal: room.monthlyPrice * duration,
+        discountPercent: simItem.discountPercent,
+        discountAmount: room.monthlyPrice * duration - simItem.totalAmount,
+        total: simItem.totalAmount,
+      }
+    : calculateTotalRent(room.monthlyPrice || 0, duration, discountMap[duration] || 0);
+
+  const isAvailable = room.status === ROOM_STATUS.AVAILABLE && hasPrice;
+  const photos = room.photos || [];
 
   const renderActionCta = () => {
+    if (!hasPrice) {
+      return (
+        <button type="button" className="btn btn-outline btn-block" disabled>
+          Harga Kamar Belum Ditetapkan Admin
+        </button>
+      );
+    }
+
     if (!isAvailable) {
       return (
         <button type="button" className="btn btn-outline btn-block" disabled>
@@ -85,37 +140,73 @@ export function RoomDetailPage() {
       </Link>
 
       <div className="grid-split">
-        {/* Detail & Fasilitas */}
         <div className="stack-md">
-          <div className="card" style={{ padding: '0.6rem' }}>
+          <div className="card stack-sm" style={{ padding: '0.6rem' }}>
             <div style={{ borderRadius: 'var(--radius-sm)', overflow: 'hidden', aspectRatio: '16 / 10' }}>
-              <RoomIllustration accent={room.accent} label={`Kamar ${room.roomNumber} · ${room.size}`} />
+              {photos[activePhotoIdx] ? (
+                <img
+                  src={resolvePublicFileUrl(photos[activePhotoIdx])}
+                  alt={`Kamar ${room.roomNumber}`}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              ) : (
+                <RoomIllustration accent="#E9D9C8" label={`Kamar ${room.roomNumber}`} />
+              )}
             </div>
+            {photos.length > 1 && (
+              <div className="row" style={{ overflowX: 'auto' }}>
+                {photos.map((p, idx) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setActivePhotoIdx(idx)}
+                    style={{
+                      padding: 0,
+                      border: idx === activePhotoIdx ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
+                      borderRadius: 8,
+                      overflow: 'hidden',
+                      width: 68,
+                      height: 48,
+                      cursor: 'pointer',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <img src={resolvePublicFileUrl(p)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="card stack-md">
             <div className="row-between">
               <div>
                 <div className="text-muted" style={{ fontSize: '0.8rem' }}>
-                  {room.roomType.name} · Lantai {room.floor} · {room.size}
+                  {room.roomType?.name}
                 </div>
                 <h1 style={{ fontSize: '1.65rem', marginTop: '0.2rem' }}>Kamar {room.roomNumber}</h1>
               </div>
               <StatusBadge status={room.status} />
             </div>
 
-            <p className="text-muted" style={{ fontSize: '0.9rem' }}>
-              {room.roomType.description}
-            </p>
+            {room.roomType?.description && (
+              <p className="text-muted" style={{ fontSize: '0.9rem' }}>
+                {room.roomType.description}
+              </p>
+            )}
 
             <div className="stack-xs">
               <strong style={{ fontSize: '0.88rem' }}>Fasilitas Kamar</strong>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
-                {room.roomType.facilities.map((fac) => (
-                  <span key={fac} className="chip">
-                    <Check size={12} /> {fac}
-                  </span>
-                ))}
+                {(room.roomType?.facilities || []).length > 0 ? (
+                  room.roomType.facilities.map((fac) => (
+                    <span key={fac} className="chip">
+                      <Check size={12} /> {fac}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-muted" style={{ fontSize: '0.82rem' }}>Belum ada daftar fasilitas.</span>
+                )}
               </div>
             </div>
           </div>
@@ -126,47 +217,57 @@ export function RoomDetailPage() {
           <div>
             <div className="text-muted" style={{ fontSize: '0.78rem' }}>Harga Bulanan</div>
             <div className="tabular text-primary" style={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {formatIDR(room.roomType.monthlyPrice)}
-              <span className="text-muted" style={{ fontSize: '0.85rem', fontWeight: 400 }}> / bulan</span>
+              {hasPrice ? (
+                <>
+                  {formatIDR(room.monthlyPrice)}
+                  <span className="text-muted" style={{ fontSize: '0.85rem', fontWeight: 400 }}> / bulan</span>
+                </>
+              ) : (
+                'Belum ditetapkan'
+              )}
             </div>
           </div>
 
-          <div className="stack-xs">
-            <span className="field-label">Pilih Periode Sewa</span>
-            <div className="segmented segmented-3">
-              {RENTAL_DURATIONS.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setDuration(m)}
-                  className={`segmented-btn ${duration === m ? 'active' : ''}`}
-                >
-                  <div>{m} Bln</div>
-                  <div style={{ fontSize: '0.7rem', fontWeight: 500 }}>
-                    {DEMO_DISCOUNTS[m] ? `Diskon ${DEMO_DISCOUNTS[m]}%` : 'Normal'}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
+          {hasPrice && (
+            <>
+              <div className="stack-xs">
+                <span className="field-label">Pilih Periode Sewa</span>
+                <div className="segmented segmented-3">
+                  {RENTAL_DURATIONS.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setDuration(m)}
+                      className={`segmented-btn ${duration === m ? 'active' : ''}`}
+                    >
+                      <div>{m} Bln</div>
+                      <div style={{ fontSize: '0.7rem', fontWeight: 500 }}>
+                        {discountMap[m] ? `Diskon ${discountMap[m]}%` : 'Normal'}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-          <div className="card-subtle stack-xs" style={{ fontSize: '0.85rem' }}>
-            <div className="row-between">
-              <span className="text-muted">
-                {formatIDR(room.roomType.monthlyPrice)} × {duration} bulan
-              </span>
-              <span className="tabular">{formatIDR(pricing.subtotal)}</span>
-            </div>
-            <div className="row-between text-secondary">
-              <span>Diskon jangka panjang ({pricing.discountPercent}%)</span>
-              <span className="tabular">− {formatIDR(pricing.discountAmount)}</span>
-            </div>
-            <hr className="divider-dashed" style={{ margin: '0.4rem 0' }} />
-            <div className="row-between" style={{ fontWeight: 700, fontSize: '0.96rem' }}>
-              <span>Total Sewa (Bulat IDR)</span>
-              <span className="tabular text-primary">{formatIDR(pricing.total)}</span>
-            </div>
-          </div>
+              <div className="card-subtle stack-xs" style={{ fontSize: '0.85rem' }}>
+                <div className="row-between">
+                  <span className="text-muted">
+                    {formatIDR(room.monthlyPrice)} × {duration} bulan
+                  </span>
+                  <span className="tabular">{formatIDR(pricing.subtotal)}</span>
+                </div>
+                <div className="row-between text-secondary">
+                  <span>Diskon jangka panjang ({pricing.discountPercent}%)</span>
+                  <span className="tabular">− {formatIDR(pricing.discountAmount)}</span>
+                </div>
+                <hr className="divider-dashed" style={{ margin: '0.4rem 0' }} />
+                <div className="row-between" style={{ fontWeight: 700, fontSize: '0.96rem' }}>
+                  <span>Total Sewa (Bulat IDR)</span>
+                  <span className="tabular text-primary">{formatIDR(pricing.total)}</span>
+                </div>
+              </div>
+            </>
+          )}
 
           {renderActionCta()}
 

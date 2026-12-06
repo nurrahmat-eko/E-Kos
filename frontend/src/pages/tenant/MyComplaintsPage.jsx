@@ -1,36 +1,46 @@
 import { useState } from 'react';
-import { DEMO_COMPLAINTS } from '@/services/demoData';
-import { COMPLAINT_STATUS } from '@/constants/enums';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createComplaint, listMyComplaints } from '@/features/complaints/complaints.api';
 import { useAuth } from '@/hooks/useAuth';
 import { formatDateTimeWIB } from '@/utils/date.util';
+import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { FileUpload } from '@/components/ui/FileUpload';
+import { PrivateFileViewer } from '@/components/feedback/PrivateFileViewer';
 
 export function MyComplaintsPage() {
+  const queryClient = useQueryClient();
   const { isActiveTenant } = useAuth();
-  const [complaints, setComplaints] = useState(DEMO_COMPLAINTS);
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [attachment, setAttachment] = useState(null);
+  const [errorMsg, setErrorMsg] = useState(null);
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['complaints', 'me', { page: 1, limit: 50 }],
+    queryFn: () => listMyComplaints({ page: 1, limit: 50 }),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: createComplaint,
+    onSuccess: async () => {
+      setShowForm(false);
+      setTitle('');
+      setDescription('');
+      setAttachment(null);
+      setErrorMsg(null);
+      await queryClient.invalidateQueries({ queryKey: ['complaints', 'me'] });
+    },
+    onError: (err) => setErrorMsg(extractApiError(err).message),
+  });
+
+  const complaints = data?.items ?? [];
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setComplaints((prev) => [
-      {
-        id: `cmp-${Date.now()}`,
-        title,
-        description,
-        status: COMPLAINT_STATUS.SUBMITTED,
-        createdAt: new Date().toISOString(),
-        notes: [],
-      },
-      ...prev,
-    ]);
-    setShowForm(false);
-    setTitle('');
-    setDescription('');
-    setAttachment(null);
+    setErrorMsg(null);
+    createMutation.mutate({ title: title.trim(), description: description.trim(), attachment });
   };
 
   return (
@@ -51,13 +61,27 @@ export function MyComplaintsPage() {
 
       {showForm && isActiveTenant && (
         <form className="card stack-sm" onSubmit={handleSubmit}>
+          {errorMsg && <div className="alert alert-danger">{errorMsg}</div>}
           <label className="field">
             <span className="field-label">Judul Pengaduan (5–120 karakter)</span>
-            <input className="input" required minLength={5} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
+            <input
+              className="input"
+              required
+              minLength={5}
+              maxLength={120}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
           </label>
           <label className="field">
             <span className="field-label">Deskripsi Masalah</span>
-            <textarea className="textarea" rows={3} required value={description} onChange={(e) => setDescription(e.target.value)} />
+            <textarea
+              className="textarea"
+              rows={3}
+              required
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
           </label>
           <FileUpload
             label="Lampiran Foto (Opsional)"
@@ -66,17 +90,26 @@ export function MyComplaintsPage() {
             file={attachment}
             onChange={setAttachment}
           />
-          <button type="submit" className="btn btn-primary btn-block">
-            Kirim Pengaduan
+          <button type="submit" className="btn btn-primary btn-block" disabled={createMutation.isPending}>
+            {createMutation.isPending ? 'Mengirim...' : 'Kirim Pengaduan'}
           </button>
         </form>
       )}
 
-      <div className="stack-sm">
-        {complaints.map((c) => {
-          // Hanya tampilkan catatan yang bukan internal (BR-17)
-          const visibleNotes = c.notes.filter((n) => !n.isInternal);
-          return (
+      {isLoading ? (
+        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Memuat daftar pengaduan...</div>
+      ) : isError ? (
+        <div className="alert alert-danger row-between">
+          <span>{extractApiError(error).message}</span>
+          <button type="button" className="btn btn-sm btn-outline" onClick={() => refetch()}>Coba Lagi</button>
+        </div>
+      ) : complaints.length === 0 ? (
+        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
+          <p className="text-muted">Belum ada pengaduan yang dikirim.</p>
+        </div>
+      ) : (
+        <div className="stack-sm">
+          {complaints.map((c) => (
             <div key={c.id} className="card stack-sm">
               <div className="row-between">
                 <div>
@@ -88,12 +121,17 @@ export function MyComplaintsPage() {
                 <StatusBadge status={c.status} />
               </div>
               <p className="text-muted" style={{ fontSize: '0.86rem' }}>{c.description}</p>
-              {visibleNotes.length > 0 && (
+
+              {c.attachmentUrl && (
+                <PrivateFileViewer fileUrl={c.attachmentUrl} fallbackLabel="Lampiran Pengaduan" />
+              )}
+
+              {(c.notes || []).length > 0 && (
                 <div className="stack-xs">
-                  {visibleNotes.map((note) => (
+                  {c.notes.map((note) => (
                     <div key={note.id} className="card-subtle stack-xs" style={{ fontSize: '0.82rem' }}>
                       <span className="text-secondary" style={{ fontWeight: 700, fontSize: '0.75rem' }}>
-                        {note.author} · {formatDateTimeWIB(note.createdAt)}
+                        Tindak Lanjut Admin · {formatDateTimeWIB(note.createdAt)}
                       </span>
                       <span>{note.note}</span>
                     </div>
@@ -101,9 +139,9 @@ export function MyComplaintsPage() {
                 </div>
               )}
             </div>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

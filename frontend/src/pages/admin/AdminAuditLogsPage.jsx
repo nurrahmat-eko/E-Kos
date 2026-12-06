@@ -1,13 +1,24 @@
 import { useState } from 'react';
-import { DEMO_AUDIT_LOGS } from '@/services/demoData';
+import { useQuery } from '@tanstack/react-query';
+import { listAdminAuditLogs } from '@/features/audit/audit.api';
 import { formatDateTimeWIB } from '@/utils/date.util';
+import { extractApiError } from '@/utils/error.util';
 
 export function AdminAuditLogsPage() {
-  const [entityFilter, setEntityFilter] = useState('ALL');
+  const [entityType, setEntityType] = useState('ALL');
 
-  const filtered = DEMO_AUDIT_LOGS.filter(
-    (log) => entityFilter === 'ALL' || log.entityType === entityFilter
-  );
+  const queryParams = {
+    page: 1,
+    limit: 50,
+    ...(entityType !== 'ALL' ? { entityType } : {}),
+  };
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['admin', 'audit-logs', queryParams],
+    queryFn: () => listAdminAuditLogs(queryParams),
+  });
+
+  const logs = data?.items ?? [];
 
   return (
     <div className="stack-lg">
@@ -22,46 +33,67 @@ export function AdminAuditLogsPage() {
         <select
           className="select"
           style={{ width: 200 }}
-          value={entityFilter}
-          onChange={(e) => setEntityFilter(e.target.value)}
+          value={entityType}
+          onChange={(e) => setEntityType(e.target.value)}
         >
           <option value="ALL">Semua Entitas</option>
-          <option value="Lease">Lease</option>
-          <option value="PaymentTransaction">PaymentTransaction</option>
+          <option value="User">User</option>
+          <option value="Room">Room</option>
+          <option value="RentalPrice">RentalPrice</option>
           <option value="IdentityDocument">IdentityDocument</option>
+          <option value="PaymentTransaction">PaymentTransaction</option>
+          <option value="Lease">Lease</option>
+          <option value="RefundRequest">RefundRequest</option>
+          <option value="ServiceBill">ServiceBill</option>
+          <option value="Complaint">Complaint</option>
         </select>
       </div>
 
-      <div className="table-wrap">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Waktu (WIB)</th>
-              <th>Pelaku</th>
-              <th>Aksi</th>
-              <th>Entitas</th>
-              <th>Ringkasan</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((log) => (
-              <tr key={log.id}>
-                <td className="tabular" style={{ whiteSpace: 'nowrap' }}>
-                  {formatDateTimeWIB(log.createdAt)}
-                </td>
-                <td>
-                  <span className={`badge ${log.actorName === 'SYSTEM' ? 'badge-info' : 'badge-neutral'}`}>
-                    {log.actorName}
-                  </span>
-                </td>
-                <td className="font-mono" style={{ fontSize: '0.78rem' }}>{log.action}</td>
-                <td>{log.entityType}</td>
-                <td>{log.summary}</td>
+      {isLoading ? (
+        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Memuat catatan audit...</div>
+      ) : isError ? (
+        <div className="alert alert-danger row-between">
+          <span>{extractApiError(error).message}</span>
+          <button type="button" className="btn btn-sm btn-outline" onClick={() => refetch()}>Coba Lagi</button>
+        </div>
+      ) : logs.length === 0 ? (
+        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
+          <p className="text-muted">Belum ada catatan audit pada filter ini.</p>
+        </div>
+      ) : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Waktu (WIB)</th>
+                <th>Pelaku</th>
+                <th>Aksi</th>
+                <th>Entitas</th>
+                <th>Metadata</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {logs.map((log) => (
+                <tr key={log.id}>
+                  <td className="tabular" style={{ whiteSpace: 'nowrap' }}>
+                    {formatDateTimeWIB(log.createdAt)}
+                  </td>
+                  <td>
+                    <span className={`badge ${log.actor ? 'badge-neutral' : 'badge-info'}`}>
+                      {log.actor?.name || 'SYSTEM'}
+                    </span>
+                  </td>
+                  <td className="font-mono" style={{ fontSize: '0.78rem' }}>{log.action}</td>
+                  <td>{log.entityType}</td>
+                  <td className="font-mono text-muted" style={{ fontSize: '0.75rem', maxWidth: 320, overflowWrap: 'anywhere' }}>
+                    {log.metadata ? JSON.stringify(log.metadata) : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

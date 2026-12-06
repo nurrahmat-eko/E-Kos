@@ -1,52 +1,69 @@
 import { useState } from 'react';
-import { DEMO_LEASE, DEMO_ROOMS, DEMO_USERS } from '@/services/demoData';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createManualLease, listAdminLeases } from '@/features/leases/leases.api';
+import { listAdminUsers } from '@/features/users/users.api';
+import { listPublicRooms } from '@/features/rooms/rooms.api';
 import { IDENTITY_STATUS, ROOM_STATUS } from '@/constants/enums';
 import { formatDateWIB } from '@/utils/date.util';
+import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
 export function AdminLeasesPage() {
-  const [leases, setLeases] = useState([
-    { ...DEMO_LEASE, tenantName: 'Raka Pratama' },
-    {
-      id: 'lease-manual-1',
-      tenantName: 'Siti Rahma',
-      roomNumber: 'B-201',
-      roomType: 'Studio Balkon Sage',
-      startDate: '2026-12-01',
-      endDate: '2027-06-01',
-      accumulatedMonths: 0,
-      status: 'ACTIVE',
-      isManual: true,
-    },
-  ]);
+  const queryClient = useQueryClient();
   const [showManualForm, setShowManualForm] = useState(false);
-  const [selectedUser, setSelectedUser] = useState('Siti Rahma');
-  const [selectedRoom, setSelectedRoom] = useState('A-101');
-  const [startDate, setStartDate] = useState('2026-12-01');
-  const [endDate, setEndDate] = useState('2027-06-01');
+  const [userId, setUserId] = useState('');
+  const [roomId, setRoomId] = useState('');
+  const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
+  const [endDate, setEndDate] = useState('');
+  const [feedback, setFeedback] = useState(null);
 
-  const eligibleUsers = DEMO_USERS.filter(
-    (u) => u.identityStatus === IDENTITY_STATUS.APPROVED && !u.isActiveTenant
+  const leasesQuery = useQuery({
+    queryKey: ['admin', 'leases'],
+    queryFn: () => listAdminLeases({ page: 1, limit: 50 }),
+  });
+
+  const usersQuery = useQuery({
+    queryKey: ['admin', 'users', { status: 'ACTIVE', role: 'USER' }],
+    queryFn: () => listAdminUsers({ status: 'ACTIVE', role: 'USER', page: 1, limit: 100 }),
+    enabled: showManualForm,
+  });
+
+  const roomsQuery = useQuery({
+    queryKey: ['public', 'rooms', { status: ROOM_STATUS.AVAILABLE }],
+    queryFn: () => listPublicRooms({ status: ROOM_STATUS.AVAILABLE, page: 1, limit: 100 }),
+    enabled: showManualForm,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: createManualLease,
+    onSuccess: async () => {
+      setShowManualForm(false);
+      setFeedback({ type: 'success', text: 'Sewa manual berhasil dibuat dan diaktifkan.' });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'leases'] }),
+        queryClient.invalidateQueries({ queryKey: ['public', 'rooms'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard'] }),
+      ]);
+    },
+    onError: (err) => setFeedback({ type: 'danger', text: extractApiError(err).message }),
+  });
+
+  const leases = leasesQuery.data?.items ?? [];
+  const eligibleUsers = (usersQuery.data?.items ?? []).filter(
+    (u) => u.identityStatus === IDENTITY_STATUS.APPROVED && !u.hasActiveLease
   );
-  const availableRooms = DEMO_ROOMS.filter((r) => r.status === ROOM_STATUS.AVAILABLE);
+  const availableRooms = roomsQuery.data?.items ?? [];
 
   const handleCreateManual = (e) => {
     e.preventDefault();
-    setLeases((prev) => [
-      {
-        id: `lease-manual-${Date.now()}`,
-        tenantName: selectedUser,
-        roomNumber: selectedRoom,
-        roomType: 'Sewa Manual',
-        startDate,
-        endDate,
-        accumulatedMonths: 0,
-        status: 'ACTIVE',
-        isManual: true,
-      },
-      ...prev,
-    ]);
-    setShowManualForm(false);
+    setFeedback(null);
+    const chosenUser = userId || eligibleUsers[0]?.id;
+    const chosenRoom = roomId || availableRooms[0]?.id;
+    if (!chosenUser || !chosenRoom) {
+      setFeedback({ type: 'danger', text: 'Pilih akun beridentitas Disetujui dan kamar Tersedia.' });
+      return;
+    }
+    createMutation.mutate({ userId: chosenUser, roomId: chosenRoom, startDate, endDate });
   };
 
   return (
@@ -67,24 +84,44 @@ export function AdminLeasesPage() {
         </button>
       </div>
 
+      {feedback && <div className={`alert alert-${feedback.type}`}>{feedback.text}</div>}
+
       {showManualForm && (
         <form className="card stack-sm" onSubmit={handleCreateManual}>
           <h2 style={{ fontSize: '1.1rem' }}>Buat Sewa Manual (Tanpa Transaksi Pembayaran)</h2>
           <div className="grid-2">
             <label className="field">
               <span className="field-label">Akun Pengguna (Identitas Disetujui)</span>
-              <select className="select" value={selectedUser} onChange={(e) => setSelectedUser(e.target.value)}>
-                {eligibleUsers.map((u) => (
-                  <option key={u.id} value={u.name}>{u.name} ({u.email})</option>
-                ))}
+              <select
+                className="select"
+                required
+                value={userId || eligibleUsers[0]?.id || ''}
+                onChange={(e) => setUserId(e.target.value)}
+              >
+                {eligibleUsers.length === 0 ? (
+                  <option value="">Tidak ada pengguna memenuhi syarat</option>
+                ) : (
+                  eligibleUsers.map((u) => (
+                    <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
+                  ))
+                )}
               </select>
             </label>
             <label className="field">
               <span className="field-label">Kamar Tersedia</span>
-              <select className="select" value={selectedRoom} onChange={(e) => setSelectedRoom(e.target.value)}>
-                {availableRooms.map((r) => (
-                  <option key={r.id} value={r.roomNumber}>Kamar {r.roomNumber} · {r.roomType.name}</option>
-                ))}
+              <select
+                className="select"
+                required
+                value={roomId || availableRooms[0]?.id || ''}
+                onChange={(e) => setRoomId(e.target.value)}
+              >
+                {availableRooms.length === 0 ? (
+                  <option value="">Tidak ada kamar tersedia</option>
+                ) : (
+                  availableRooms.map((r) => (
+                    <option key={r.id} value={r.id}>Kamar {r.roomNumber} · {r.roomType?.name}</option>
+                  ))
+                )}
               </select>
             </label>
             <label className="field">
@@ -96,46 +133,51 @@ export function AdminLeasesPage() {
               <input type="date" className="input" required value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </label>
           </div>
-          <button type="submit" className="btn btn-primary btn-block">
-            Aktifkan Sewa Manual & Catat AuditLog
+          <button type="submit" className="btn btn-primary btn-block" disabled={createMutation.isPending}>
+            {createMutation.isPending ? 'Membuat Sewa...' : 'Aktifkan Sewa Manual & Catat AuditLog'}
           </button>
         </form>
       )}
 
-      <div className="table-wrap">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Penyewa</th>
-              <th>Kamar</th>
-              <th>Masa Sewa (WIB)</th>
-              <th>Sumber</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {leases.map((lease) => (
-              <tr key={lease.id}>
-                <td><strong>{lease.tenantName}</strong></td>
-                <td>Kamar {lease.roomNumber}</td>
-                <td>
-                  {formatDateWIB(lease.startDate)} – {formatDateWIB(lease.endDate)}
-                </td>
-                <td>
-                  {lease.isManual ? (
-                    <StatusBadge status="MANUAL" labelOverride="Dibuat Manual" variantOverride="info" />
-                  ) : (
-                    <span>Aplikasi</span>
-                  )}
-                </td>
-                <td>
-                  <StatusBadge status={lease.status} />
-                </td>
+      {leasesQuery.isLoading ? (
+        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Memuat daftar sewa...</div>
+      ) : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Penyewa</th>
+                <th>Kamar</th>
+                <th>Masa Sewa (WIB)</th>
+                <th>Sumber</th>
+                <th>Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {leases.map((lease) => (
+                <tr key={lease.id}>
+                  <td>
+                    <strong>{lease.user?.name}</strong>
+                    <div className="text-muted" style={{ fontSize: '0.75rem' }}>{lease.user?.email}</div>
+                  </td>
+                  <td>Kamar {lease.room?.roomNumber}</td>
+                  <td>
+                    {formatDateWIB(lease.startDate)} – {formatDateWIB(lease.endDate)}
+                  </td>
+                  <td>
+                    {lease.isManual ? (
+                      <StatusBadge status="MANUAL" labelOverride="Dibuat Manual" variantOverride="info" />
+                    ) : (
+                      <span>Aplikasi</span>
+                    )}
+                  </td>
+                  <td><StatusBadge status={lease.status} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

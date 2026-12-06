@@ -1,17 +1,33 @@
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowRight } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/routePaths';
-import { IDENTITY_STATUS } from '@/constants/enums';
-import { DEMO_BILLS, DEMO_LEASE, DEMO_NOTIFICATIONS } from '@/services/demoData';
+import { BILL_STATUS, IDENTITY_STATUS } from '@/constants/enums';
+import { listMyBills } from '@/features/bills/bills.api';
+import { listMyNotifications } from '@/features/notifications/notifications.api';
 import { formatIDR } from '@/utils/currency.util';
 import { formatDateWIB, getDaysRemaining } from '@/utils/date.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
 export function PortalDashboardPage() {
-  const { user, isActiveTenant, identityStatus } = useAuth();
-  const unpaidBills = DEMO_BILLS.filter((b) => b.status === 'UNPAID' || b.status === 'OVERDUE');
-  const daysLeft = getDaysRemaining(DEMO_LEASE.endDate);
+  const { user, isActiveTenant, identityStatus, activeLease } = useAuth();
+
+  const billsQuery = useQuery({
+    queryKey: ['bills', 'me', { page: 1, limit: 10 }],
+    queryFn: () => listMyBills({ page: 1, limit: 10 }),
+  });
+
+  const notifQuery = useQuery({
+    queryKey: ['notifications', 'me', { page: 1, limit: 5 }],
+    queryFn: () => listMyNotifications({ page: 1, limit: 5 }),
+  });
+
+  const unpaidBills = (billsQuery.data?.items ?? []).filter(
+    (b) => b.status === BILL_STATUS.UNPAID || b.status === BILL_STATUS.OVERDUE
+  );
+  const notifications = notifQuery.data?.items ?? [];
+  const daysLeft = activeLease ? getDaysRemaining(activeLease.endDate) : 0;
 
   return (
     <div className="stack-lg">
@@ -24,26 +40,30 @@ export function PortalDashboardPage() {
         </p>
       </div>
 
-      {/* Ringkasan Utama sesuai status Penyewa vs Calon Penyewa */}
-      {isActiveTenant ? (
+      {isActiveTenant && activeLease ? (
         <div className="card-lg stack-md">
           <div className="row-between">
             <div>
               <div className="text-muted" style={{ fontSize: '0.78rem' }}>Kamar Huni Aktif</div>
-              <h2 style={{ fontSize: '1.35rem' }}>
-                Kamar {DEMO_LEASE.roomNumber} · {DEMO_LEASE.roomType}
-              </h2>
+              <h2 style={{ fontSize: '1.35rem' }}>Kamar {activeLease.roomNumber}</h2>
             </div>
-            <StatusBadge status={DEMO_LEASE.status} />
+            <div className="row" style={{ gap: '0.4rem' }}>
+              {activeLease.isManual && (
+                <StatusBadge status="MANUAL" labelOverride="Dibuat Manual" variantOverride="info" />
+              )}
+              <StatusBadge status={activeLease.status} />
+            </div>
           </div>
 
           <div className="stack-xs">
             <div className="row-between" style={{ fontSize: '0.82rem' }}>
-              <span className="text-muted">Berakhir pada {formatDateWIB(DEMO_LEASE.endDate)} (23:59 WIB)</span>
+              <span className="text-muted">
+                Berakhir pada {formatDateWIB(activeLease.endDate)} (23:59 WIB)
+              </span>
               <strong className="text-primary">Sisa {daysLeft} hari</strong>
             </div>
             <div className="progress-track">
-              <div className="progress-fill" style={{ width: '82%' }} />
+              <div className="progress-fill" style={{ width: `${Math.min(100, Math.max(10, 100 - daysLeft * 2))}%` }} />
             </div>
           </div>
 
@@ -84,7 +104,6 @@ export function PortalDashboardPage() {
         </div>
       )}
 
-      {/* Kartu Ringkas Tagihan & Notifikasi */}
       <div className="grid-2">
         <div className="card stack-sm">
           <div className="row-between">
@@ -93,10 +112,14 @@ export function PortalDashboardPage() {
               Lihat Semua →
             </Link>
           </div>
-          {unpaidBills.length > 0 ? (
+          {billsQuery.isLoading ? (
+            <p className="text-muted" style={{ fontSize: '0.82rem' }}>Memuat tagihan...</p>
+          ) : unpaidBills.length > 0 ? (
             <div className="card-subtle row-between">
               <div className="stack-xs">
-                <strong style={{ fontSize: '0.86rem' }}>{unpaidBills[0].serviceName}</strong>
+                <strong style={{ fontSize: '0.86rem' }}>
+                  {unpaidBills[0].service?.name || 'Layanan Tambahan'}
+                </strong>
                 <span className="text-muted" style={{ fontSize: '0.76rem' }}>
                   {unpaidBills[0].periodLabel} · {formatIDR(unpaidBills[0].amount)}
                 </span>
@@ -115,14 +138,20 @@ export function PortalDashboardPage() {
               Semua →
             </Link>
           </div>
-          <div className="stack-xs">
-            {DEMO_NOTIFICATIONS.slice(0, 2).map((n) => (
-              <div key={n.id} className="card-subtle stack-xs">
-                <strong style={{ fontSize: '0.83rem' }}>{n.title}</strong>
-                <span className="text-muted" style={{ fontSize: '0.76rem' }}>{n.message}</span>
-              </div>
-            ))}
-          </div>
+          {notifQuery.isLoading ? (
+            <p className="text-muted" style={{ fontSize: '0.82rem' }}>Memuat notifikasi...</p>
+          ) : notifications.length === 0 ? (
+            <p className="text-muted" style={{ fontSize: '0.84rem' }}>Belum ada notifikasi.</p>
+          ) : (
+            <div className="stack-xs">
+              {notifications.slice(0, 2).map((n) => (
+                <div key={n.id} className="card-subtle stack-xs">
+                  <strong style={{ fontSize: '0.83rem' }}>{n.title}</strong>
+                  <span className="text-muted" style={{ fontSize: '0.76rem' }}>{n.message}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
