@@ -75,6 +75,7 @@ export function RegisterPage() {
               className="input"
               required
               minLength={8}
+              maxLength={72}
               placeholder="Minimal 8 karakter"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

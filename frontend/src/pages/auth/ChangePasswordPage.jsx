@@ -16,8 +16,8 @@ export function ChangePasswordPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
-    if (newPassword.length < 8) {
-      setError('Kata sandi baru minimal 8 karakter.');
+    if (newPassword.length < 8 || newPassword.length > 72) {
+      setError('Kata sandi baru harus 8 sampai 72 karakter.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -26,9 +26,10 @@ export function ChangePasswordPage() {
     }
     setSubmitting(true);
     try {
-      await changePassword({ newPassword, confirmPassword });
+      const updated = await changePassword({ newPassword, confirmPassword });
+      const role = updated?.user?.role || user?.role;
       const target =
-        user?.role === USER_ROLE.ADMIN ? ROUTES.ADMIN_DASHBOARD : ROUTES.PORTAL_DASHBOARD;
+        role === USER_ROLE.ADMIN ? ROUTES.ADMIN_DASHBOARD : ROUTES.PORTAL_DASHBOARD;
       navigate(target, { replace: true });
     } catch (err) {
       setError(extractApiError(err).message);
@@ -58,6 +59,7 @@ export function ChangePasswordPage() {
               className="input"
               required
               minLength={8}
+              maxLength={72}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
             />
@@ -69,6 +71,7 @@ export function ChangePasswordPage() {
               className="input"
               required
               minLength={8}
+              maxLength={72}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
             />

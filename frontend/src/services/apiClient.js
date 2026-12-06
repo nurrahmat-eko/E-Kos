@@ -13,6 +13,7 @@ export const apiClient = axios.create({
 
 let authEventHandlers = {
   onUnauthorized: null,
+  onAccountInactive: null,
   onPasswordChangeRequired: null,
 };
 
@@ -25,9 +26,21 @@ apiClient.interceptors.response.use(
   (error) => {
     const status = error?.response?.status;
     const code = error?.response?.data?.error?.code;
+    const message = error?.response?.data?.error?.message;
+    const url = error?.config?.url || '';
 
-    if (status === 401 && authEventHandlers.onUnauthorized) {
-      authEventHandlers.onUnauthorized();
+    // Jangan anggap gagal login (/auth/login) sebagai sesi kadaluarsa global
+    const isAuthCredentialCall =
+      url.includes('/auth/login') || url.includes('/auth/register');
+
+    if (status === 401 && !isAuthCredentialCall && authEventHandlers.onUnauthorized) {
+      authEventHandlers.onUnauthorized(message);
+    } else if (status === 403 && code === 'ACCOUNT_INACTIVE' && !isAuthCredentialCall) {
+      if (authEventHandlers.onAccountInactive) {
+        authEventHandlers.onAccountInactive(message);
+      } else if (authEventHandlers.onUnauthorized) {
+        authEventHandlers.onUnauthorized(message);
+      }
     } else if (
       status === 403 &&
       code === 'PASSWORD_CHANGE_REQUIRED' &&

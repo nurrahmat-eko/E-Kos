@@ -3,7 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/routePaths';
 
 export function ProtectedRoute() {
-  const { user, mustChangePassword, isLoading } = useAuth();
+  const { user, isAuthenticated, mustChangePassword, isLoading } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -16,7 +16,7 @@ export function ProtectedRoute() {
     );
   }
 
-  if (!user) {
+  if (!isAuthenticated && !user && !mustChangePassword) {
     return <Navigate to={ROUTES.LOGIN} replace state={{ from: location }} />;
   }
 

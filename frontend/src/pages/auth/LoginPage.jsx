@@ -7,7 +7,7 @@ import { extractApiError } from '@/utils/error.util';
 import { RoomIllustration } from '@/components/ui/RoomIllustration';
 
 export function LoginPage() {
-  const { login, enterPreviewSession } = useAuth();
+  const { login, enterPreviewSession, sessionNotice, clearSessionNotice } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState('');
@@ -18,6 +18,7 @@ export function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
+    clearSessionNotice();
     setSubmitting(true);
     try {
       const payload = await login({ email, password });
@@ -71,7 +72,9 @@ export function LoginPage() {
             </p>
           </div>
 
-          {error && <div className="alert alert-danger">{error}</div>}
+          {(error || sessionNotice) && (
+            <div className="alert alert-danger">{error || sessionNotice}</div>
+          )}
 
           <form className="stack-sm" onSubmit={handleSubmit}>
             <label className="field">
@@ -91,6 +94,7 @@ export function LoginPage() {
                 type="password"
                 className="input"
                 required
+                maxLength={72}
                 placeholder="Masukkan kata sandi"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
