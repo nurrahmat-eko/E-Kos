@@ -1,10 +1,24 @@
 @media print {
-  .no-print {
+  .no-print,
+  .pub-header,
+  .pub-footer,
+  .app-sidebar,
+  .app-mobile-bar,
+  .app-bottom-nav {
     display: none !important;
   }
 
-  body {
-    background: #ffffff;
-    color: #000000;
+  body,
+  .app-main {
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .receipt-paper {
+    box-shadow: none !important;
+    border: 1px solid #cccccc !important;
+    max-width: 100% !important;
   }
 }

@@ -10,3 +10,32 @@ export const apiClient = axios.create({
     Accept: 'application/json',
   },
 });
+
+let authEventHandlers = {
+  onUnauthorized: null,
+  onPasswordChangeRequired: null,
+};
+
+export function registerAuthErrorHandlers(handlers) {
+  authEventHandlers = { ...authEventHandlers, ...handlers };
+}
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    const code = error?.response?.data?.error?.code;
+
+    if (status === 401 && authEventHandlers.onUnauthorized) {
+      authEventHandlers.onUnauthorized();
+    } else if (
+      status === 403 &&
+      code === 'PASSWORD_CHANGE_REQUIRED' &&
+      authEventHandlers.onPasswordChangeRequired
+    ) {
+      authEventHandlers.onPasswordChangeRequired();
+    }
+
+    return Promise.reject(error);
+  }
+);
