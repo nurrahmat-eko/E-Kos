@@ -1,0 +1,146 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { listMyBills } from '@/features/bills/bills.api';
+import { submitServiceBillPayment } from '@/features/payments/payments.api';
+import { BILL_STATUS, PAYMENT_METHOD } from '@/constants/enums';
+import { formatIDR } from '@/utils/currency.util';
+import { formatDateWIB } from '@/utils/date.util';
+import { extractApiError } from '@/utils/error.util';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import { SimulationBanner } from '@/components/feedback/SimulationBanner';
+import { FileUpload } from '@/components/ui/FileUpload';
+
+export function MyBillsPage() {
+  const queryClient = useQueryClient();
+  const [payingBillId, setPayingBillId] = useState(null);
+  const [method, setMethod] = useState(PAYMENT_METHOD.TRANSFER_BANK);
+  const [proofFile, setProofFile] = useState(null);
+  const [feedback, setFeedback] = useState(null);
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['bills', 'me', { page: 1, limit: 50 }],
+    queryFn: () => listMyBills({ page: 1, limit: 50 }),
+  });
+
+  const payMutation = useMutation({
+    mutationFn: ({ billId, paymentMethod, file }) =>
+      submitServiceBillPayment(billId, { paymentMethod, proofFile: file }),
+    onSuccess: async () => {
+      setPayingBillId(null);
+      setProofFile(null);
+      setFeedback({
+        type: 'success',
+        text: 'Pembayaran tagihan simulasi berhasil dikirim dan menunggu verifikasi Admin.',
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['bills', 'me'] }),
+        queryClient.invalidateQueries({ queryKey: ['payments', 'me'] }),
+      ]);
+    },
+    onError: (err) => setFeedback({ type: 'danger', text: extractApiError(err).message }),
+  });
+
+  const bills = data?.items ?? [];
+
+  const handlePaySubmit = (e) => {
+    e.preventDefault();
+    setFeedback(null);
+    if (!proofFile || !payingBillId) return;
+    payMutation.mutate({ billId: payingBillId, paymentMethod: method, file: proofFile });
+  };
+
+  return (
+    <div className="stack-lg">
+      <div className="stack-xs">
+        <h1 style={{ fontSize: '1.55rem' }}>Tagihan Layanan Tambahan</h1>
+        <p className="text-muted" style={{ fontSize: '0.84rem' }}>
+          Pembayaran tagihan layanan tidak memerlukan centang peraturan kos (K-10) dan tetap dapat dilunasi mantan penyewa.
+        </p>
+      </div>
+
+      <SimulationBanner compact />
+      {feedback && <div className={`alert alert-${feedback.type}`}>{feedback.text}</div>}
+
+      {isLoading ? (
+        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Memuat daftar tagihan...</div>
+      ) : isError ? (
+        <div className="alert alert-danger row-between">
+          <span>{extractApiError(error).message}</span>
+          <button type="button" className="btn btn-sm btn-outline" onClick={() => refetch()}>Coba Lagi</button>
+        </div>
+      ) : bills.length === 0 ? (
+        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
+          <p className="text-muted">Belum ada tagihan layanan tambahan.</p>
+        </div>
+      ) : (
+        <div className="stack-sm">
+          {bills.map((bill) => {
+            const payable =
+              bill.status === BILL_STATUS.UNPAID || bill.status === BILL_STATUS.OVERDUE;
+            return (
+              <div key={bill.id} className="card stack-sm">
+                <div className="row-between">
+                  <div className="stack-xs">
+                    <strong>
+                      {bill.service?.name || 'Layanan Tambahan'} · {bill.periodLabel}
+                    </strong>
+                    <span className="text-muted" style={{ fontSize: '0.8rem' }}>
+                      Jatuh tempo: {formatDateWIB(bill.dueDate)}
+                    </span>
+                  </div>
+                  <StatusBadge status={bill.status} />
+                </div>
+
+                {bill.cancelReason && (
+                  <div className="card-subtle" style={{ fontSize: '0.8rem' }}>
+                    Alasan Pembatalan: {bill.cancelReason}
+                  </div>
+                )}
+
+                <div className="row-between">
+                  <strong className="tabular text-primary" style={{ fontSize: '1rem' }}>
+                    {formatIDR(bill.amount)}
+                  </strong>
+                  {payable && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary"
+                      onClick={() => setPayingBillId(payingBillId === bill.id ? null : bill.id)}
+                    >
+                      {payingBillId === bill.id ? 'Tutup' : 'Bayar Tagihan'}
+                    </button>
+                  )}
+                </div>
+
+                {payingBillId === bill.id && (
+                  <form className="card-subtle stack-sm" onSubmit={handlePaySubmit}>
+                    <label className="field">
+                      <span className="field-label">Metode Simulasi</span>
+                      <select className="select" value={method} onChange={(e) => setMethod(e.target.value)}>
+                        <option value={PAYMENT_METHOD.TRANSFER_BANK}>Transfer Bank (Simulasi)</option>
+                        <option value={PAYMENT_METHOD.EWALLET}>Dompet Digital (Simulasi)</option>
+                      </select>
+                    </label>
+                    <FileUpload
+                      label="Unggah Bukti Bayar Tagihan"
+                      file={proofFile}
+                      onChange={setProofFile}
+                      allowPdf
+                    />
+                    <button
+                      type="submit"
+                      className="btn btn-primary btn-block"
+                      disabled={!proofFile || payMutation.isPending}
+                    >
+                      {payMutation.isPending ? 'Mengirim...' : 'Kirim Pembayaran Tagihan'}
+                    </button>
+                  </form>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

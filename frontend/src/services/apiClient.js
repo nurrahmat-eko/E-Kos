@@ -10,3 +10,45 @@ export const apiClient = axios.create({
     Accept: 'application/json',
   },
 });
+
+let authEventHandlers = {
+  onUnauthorized: null,
+  onAccountInactive: null,
+  onPasswordChangeRequired: null,
+};
+
+export function registerAuthErrorHandlers(handlers) {
+  authEventHandlers = { ...authEventHandlers, ...handlers };
+}
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    const code = error?.response?.data?.error?.code;
+    const message = error?.response?.data?.error?.message;
+    const url = error?.config?.url || '';
+
+    // Jangan anggap gagal login (/auth/login) sebagai sesi kadaluarsa global
+    const isAuthCredentialCall =
+      url.includes('/auth/login') || url.includes('/auth/register');
+
+    if (status === 401 && !isAuthCredentialCall && authEventHandlers.onUnauthorized) {
+      authEventHandlers.onUnauthorized(message);
+    } else if (status === 403 && code === 'ACCOUNT_INACTIVE' && !isAuthCredentialCall) {
+      if (authEventHandlers.onAccountInactive) {
+        authEventHandlers.onAccountInactive(message);
+      } else if (authEventHandlers.onUnauthorized) {
+        authEventHandlers.onUnauthorized(message);
+      }
+    } else if (
+      status === 403 &&
+      code === 'PASSWORD_CHANGE_REQUIRED' &&
+      authEventHandlers.onPasswordChangeRequired
+    ) {
+      authEventHandlers.onPasswordChangeRequired();
+    }
+
+    return Promise.reject(error);
+  }
+);

@@ -1,27 +1,55 @@
 :root {
-  /* Warna dasar */
-  --color-primary: #1d4ed8;
-  --color-primary-hover: #1e40af;
-  --color-bg: #f8fafc;
+  /* Brand Utama — Warm Cozy Living */
+  --color-primary: #b85d3b;
+  --color-primary-hover: #9e4b2d;
+  --color-primary-soft: #f7e8e1;
+
+  /* Brand Sekunder — Sage Leaf */
+  --color-secondary: #4e6e58;
+  --color-secondary-hover: #3d5946;
+  --color-secondary-soft: #e6efe8;
+
+  /* Permukaan (Surface) */
+  --color-bg: #faf7f2;
+  --color-bg-subtle: #f2ece3;
   --color-surface: #ffffff;
-  --color-border: #e2e8f0;
-  --color-text: #0f172a;
-  --color-text-muted: #475569;
+  --color-border: #e6ddd1;
+  --color-border-strong: #d8cbb9;
 
-  /* Warna semantik status */
-  --color-success: #15803d;
-  --color-success-bg: #dcfce7;
-  --color-warning: #b45309;
-  --color-warning-bg: #fef3c7;
-  --color-danger: #b91c1c;
-  --color-danger-bg: #fee2e2;
-  --color-info: #0369a1;
-  --color-info-bg: #e0f2fe;
+  /* Teks (Espresso Ink & Warm Taupe) */
+  --color-text: #2c221e;
+  --color-text-muted: #6e6058;
 
-  /* Tipografi & layout */
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  /* Semantik Status */
+  --color-success: #2f6f4e;
+  --color-success-bg: #e4f3ea;
+  --color-warning: #a96214;
+  --color-warning-bg: #fdf1dc;
+  --color-warning-border: #eed3a1;
+  --color-danger: #b53838;
+  --color-danger-bg: #fde8e8;
+  --color-danger-border: #f2c6c6;
+  --color-info: #2d6680;
+  --color-info-bg: #e4f1f6;
+  --color-neutral: #5f554f;
+  --color-neutral-bg: #efeae4;
+
+  /* Tipografi */
+  --font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+  --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  /* Radius & Elevasi */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+  --shadow-soft: 0 8px 28px -10px rgba(44, 34, 30, 0.1);
+  --shadow-card: 0 2px 10px -4px rgba(44, 34, 30, 0.06);
+
+  /* Layout */
   --container-max: 1200px;
+  --sidebar-width: 264px;
+  --topbar-height: 60px;
+  --bottom-nav-height: 64px;
 }
