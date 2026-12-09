@@ -1,11 +1,14 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { decidePayment, listAdminPayments } from '@/features/payments/payments.api';
+import { downloadReceiptPdf } from '@/services/fileService';
 import { PAYMENT_REJECTION_REASONS, PAYMENT_STATUS } from '@/constants/enums';
 import { formatIDR } from '@/utils/currency.util';
 import { formatDateTimeWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Pagination } from '@/components/ui/Pagination';
 import { OverdueReviewBadge } from '@/components/feedback/OverdueReviewBadge';
 import { SimulationBanner } from '@/components/feedback/SimulationBanner';
 import { PrivateFileViewer } from '@/components/feedback/PrivateFileViewer';
@@ -13,17 +16,19 @@ import { PrivateFileViewer } from '@/components/feedback/PrivateFileViewer';
 export function AdminPaymentsPage() {
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState(PAYMENT_STATUS.PENDING_VERIFICATION);
+  const [page, setPage] = useState(1);
   const [activeId, setActiveId] = useState(null);
   const [rejectReason, setRejectReason] = useState(PAYMENT_REJECTION_REASONS[0]);
   const [feedback, setFeedback] = useState(null);
+  const [downloadingId, setDownloadingId] = useState(null);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['admin', 'payments', statusFilter],
+    queryKey: ['admin', 'payments', statusFilter, page],
     queryFn: () =>
       listAdminPayments({
         ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}),
-        page: 1,
-        limit: 50,
+        page,
+        limit: 20,
       }),
     staleTime: 0,
   });
@@ -45,6 +50,18 @@ export function AdminPaymentsPage() {
 
   const payments = data?.items ?? [];
 
+  const handleDownloadPdf = async (tx) => {
+    setFeedback(null);
+    setDownloadingId(tx.id);
+    try {
+      await downloadReceiptPdf(tx.id, `${tx.receiptNumber || tx.transactionCode}.pdf`);
+    } catch (err) {
+      setFeedback({ type: 'danger', text: extractApiError(err).message });
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
   return (
     <div className="stack-lg">
       <div className="row-between">
@@ -59,7 +76,10 @@ export function AdminPaymentsPage() {
           className="select"
           style={{ width: 210 }}
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+          }}
         >
           <option value={PAYMENT_STATUS.PENDING_VERIFICATION}>Menunggu Verifikasi</option>
           <option value={PAYMENT_STATUS.APPROVED}>Disetujui</option>
@@ -111,8 +131,22 @@ export function AdminPaymentsPage() {
                   <strong className="tabular text-primary" style={{ fontSize: '1.05rem' }}>
                     {formatIDR(tx.amount)}
                   </strong>
-                  <div className="row" style={{ gap: '0.45rem' }}>
+                  <div className="row" style={{ gap: '0.45rem', flexWrap: 'wrap' }}>
                     <StatusBadge status={tx.paymentMethod} />
+                    <Link
+                      to={`/admin/payments/${tx.id}/receipt`}
+                      className="btn btn-sm btn-outline"
+                    >
+                      Kwitansi
+                    </Link>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      disabled={downloadingId === tx.id}
+                      onClick={() => handleDownloadPdf(tx)}
+                    >
+                      {downloadingId === tx.id ? 'Mengunduh...' : 'Unduh PDF'}
+                    </button>
                     <button
                       type="button"
                       className="btn btn-sm btn-outline"
@@ -181,6 +215,8 @@ export function AdminPaymentsPage() {
           })}
         </div>
       )}
+
+      <Pagination meta={data?.meta} onPageChange={setPage} />
     </div>
   );
 }

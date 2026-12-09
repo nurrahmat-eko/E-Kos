@@ -3,14 +3,30 @@ import { useQuery } from '@tanstack/react-query';
 import { listAdminAuditLogs } from '@/features/audit/audit.api';
 import { formatDateTimeWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
+import { Pagination } from '@/components/ui/Pagination';
 
 export function AdminAuditLogsPage() {
   const [entityType, setEntityType] = useState('ALL');
+  const [action, setAction] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [page, setPage] = useState(1);
 
   const queryParams = {
-    page: 1,
-    limit: 50,
+    page,
+    limit: 20,
     ...(entityType !== 'ALL' ? { entityType } : {}),
+    ...(action.trim() ? { action: action.trim() } : {}),
+    ...(dateFrom ? { dateFrom } : {}),
+    ...(dateTo ? { dateTo } : {}),
+  };
+
+  const handleResetFilters = () => {
+    setEntityType('ALL');
+    setAction('');
+    setDateFrom('');
+    setDateTo('');
+    setPage(1);
   };
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -22,31 +38,78 @@ export function AdminAuditLogsPage() {
 
   return (
     <div className="stack-lg">
-      <div className="row-between">
-        <div className="stack-xs">
-          <h1 style={{ fontSize: '1.55rem' }}>Catatan Aktivitas (Audit Log)</h1>
-          <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Bersifat append-only (tidak pernah diubah/dihapus) dengan stempel waktu WIB dan pelaku aksi (BR-21).
-          </p>
-        </div>
+      <div className="stack-xs">
+        <h1 style={{ fontSize: '1.55rem' }}>Catatan Aktivitas (Audit Log)</h1>
+        <p className="text-muted" style={{ fontSize: '0.84rem' }}>
+          Bersifat append-only (tidak pernah diubah/dihapus) dengan stempel waktu WIB dan pelaku aksi (BR-21).
+        </p>
+      </div>
 
-        <select
-          className="select"
-          style={{ width: 200 }}
-          value={entityType}
-          onChange={(e) => setEntityType(e.target.value)}
-        >
-          <option value="ALL">Semua Entitas</option>
-          <option value="User">User</option>
-          <option value="Room">Room</option>
-          <option value="RentalPrice">RentalPrice</option>
-          <option value="IdentityDocument">IdentityDocument</option>
-          <option value="PaymentTransaction">PaymentTransaction</option>
-          <option value="Lease">Lease</option>
-          <option value="RefundRequest">RefundRequest</option>
-          <option value="ServiceBill">ServiceBill</option>
-          <option value="Complaint">Complaint</option>
-        </select>
+      <div className="card grid-4" style={{ alignItems: 'end' }}>
+        <label className="field">
+          <span className="field-label">Entitas</span>
+          <select
+            className="select"
+            value={entityType}
+            onChange={(e) => {
+              setEntityType(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="ALL">Semua Entitas</option>
+            <option value="User">User</option>
+            <option value="Room">Room</option>
+            <option value="RentalPrice">RentalPrice</option>
+            <option value="IdentityDocument">IdentityDocument</option>
+            <option value="PaymentTransaction">PaymentTransaction</option>
+            <option value="Lease">Lease</option>
+            <option value="RefundRequest">RefundRequest</option>
+            <option value="ServiceBill">ServiceBill</option>
+            <option value="Complaint">Complaint</option>
+          </select>
+        </label>
+        <label className="field">
+          <span className="field-label">Aksi</span>
+          <input
+            type="search"
+            className="input"
+            placeholder="Contoh: PAYMENT_APPROVED"
+            value={action}
+            onChange={(e) => {
+              setAction(e.target.value);
+              setPage(1);
+            }}
+          />
+        </label>
+        <label className="field">
+          <span className="field-label">Dari Tanggal</span>
+          <input
+            type="date"
+            className="input"
+            value={dateFrom}
+            onChange={(e) => {
+              setDateFrom(e.target.value);
+              setPage(1);
+            }}
+          />
+        </label>
+        <label className="field">
+          <span className="field-label">Sampai Tanggal</span>
+          <input
+            type="date"
+            className="input"
+            value={dateTo}
+            onChange={(e) => {
+              setDateTo(e.target.value);
+              setPage(1);
+            }}
+          />
+        </label>
+        <div>
+          <button type="button" className="btn btn-sm btn-outline" onClick={handleResetFilters}>
+            Reset Filter
+          </button>
+        </div>
       </div>
 
       {isLoading ? (
@@ -94,6 +157,8 @@ export function AdminAuditLogsPage() {
           </table>
         </div>
       )}
+
+      <Pagination meta={data?.meta} onPageChange={setPage} />
     </div>
   );
 }

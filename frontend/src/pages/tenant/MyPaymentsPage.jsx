@@ -8,19 +8,23 @@ import { formatIDR } from '@/utils/currency.util';
 import { formatDateTimeWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Pagination } from '@/components/ui/Pagination';
 import { SimulationBanner } from '@/components/feedback/SimulationBanner';
 import { PrivateFileViewer } from '@/components/feedback/PrivateFileViewer';
+import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
 
 export function MyPaymentsPage() {
   const queryClient = useQueryClient();
   const { refreshSession } = useAuth();
   const [typeFilter, setTypeFilter] = useState('ALL');
+  const [page, setPage] = useState(1);
   const [previewId, setPreviewId] = useState(null);
+  const [confirmCancelId, setConfirmCancelId] = useState(null);
   const [actionError, setActionError] = useState(null);
 
   const queryParams = {
-    page: 1,
-    limit: 50,
+    page,
+    limit: 20,
     ...(typeFilter !== 'ALL' ? { type: typeFilter } : {}),
   };
 
@@ -32,6 +36,7 @@ export function MyPaymentsPage() {
   const cancelMutation = useMutation({
     mutationFn: cancelPayment,
     onSuccess: async () => {
+      setConfirmCancelId(null);
       setActionError(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['payments', 'me'] }),
@@ -41,7 +46,10 @@ export function MyPaymentsPage() {
         refreshSession(),
       ]);
     },
-    onError: (err) => setActionError(extractApiError(err).message),
+    onError: (err) => {
+      setConfirmCancelId(null);
+      setActionError(extractApiError(err).message);
+    },
   });
 
   const payments = data?.items ?? [];
@@ -60,7 +68,10 @@ export function MyPaymentsPage() {
           className="select"
           style={{ width: 190 }}
           value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value)}
+          onChange={(e) => {
+            setTypeFilter(e.target.value);
+            setPage(1);
+          }}
           aria-label="Filter jenis transaksi"
         >
           <option value="ALL">Semua Jenis</option>
@@ -128,7 +139,7 @@ export function MyPaymentsPage() {
                     <button
                       type="button"
                       disabled={cancelMutation.isPending}
-                      onClick={() => cancelMutation.mutate(tx.id)}
+                      onClick={() => setConfirmCancelId(tx.id)}
                       className="btn btn-sm btn-danger"
                     >
                       Batalkan Mandiri
@@ -144,6 +155,21 @@ export function MyPaymentsPage() {
           ))}
         </div>
       )}
+
+      <Pagination meta={data?.meta} onPageChange={setPage} />
+
+      <ConfirmDialog
+        open={Boolean(confirmCancelId)}
+        title="Batalkan Pembayaran Menunggu Verifikasi?"
+        message="Pembatalan mandiri (BR-12) akan mengembalikan status kamar menjadi Tersedia (sewa awal), tagihan kembali Belum Dibayar/Terlambat, atau mengakhiri sewa jika perpanjangan sudah melewati batas waktu."
+        confirmLabel="Ya, Batalkan"
+        variant="danger"
+        isPending={cancelMutation.isPending}
+        onCancel={() => setConfirmCancelId(null)}
+        onConfirm={() => {
+          if (confirmCancelId) cancelMutation.mutate(confirmCancelId);
+        }}
+      />
     </div>
   );
 }

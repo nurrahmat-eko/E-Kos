@@ -30,6 +30,7 @@ export const ROUTES = {
   ADMIN_HOUSE_RULES: '/admin/house-rules',
   ADMIN_IDENTITIES: '/admin/identities',
   ADMIN_PAYMENTS: '/admin/payments',
+  ADMIN_RECEIPT: '/admin/payments/:id/receipt',
   ADMIN_LEASES: '/admin/leases',
   ADMIN_REFUNDS: '/admin/refunds',
   ADMIN_BILLS: '/admin/bills',

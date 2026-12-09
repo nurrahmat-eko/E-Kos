@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ROUTES } from '@/routes/routePaths';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
+import { GuestRoute } from '@/routes/GuestRoute';
 import { RoleRoute } from '@/routes/RoleRoute';
 import { USER_ROLE } from '@/constants/enums';
 
@@ -56,8 +57,10 @@ export function AppRoutes() {
         <Route path={ROUTES.ROOMS} element={<RoomCatalogPage />} />
         <Route path={ROUTES.ROOM_DETAIL} element={<RoomDetailPage />} />
         <Route path={ROUTES.HOUSE_RULES} element={<HouseRulesPage />} />
-        <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-        <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
+        <Route element={<GuestRoute />}>
+          <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+          <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
+        </Route>
         <Route element={<ProtectedRoute />}>
           <Route path={ROUTES.CHANGE_PASSWORD} element={<ChangePasswordPage />} />
         </Route>
@@ -109,6 +112,7 @@ export function AppRoutes() {
             <Route path={ROUTES.ADMIN_HOUSE_RULES} element={<AdminHouseRulesPage />} />
             <Route path={ROUTES.ADMIN_IDENTITIES} element={<AdminIdentitiesPage />} />
             <Route path={ROUTES.ADMIN_PAYMENTS} element={<AdminPaymentsPage />} />
+            <Route path={ROUTES.ADMIN_RECEIPT} element={<ReceiptPage />} />
             <Route path={ROUTES.ADMIN_LEASES} element={<AdminLeasesPage />} />
             <Route path={ROUTES.ADMIN_REFUNDS} element={<AdminRefundsPage />} />
             <Route path={ROUTES.ADMIN_BILLS} element={<AdminBillsPage />} />
