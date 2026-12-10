@@ -4,7 +4,7 @@ import { Menu, X } from 'lucide-react';
 import { ROUTES } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
 import { USER_ROLE } from '@/constants/enums';
-import { DEMO_KOS_PROFILE } from '@/services/demoData';
+import { KOS_PROFILE } from '@/constants/kosProfile';
 
 export function PublicLayout() {
   const { user, logout } = useAuth();
@@ -140,12 +140,12 @@ export function PublicLayout() {
         <div className="container row-between">
           <div className="stack-xs">
             <strong className="font-display" style={{ color: 'var(--color-text)', fontSize: '1rem' }}>
-              {DEMO_KOS_PROFILE.name}
+              {KOS_PROFILE.name}
             </strong>
-            <span>{DEMO_KOS_PROFILE.address}</span>
+            <span>{KOS_PROFILE.address}</span>
           </div>
           <div className="stack-xs" style={{ textAlign: 'left' }}>
-            <span>Kontak Pengelola: {DEMO_KOS_PROFILE.contactPhone}</span>
+            <span>Kontak Pengelola: {KOS_PROFILE.contactPhone}</span>
             <span>Zona Waktu Sistem: WIB (UTC+7) · Mata Uang: Rupiah (IDR)</span>
           </div>
         </div>

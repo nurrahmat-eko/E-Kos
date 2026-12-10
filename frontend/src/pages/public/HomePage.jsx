@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, CheckCircle2, ShieldCheck, Sparkles } from 'lucide-react';
 import { ROUTES } from '@/routes/routePaths';
-import { DEMO_KOS_PROFILE } from '@/services/demoData';
+import { KOS_PROFILE } from '@/constants/kosProfile';
 import { listPublicRooms } from '@/features/rooms/rooms.api';
 import { resolvePublicFileUrl } from '@/services/fileService';
 import { ROOM_STATUS } from '@/constants/enums';
@@ -43,7 +43,7 @@ export function HomePage() {
             Temukan Kamar Kos yang <span className="text-primary">Hangat</span> dan Bikin Betah Pulang.
           </h1>
           <p className="text-muted" style={{ fontSize: '0.96rem', maxWidth: 560 }}>
-            {DEMO_KOS_PROFILE.description}
+            {KOS_PROFILE.description}
           </p>
           <div className="grid-2" style={{ maxWidth: 420 }}>
             <Link to={ROUTES.ROOMS} className="btn btn-primary btn-block">
@@ -69,7 +69,7 @@ export function HomePage() {
           </div>
           <div className="row-between" style={{ padding: '0.9rem 0.5rem 0.25rem' }}>
             <div>
-              <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{DEMO_KOS_PROFILE.name}</div>
+              <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{KOS_PROFILE.name}</div>
               <div className="text-muted" style={{ fontSize: '0.78rem' }}>
                 Pengelolaan Satu Pemilik · Transparan
               </div>

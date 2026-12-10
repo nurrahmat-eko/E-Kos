@@ -6,6 +6,7 @@ import {
   createAdminService,
   listAdminBills,
   listAdminServices,
+  updateAdminService,
 } from '@/features/bills/bills.api';
 import { listAdminUsers } from '@/features/users/users.api';
 import { BILL_STATUS } from '@/constants/enums';
@@ -34,6 +35,14 @@ export function AdminBillsPage() {
   const [svcName, setSvcName] = useState('');
   const [svcPrice, setSvcPrice] = useState('');
   const [svcCycle, setSvcCycle] = useState('Bulanan');
+  const [svcMandatory, setSvcMandatory] = useState(false);
+
+  // Edit master layanan
+  const [editingSvcId, setEditingSvcId] = useState(null);
+  const [editSvcName, setEditSvcName] = useState('');
+  const [editSvcPrice, setEditSvcPrice] = useState('');
+  const [editSvcCycle, setEditSvcCycle] = useState('');
+  const [editSvcMandatory, setEditSvcMandatory] = useState(false);
 
   const billsQuery = useQuery({
     queryKey: ['admin', 'bills'],
@@ -55,7 +64,18 @@ export function AdminBillsPage() {
     onSuccess: async () => {
       setSvcName('');
       setSvcPrice('');
+      setSvcMandatory(false);
       setFeedback({ type: 'success', text: 'Layanan tambahan baru berhasil ditambahkan.' });
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'services'] });
+    },
+    onError: (err) => setFeedback({ type: 'danger', text: extractApiError(err).message }),
+  });
+
+  const updateServiceMutation = useMutation({
+    mutationFn: ({ id, body }) => updateAdminService(id, body),
+    onSuccess: async () => {
+      setEditingSvcId(null);
+      setFeedback({ type: 'success', text: 'Data layanan tambahan berhasil diperbarui.' });
       await queryClient.invalidateQueries({ queryKey: ['admin', 'services'] });
     },
     onError: (err) => setFeedback({ type: 'danger', text: extractApiError(err).message }),
@@ -257,46 +277,143 @@ export function AdminBillsPage() {
       ) : (
         <>
           <form
-            className="card grid-4"
-            style={{ alignItems: 'end' }}
+            className="card stack-sm"
             onSubmit={(e) => {
               e.preventDefault();
+              setFeedback(null);
               createServiceMutation.mutate({
                 name: svcName.trim(),
                 defaultPrice: Number(svcPrice),
                 billingCycle: svcCycle.trim(),
-                isMandatory: false,
+                isMandatory: svcMandatory,
                 isActive: true,
               });
             }}
           >
-            <label className="field">
-              <span className="field-label">Nama Layanan</span>
-              <input className="input" required placeholder="Contoh: Wi-Fi" value={svcName} onChange={(e) => setSvcName(e.target.value)} />
+            <div className="grid-4" style={{ alignItems: 'end' }}>
+              <label className="field">
+                <span className="field-label">Nama Layanan</span>
+                <input className="input" required placeholder="Contoh: Wi-Fi" value={svcName} onChange={(e) => setSvcName(e.target.value)} />
+              </label>
+              <label className="field">
+                <span className="field-label">Tarif Default (IDR)</span>
+                <input type="number" min={1} className="input tabular" required value={svcPrice} onChange={(e) => setSvcPrice(e.target.value)} />
+              </label>
+              <label className="field">
+                <span className="field-label">Siklus</span>
+                <input className="input" required value={svcCycle} onChange={(e) => setSvcCycle(e.target.value)} />
+              </label>
+              <button type="submit" className="btn btn-primary btn-block" disabled={createServiceMutation.isPending}>
+                + Tambah Layanan
+              </button>
+            </div>
+            <label className="row" style={{ gap: '0.5rem', cursor: 'pointer', fontSize: '0.86rem' }}>
+              <input
+                type="checkbox"
+                checked={svcMandatory}
+                onChange={(e) => setSvcMandatory(e.target.checked)}
+              />
+              <span>Layanan Wajib</span>
             </label>
-            <label className="field">
-              <span className="field-label">Tarif Default (IDR)</span>
-              <input type="number" min={1} className="input tabular" required value={svcPrice} onChange={(e) => setSvcPrice(e.target.value)} />
-            </label>
-            <label className="field">
-              <span className="field-label">Siklus</span>
-              <input className="input" required value={svcCycle} onChange={(e) => setSvcCycle(e.target.value)} />
-            </label>
-            <button type="submit" className="btn btn-primary btn-block" disabled={createServiceMutation.isPending}>
-              + Tambah Layanan
-            </button>
           </form>
 
           <div className="grid-2">
             {services.map((s) => (
-              <div key={s.id} className="card row-between">
-                <div className="stack-xs">
-                  <strong>{s.name}</strong>
-                  <span className="text-muted" style={{ fontSize: '0.8rem' }}>
-                    {formatIDR(s.defaultPrice)} · Siklus {s.billingCycle}
-                  </span>
-                </div>
-                <StatusBadge status={s.isActive ? 'ACTIVE' : 'INACTIVE'} />
+              <div key={s.id} className="card stack-sm">
+                {editingSvcId === s.id ? (
+                  <form
+                    className="stack-sm"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      setFeedback(null);
+                      updateServiceMutation.mutate({
+                        id: s.id,
+                        body: {
+                          name: editSvcName.trim(),
+                          defaultPrice: Math.round(Number(editSvcPrice)),
+                          billingCycle: editSvcCycle.trim(),
+                          isMandatory: editSvcMandatory,
+                        },
+                      });
+                    }}
+                  >
+                    <label className="field">
+                      <span className="field-label">Nama Layanan</span>
+                      <input className="input" required value={editSvcName} onChange={(e) => setEditSvcName(e.target.value)} />
+                    </label>
+                    <div className="grid-2">
+                      <label className="field">
+                        <span className="field-label">Tarif Default (IDR)</span>
+                        <input type="number" min={1} className="input tabular" required value={editSvcPrice} onChange={(e) => setEditSvcPrice(e.target.value)} />
+                      </label>
+                      <label className="field">
+                        <span className="field-label">Siklus</span>
+                        <input className="input" required value={editSvcCycle} onChange={(e) => setEditSvcCycle(e.target.value)} />
+                      </label>
+                    </div>
+                    <label className="row" style={{ gap: '0.5rem', cursor: 'pointer', fontSize: '0.86rem' }}>
+                      <input
+                        type="checkbox"
+                        checked={editSvcMandatory}
+                        onChange={(e) => setEditSvcMandatory(e.target.checked)}
+                      />
+                      <span>Layanan Wajib</span>
+                    </label>
+                    <div className="row" style={{ gap: '0.5rem' }}>
+                      <button type="submit" className="btn btn-sm btn-primary" disabled={updateServiceMutation.isPending}>
+                        {updateServiceMutation.isPending ? 'Menyimpan...' : 'Simpan'}
+                      </button>
+                      <button type="button" className="btn btn-sm btn-outline" onClick={() => setEditingSvcId(null)}>
+                        Batal
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <div className="row-between">
+                      <div className="stack-xs">
+                        <div className="row" style={{ gap: '0.4rem', flexWrap: 'wrap' }}>
+                          <strong>{s.name}</strong>
+                          {s.isMandatory && <span className="badge badge-info">Wajib</span>}
+                        </div>
+                        <span className="text-muted" style={{ fontSize: '0.8rem' }}>
+                          {formatIDR(s.defaultPrice)} · Siklus {s.billingCycle}
+                        </span>
+                      </div>
+                      <StatusBadge status={s.isActive ? 'ACTIVE' : 'INACTIVE'} />
+                    </div>
+                    <div className="row" style={{ gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline"
+                        onClick={() => {
+                          setFeedback(null);
+                          setEditingSvcId(s.id);
+                          setEditSvcName(s.name || '');
+                          setEditSvcPrice(String(s.defaultPrice || ''));
+                          setEditSvcCycle(s.billingCycle || '');
+                          setEditSvcMandatory(Boolean(s.isMandatory));
+                        }}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${s.isActive ? 'btn-danger' : 'btn-secondary'}`}
+                        disabled={updateServiceMutation.isPending}
+                        onClick={() => {
+                          setFeedback(null);
+                          updateServiceMutation.mutate({
+                            id: s.id,
+                            body: { isActive: !s.isActive },
+                          });
+                        }}
+                      >
+                        {s.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             ))}
           </div>
