@@ -41,8 +41,16 @@ export function HouseRulesPage() {
     <div className="container page-section">
       <div className="card-lg stack-md" style={{ maxWidth: 780, margin: '0 auto' }}>
         <div className="stack-xs" style={{ paddingBottom: '1rem', borderBottom: '1px solid var(--color-border)' }}>
-          <div>
+          <div className="row-between" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
             <span className="badge badge-success">Versi Aktif v{rule.version}</span>
+            <a
+              href="/documents/house-rules.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-sm btn-outline"
+            >
+              Unduh PDF Peraturan
+            </a>
           </div>
           <h1 style={{ fontSize: '1.75rem', marginTop: '0.35rem' }}>Peraturan & Tata Tertib Kos</h1>
           <p className="text-muted" style={{ fontSize: '0.82rem' }}>

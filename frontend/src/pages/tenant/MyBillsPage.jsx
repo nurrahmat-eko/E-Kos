@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { listMyBills } from '@/features/bills/bills.api';
-import { submitServiceBillPayment } from '@/features/payments/payments.api';
+import { cancelPayment, submitServiceBillPayment } from '@/features/payments/payments.api';
 import { BILL_STATUS, PAYMENT_METHOD } from '@/constants/enums';
 import { formatIDR } from '@/utils/currency.util';
 import { formatDateWIB } from '@/utils/date.util';
@@ -9,10 +10,12 @@ import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { SimulationBanner } from '@/components/feedback/SimulationBanner';
 import { FileUpload } from '@/components/ui/FileUpload';
+import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
 
 export function MyBillsPage() {
   const queryClient = useQueryClient();
   const [payingBillId, setPayingBillId] = useState(null);
+  const [confirmCancelPaymentId, setConfirmCancelPaymentId] = useState(null);
   const [method, setMethod] = useState(PAYMENT_METHOD.TRANSFER_BANK);
   const [proofFile, setProofFile] = useState(null);
   const [feedback, setFeedback] = useState(null);
@@ -38,6 +41,25 @@ export function MyBillsPage() {
       ]);
     },
     onError: (err) => setFeedback({ type: 'danger', text: extractApiError(err).message }),
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: cancelPayment,
+    onSuccess: async () => {
+      setConfirmCancelPaymentId(null);
+      setFeedback({
+        type: 'success',
+        text: 'Pembayaran tagihan dibatalkan. Status tagihan dikembalikan sesuai jatuh tempo.',
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['bills', 'me'] }),
+        queryClient.invalidateQueries({ queryKey: ['payments', 'me'] }),
+      ]);
+    },
+    onError: (err) => {
+      setConfirmCancelPaymentId(null);
+      setFeedback({ type: 'danger', text: extractApiError(err).message });
+    },
   });
 
   const bills = data?.items ?? [];
@@ -101,15 +123,35 @@ export function MyBillsPage() {
                   <strong className="tabular text-primary" style={{ fontSize: '1rem' }}>
                     {formatIDR(bill.amount)}
                   </strong>
-                  {payable && (
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-primary"
-                      onClick={() => setPayingBillId(payingBillId === bill.id ? null : bill.id)}
-                    >
-                      {payingBillId === bill.id ? 'Tutup' : 'Bayar Tagihan'}
-                    </button>
-                  )}
+                  <div className="row" style={{ gap: '0.45rem', flexWrap: 'wrap' }}>
+                    {payable && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        onClick={() => setPayingBillId(payingBillId === bill.id ? null : bill.id)}
+                      >
+                        {payingBillId === bill.id ? 'Tutup' : 'Bayar Tagihan'}
+                      </button>
+                    )}
+                    {bill.status === BILL_STATUS.PENDING_VERIFICATION && bill.pendingPaymentId && (
+                      <>
+                        <Link
+                          to={`/portal/payments/${bill.pendingPaymentId}/receipt`}
+                          className="btn btn-sm btn-outline"
+                        >
+                          Lihat Bukti
+                        </Link>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-danger"
+                          disabled={cancelMutation.isPending}
+                          onClick={() => setConfirmCancelPaymentId(bill.pendingPaymentId)}
+                        >
+                          Batalkan Pembayaran
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
 
                 {payingBillId === bill.id && (
@@ -141,6 +183,19 @@ export function MyBillsPage() {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmCancelPaymentId)}
+        title="Batalkan Pembayaran Tagihan?"
+        message="Pembayaran yang masih menunggu verifikasi akan dibatalkan dan status tagihan kembali menjadi Belum Dibayar atau Terlambat sesuai jatuh tempo."
+        confirmLabel="Ya, Batalkan"
+        variant="danger"
+        isPending={cancelMutation.isPending}
+        onCancel={() => setConfirmCancelPaymentId(null)}
+        onConfirm={() => {
+          if (confirmCancelPaymentId) cancelMutation.mutate(confirmCancelPaymentId);
+        }}
+      />
     </div>
   );
 }

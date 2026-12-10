@@ -5,7 +5,9 @@ import { IDENTITY_STATUS } from '@/constants/enums';
 import { formatDateTimeWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { OverdueReviewBadge } from '@/components/feedback/OverdueReviewBadge';
 import { PrivateFileViewer } from '@/components/feedback/PrivateFileViewer';
+import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
 
 export function AdminIdentitiesPage() {
   const queryClient = useQueryClient();
@@ -13,6 +15,7 @@ export function AdminIdentitiesPage() {
   const [activeId, setActiveId] = useState(null);
   const [reason, setReason] = useState('');
   const [fixInstruction, setFixInstruction] = useState('');
+  const [confirmRejectId, setConfirmRejectId] = useState(null);
   const [feedback, setFeedback] = useState(null);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -25,6 +28,7 @@ export function AdminIdentitiesPage() {
     mutationFn: ({ id, payload }) => decideIdentity(id, payload),
     onSuccess: async () => {
       setActiveId(null);
+      setConfirmRejectId(null);
       setReason('');
       setFixInstruction('');
       setFeedback({ type: 'success', text: 'Keputusan verifikasi identitas berhasil disimpan.' });
@@ -33,7 +37,10 @@ export function AdminIdentitiesPage() {
         queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard'] }),
       ]);
     },
-    onError: (err) => setFeedback({ type: 'danger', text: extractApiError(err).message }),
+    onError: (err) => {
+      setConfirmRejectId(null);
+      setFeedback({ type: 'danger', text: extractApiError(err).message });
+    },
   });
 
   const items = data?.items ?? [];
@@ -104,6 +111,11 @@ export function AdminIdentitiesPage() {
             const canDecide =
               item.status === IDENTITY_STATUS.PENDING_VERIFICATION ||
               item.status === IDENTITY_STATUS.APPROVED;
+            const waitingHours = Math.floor(
+              (Date.now() - new Date(item.createdAt).getTime()) / (1000 * 60 * 60)
+            );
+            const isOverdue =
+              item.status === IDENTITY_STATUS.PENDING_VERIFICATION && waitingHours >= 24;
             return (
               <div key={item.id} className="card stack-sm">
                 <div className="row-between">
@@ -114,9 +126,12 @@ export function AdminIdentitiesPage() {
                     <span className="text-muted" style={{ fontSize: '0.8rem' }}>
                       {item.user?.email} · {item.user?.phoneNumber || '-'} · NIK:{' '}
                       <span className="font-mono">{item.idNumber}</span> · {formatDateTimeWIB(item.createdAt)}
+                      {item.status === IDENTITY_STATUS.PENDING_VERIFICATION &&
+                        ` · Menunggu ${waitingHours} jam`}
                     </span>
                   </div>
                   <div className="row" style={{ gap: '0.4rem' }}>
+                    <OverdueReviewBadge show={isOverdue} />
                     <StatusBadge status={item.status} />
                     <button
                       type="button"
@@ -191,7 +206,14 @@ export function AdminIdentitiesPage() {
                                 type="button"
                                 disabled={decideMutation.isPending}
                                 className="btn btn-sm btn-danger btn-block"
-                                onClick={() => handleDecision(item.id, IDENTITY_STATUS.REJECTED_FINAL)}
+                                onClick={() => {
+                                  setFeedback(null);
+                                  if (!reason.trim()) {
+                                    setFeedback({ type: 'danger', text: 'Alasan wajib diisi untuk status Ditolak Final.' });
+                                    return;
+                                  }
+                                  setConfirmRejectId(item.id);
+                                }}
                               >
                                 Tolak Final
                               </button>
@@ -207,6 +229,20 @@ export function AdminIdentitiesPage() {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmRejectId)}
+        title="Tolak Final Identitas?"
+        message="Penolakan final bersifat terminal dan pengguna tidak dapat mengunggah ulang dokumen identitas melalui aplikasi."
+        confirmLabel="Ya, Tolak Final"
+        variant="danger"
+        isPending={decideMutation.isPending}
+        onCancel={() => setConfirmRejectId(null)}
+        onConfirm={() => {
+          if (!confirmRejectId) return;
+          handleDecision(confirmRejectId, IDENTITY_STATUS.REJECTED_FINAL);
+        }}
+      />
     </div>
   );
 }

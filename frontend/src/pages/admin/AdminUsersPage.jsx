@@ -8,17 +8,22 @@ import {
 import { ACCOUNT_STATUS } from '@/constants/enums';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Pagination } from '@/components/ui/Pagination';
+import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
 
 export function AdminUsersPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [page, setPage] = useState(1);
   const [tempPasswordInfo, setTempPasswordInfo] = useState(null);
+  const [copied, setCopied] = useState(false);
+  const [confirmState, setConfirmState] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
 
   const queryParams = {
-    page: 1,
-    limit: 50,
+    page,
+    limit: 20,
     ...(search.trim() ? { search: search.trim() } : {}),
     ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}),
   };
@@ -32,19 +37,39 @@ export function AdminUsersPage() {
     mutationFn: ({ id }) => resetUserPassword(id),
     onSuccess: (res, vars) => {
       setErrorMsg(null);
+      setCopied(false);
+      setConfirmState(null);
       setTempPasswordInfo({ userName: vars.name, password: res.temporaryPassword });
     },
-    onError: (err) => setErrorMsg(extractApiError(err).message),
+    onError: (err) => {
+      setConfirmState(null);
+      setErrorMsg(extractApiError(err).message);
+    },
   });
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }) => updateUserStatus(id, status),
     onSuccess: async () => {
       setErrorMsg(null);
+      setConfirmState(null);
       await queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
     },
-    onError: (err) => setErrorMsg(extractApiError(err).message),
+    onError: (err) => {
+      setConfirmState(null);
+      setErrorMsg(extractApiError(err).message);
+    },
   });
+
+  const handleCopyPassword = async () => {
+    if (!tempPasswordInfo?.password) return;
+    try {
+      await navigator.clipboard.writeText(tempPasswordInfo.password);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setErrorMsg('Gagal menyalin kata sandi ke clipboard.');
+    }
+  };
 
   const users = usersQuery.data?.items ?? [];
 
@@ -64,13 +89,19 @@ export function AdminUsersPage() {
             className="input"
             placeholder="Cari nama atau email..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
           />
           <select
             className="select"
             style={{ width: 145, flexShrink: 0 }}
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
           >
             <option value="ALL">Semua</option>
             <option value={ACCOUNT_STATUS.ACTIVE}>Aktif</option>
@@ -89,13 +120,22 @@ export function AdminUsersPage() {
               <span className="font-mono" style={{ fontWeight: 700, fontSize: '1rem' }}>
                 {tempPasswordInfo.password}
               </span>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline"
-                onClick={() => setTempPasswordInfo(null)}
-              >
-                Tutup
-              </button>
+              <div className="row" style={{ gap: '0.4rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  onClick={handleCopyPassword}
+                >
+                  {copied ? 'Tersalin ✓' : 'Salin Sandi'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline"
+                  onClick={() => setTempPasswordInfo(null)}
+                >
+                  Tutup
+                </button>
+              </div>
             </div>
             <span style={{ fontSize: '0.78rem' }}>
               Simpan atau berikan kata sandi ini sekarang. Setelah ditutup, sandi tidak dapat dilihat kembali.
@@ -140,7 +180,16 @@ export function AdminUsersPage() {
                         type="button"
                         disabled={resetMutation.isPending}
                         className="btn btn-sm btn-outline"
-                        onClick={() => resetMutation.mutate({ id: u.id, name: u.name })}
+                        onClick={() =>
+                          setConfirmState({
+                            type: 'reset',
+                            user: u,
+                            title: 'Reset Kata Sandi Pengguna?',
+                            message: `Kata sandi sementara akan dibuat untuk ${u.name}. Pengguna wajib mengganti sandi saat login berikutnya.`,
+                            confirmLabel: 'Reset Sandi',
+                            variant: 'primary',
+                          })
+                        }
                       >
                         Reset Sandi
                       </button>
@@ -148,15 +197,20 @@ export function AdminUsersPage() {
                         type="button"
                         disabled={statusMutation.isPending}
                         className={`btn btn-sm ${u.status === ACCOUNT_STATUS.ACTIVE ? 'btn-danger' : 'btn-secondary'}`}
-                        onClick={() =>
-                          statusMutation.mutate({
-                            id: u.id,
-                            status:
-                              u.status === ACCOUNT_STATUS.ACTIVE
-                                ? ACCOUNT_STATUS.INACTIVE
-                                : ACCOUNT_STATUS.ACTIVE,
-                          })
-                        }
+                        onClick={() => {
+                          if (u.status === ACCOUNT_STATUS.ACTIVE) {
+                            setConfirmState({
+                              type: 'deactivate',
+                              user: u,
+                              title: 'Nonaktifkan Akun Pengguna?',
+                              message: `Akun ${u.name} tidak akan bisa masuk ke sistem sampai diaktifkan kembali oleh Admin.`,
+                              confirmLabel: 'Nonaktifkan',
+                              variant: 'danger',
+                            });
+                          } else {
+                            statusMutation.mutate({ id: u.id, status: ACCOUNT_STATUS.ACTIVE });
+                          }
+                        }}
                       >
                         {u.status === ACCOUNT_STATUS.ACTIVE ? 'Nonaktifkan' : 'Aktifkan'}
                       </button>
@@ -168,6 +222,26 @@ export function AdminUsersPage() {
           </table>
         </div>
       )}
+
+      <Pagination meta={usersQuery.data?.meta} onPageChange={setPage} />
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title || ''}
+        message={confirmState?.message || ''}
+        confirmLabel={confirmState?.confirmLabel || 'Konfirmasi'}
+        variant={confirmState?.variant || 'danger'}
+        isPending={resetMutation.isPending || statusMutation.isPending}
+        onCancel={() => setConfirmState(null)}
+        onConfirm={() => {
+          if (!confirmState) return;
+          if (confirmState.type === 'reset') {
+            resetMutation.mutate({ id: confirmState.user.id, name: confirmState.user.name });
+          } else if (confirmState.type === 'deactivate') {
+            statusMutation.mutate({ id: confirmState.user.id, status: ACCOUNT_STATUS.INACTIVE });
+          }
+        }}
+      />
     </div>
   );
 }

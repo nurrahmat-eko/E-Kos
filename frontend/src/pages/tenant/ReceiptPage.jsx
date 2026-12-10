@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Download, Printer } from 'lucide-react';
 import { getPaymentReceipt } from '@/features/payments/payments.api';
 import { downloadReceiptPdf } from '@/services/fileService';
-import { STATUS_META } from '@/constants/enums';
+import { STATUS_META, USER_ROLE } from '@/constants/enums';
+import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/routePaths';
 import { formatIDR } from '@/utils/currency.util';
 import { extractApiError } from '@/utils/error.util';
@@ -12,6 +13,8 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 
 export function ReceiptPage() {
   const { id } = useParams();
+  const { user } = useAuth();
+  const backRoute = user?.role === USER_ROLE.ADMIN ? ROUTES.ADMIN_PAYMENTS : ROUTES.PORTAL_PAYMENTS;
   const [pdfError, setPdfError] = useState(null);
   const [downloading, setDownloading] = useState(false);
 
@@ -40,7 +43,7 @@ export function ReceiptPage() {
   if (isError || !receipt) {
     return (
       <div className="stack-md">
-        <Link to={ROUTES.PORTAL_PAYMENTS} className="row text-primary" style={{ fontSize: '0.86rem', fontWeight: 600 }}>
+        <Link to={backRoute} className="row text-primary" style={{ fontSize: '0.86rem', fontWeight: 600 }}>
           <ArrowLeft size={16} /> Kembali ke Transaksi
         </Link>
         <div className="alert alert-danger row-between">
@@ -56,7 +59,7 @@ export function ReceiptPage() {
   return (
     <div className="stack-md">
       <div className="row-between no-print">
-        <Link to={ROUTES.PORTAL_PAYMENTS} className="row text-primary" style={{ fontSize: '0.86rem', fontWeight: 600 }}>
+        <Link to={backRoute} className="row text-primary" style={{ fontSize: '0.86rem', fontWeight: 600 }}>
           <ArrowLeft size={16} /> Kembali ke Transaksi
         </Link>
         <div className="row" style={{ gap: '0.5rem' }}>

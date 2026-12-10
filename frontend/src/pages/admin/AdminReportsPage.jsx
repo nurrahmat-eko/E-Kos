@@ -21,14 +21,18 @@ export function AdminReportsPage() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [status, setStatus] = useState('ALL');
+  const [txType, setTxType] = useState('ALL');
   const [exportError, setExportError] = useState(null);
   const [exporting, setExporting] = useState(false);
+
+  const supportsType = ['transactions', 'payments', 'refunds'].includes(reportType);
 
   const queryParams = {
     reportType,
     ...(dateFrom ? { dateFrom } : {}),
     ...(dateTo ? { dateTo } : {}),
     ...(status !== 'ALL' ? { status } : {}),
+    ...(supportsType && txType !== 'ALL' ? { type: txType } : {}),
   };
 
   const reportQuery = useQuery({
@@ -39,6 +43,7 @@ export function AdminReportsPage() {
   const handleReportTypeChange = (nextType) => {
     setReportType(nextType);
     setStatus('ALL');
+    setTxType('ALL');
   };
 
   const handleExport = async (format) => {
@@ -120,6 +125,17 @@ export function AdminReportsPage() {
             ))}
           </select>
         </label>
+        {supportsType && (
+          <label className="field">
+            <span className="field-label">Jenis Transaksi</span>
+            <select className="select" value={txType} onChange={(e) => setTxType(e.target.value)}>
+              <option value="ALL">Semua Jenis</option>
+              <option value="INITIAL_RENT">Sewa Awal</option>
+              <option value="RENEWAL">Perpanjangan</option>
+              <option value="SERVICE_BILL">Tagihan Layanan</option>
+            </select>
+          </label>
+        )}
       </div>
 
       {reportQuery.isLoading ? (
