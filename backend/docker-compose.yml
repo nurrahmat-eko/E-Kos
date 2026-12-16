@@ -23,6 +23,27 @@ services:
       retries: 10
     # Port database sengaja tidak dibuka ke host; hanya api yang mengaksesnya.
 
+  # Cache katalog + rate limit. Isinya boleh hilang (bukan sumber kebenaran), jadi
+  # tanpa persistensi dan tanpa volume. API tetap berjalan jika redis mati.
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   api:
     build: .
     image: ekos-api
@@ -30,6 +51,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_started
     environment:
       NODE_ENV: production
       PORT: 4000
@@ -46,6 +69,8 @@ services:
       CRON_ENABLED: ${CRON_ENABLED:-true}
       TRUST_PROXY: ${TRUST_PROXY:-0}
       COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
+      REDIS_URL: redis://redis:6379
+      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-300}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
     ports:

@@ -4,7 +4,7 @@ _Panduan menjalankan dan membaca koleksi uji end-to-end backend E-Kos._
 
 | Informasi        | Keterangan                                                                                   |
 | ---------------- | -------------------------------------------------------------------------------------------- |
-| Koleksi          | `backend/postman/E-Kos.postman_collection.json` (13 folder, 166 request, 514 asersi)         |
+| Koleksi          | `backend/postman/E-Kos.postman_collection.json` (13 folder, 166 request, 515 asersi)         |
 | Environment      | `backend/postman/E-Kos.local.postman_environment.json`                                       |
 | Fixtures         | `backend/postman/fixtures/` (`sample.png`, `sample.pdf`, `fake.png`)                         |
 | Laporan          | `backend/postman/reports/newman-report.json` (dibuat `npm run test:api:report`, tidak di-commit) |
@@ -81,7 +81,7 @@ Akun yang dipakai:
 
 | Folder                          | Request | Cakupan                                                                                     |
 | ------------------------------- | ------- | ------------------------------------------------------------------------------------------- |
-| `00 Health`                     | 1       | Server hidup, `db: "up"`                                                                    |
+| `00 Health`                     | 1       | Server hidup, `db: "up"`, `redis` bernilai `up`/`down`/`disabled`                            |
 | `01 Auth`                       | 9       | Registrasi, email _case-insensitive_, login, cookie `ekos_token`, profil                    |
 | `02 Admin Pengguna`             | 16      | Daftar akun, reset password, `PASSWORD_CHANGE_REQUIRED`, nonaktif/aktif, pencabutan token   |
 | `03 Kamar & Katalog`            | 18      | Tipe kamar, kamar + foto, harga, diskon, peraturan, katalog publik, simulasi harga          |
@@ -123,13 +123,13 @@ Selain pemeriksaan akses yang tersebar di folder 02–11 (peran, IDOR berkas dan
 
 ## 7. Hasil Run Terakhir
 
-Dijalankan 3 Desember 2026 terhadap database lokal yang baru di-reset, migrate, dan seed (Tahap 17).
+Dijalankan 16 Desember 2026 setelah penambahan Redis, dua kali: dengan Redis (`REDIS_URL` diisi) dan tanpa Redis (`REDIS_URL` kosong). Hasil keduanya sama. Koleksi bisa dijalankan dalam kedua mode tanpa perubahan.
 
 | Metrik        | Dieksekusi | Gagal |
 | ------------- | ---------- | ----- |
 | Request       | 166        | 0     |
 | Test script   | 166        | 0     |
-| Asersi        | 514        | 0     |
+| Asersi        | 515        | 0     |
 | Durasi total  | ± 18 detik | –     |
 
 ## 8. Masalah Umum
@@ -152,7 +152,7 @@ Server hidup dan terhubung ke database (field db tersedia mulai Tahap 1).
 
 | No | Skenario | Request | Akses | Status | Asersi |
 | -- | -------- | ------- | ----- | ------ | ------ |
-| 1 | Health check | `GET /health` | – | 200 | 2 |
+| 1 | Health check | `GET /health` | – | 200 | 3 |
 
 #### 01 Auth
 

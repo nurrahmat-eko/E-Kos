@@ -7,6 +7,7 @@ import {
   savePublicRoomPhoto,
   toFileUrl,
 } from "../../utils/file.util.js";
+import { CACHE_KEYS, getOrSet, invalidate } from "../../utils/cache.util.js";
 import { buildPriceSimulation } from "../../utils/pricing.util.js";
 import { recordAudit } from "../audit/audit.service.js";
 
@@ -37,15 +38,16 @@ function serializeRoomType(roomType) {
   };
 }
 
-function serializePublicRoom(room, discounts) {
+/** roomType: hasil serializeCatalogRoomType; discounts: hasil serializeDiscounts. */
+function serializePublicRoom(room, roomType, discounts) {
   return {
     id: room.id,
     roomNumber: room.roomNumber,
     status: room.status,
     photos: room.photos.map(toFileUrl),
-    roomType: serializeRoomType(room.roomType),
-    monthlyPrice: room.roomType.rentalPrice?.monthlyPrice ?? null,
-    discounts: serializeDiscounts(discounts),
+    roomType: serializeRoomType(roomType),
+    monthlyPrice: roomType.monthlyPrice,
+    discounts,
   };
 }
 
@@ -61,7 +63,48 @@ function serializeAdminRoom(room) {
   };
 }
 
-const publicRoomInclude = { roomType: { include: { rentalPrice: true } } };
+// ---------- Katalog (di-cache) ----------
+// Tipe kamar + harga, diskon, dan peraturan terbaru jarang berubah dan hanya diubah
+// admin lewat fungsi di modul ini, yang menghapus cache setelah commit. Status dan foto
+// kamar TIDAK di-cache karena berubah oleh pembayaran, job, dan refund.
+
+const publicRoomSelect = {
+  id: true,
+  roomNumber: true,
+  status: true,
+  photos: true,
+  roomTypeId: true,
+};
+
+async function loadCatalogRoomTypes() {
+  const types = await prisma.roomType.findMany({
+    include: { rentalPrice: true },
+  });
+  return types.map((t) => ({
+    ...serializeRoomType(t),
+    monthlyPrice: t.rentalPrice?.monthlyPrice ?? null,
+  }));
+}
+
+const loadDiscounts = async () =>
+  serializeDiscounts(await prisma.discount.findMany());
+
+/**
+ * Peta roomTypeId -> tipe kamar. Jika ada kamar yang tipenya belum ada di cache
+ * (misal penghapusan cache gagal saat Redis mati), data diambil ulang dari database.
+ */
+async function getCatalogRoomTypes(requiredIds) {
+  let types = await getOrSet(CACHE_KEYS.roomTypes, loadCatalogRoomTypes);
+  let byId = new Map(types.map((t) => [t.id, t]));
+  if (requiredIds.some((id) => !byId.has(id))) {
+    types = await loadCatalogRoomTypes();
+    byId = new Map(types.map((t) => [t.id, t]));
+    await invalidate(CACHE_KEYS.roomTypes);
+  }
+  return byId;
+}
+
+const getDiscounts = () => getOrSet(CACHE_KEYS.discounts, loadDiscounts);
 
 // ---------- Publik ----------
 
@@ -73,25 +116,32 @@ export async function listPublicRooms({ status, roomTypeId, page, limit }) {
   const [rooms, total, discounts] = await Promise.all([
     prisma.room.findMany({
       where,
-      include: publicRoomInclude,
+      select: publicRoomSelect,
       orderBy: { roomNumber: "asc" },
       skip: (page - 1) * limit,
       take: limit,
     }),
     prisma.room.count({ where }),
-    prisma.discount.findMany(),
+    getDiscounts(),
   ]);
-  return { items: rooms.map((r) => serializePublicRoom(r, discounts)), total };
+  const types = await getCatalogRoomTypes(rooms.map((r) => r.roomTypeId));
+  return {
+    items: rooms.map((r) =>
+      serializePublicRoom(r, types.get(r.roomTypeId), discounts),
+    ),
+    total,
+  };
 }
 
 export async function getPublicRoom(id) {
   const [room, discounts] = await Promise.all([
-    prisma.room.findUnique({ where: { id }, include: publicRoomInclude }),
-    prisma.discount.findMany(),
+    prisma.room.findUnique({ where: { id }, select: publicRoomSelect }),
+    getDiscounts(),
   ]);
   if (!room) throw notFound("Kamar");
+  const types = await getCatalogRoomTypes([room.roomTypeId]);
 
-  const data = serializePublicRoom(room, discounts);
+  const data = serializePublicRoom(room, types.get(room.roomTypeId), discounts);
   data.priceSimulation = buildPriceSimulation(
     data.monthlyPrice,
     data.discounts,
@@ -100,10 +150,12 @@ export async function getPublicRoom(id) {
 }
 
 export async function getLatestHouseRule() {
-  const rule = await prisma.houseRule.findFirst({
-    orderBy: { version: "desc" },
-    select: { id: true, version: true, content: true, createdAt: true },
-  });
+  const rule = await getOrSet(CACHE_KEYS.latestHouseRule, () =>
+    prisma.houseRule.findFirst({
+      orderBy: { version: "desc" },
+      select: { id: true, version: true, content: true, createdAt: true },
+    }),
+  );
   if (!rule) throw notFound("Peraturan kos");
   return rule;
 }
@@ -137,6 +189,7 @@ export async function listRoomTypes({ page, limit }) {
 
 export async function createRoomType(data) {
   const created = await prisma.roomType.create({ data });
+  await invalidate(CACHE_KEYS.roomTypes);
   return serializeRoomType(created);
 }
 
@@ -147,6 +200,7 @@ export async function updateRoomType(id, data) {
   });
   if (!existing) throw notFound("Tipe kamar");
   const updated = await prisma.roomType.update({ where: { id }, data });
+  await invalidate(CACHE_KEYS.roomTypes);
   return serializeRoomType(updated);
 }
 
@@ -313,7 +367,7 @@ export async function updateRoom(adminId, id, changes, files) {
 // ---------- Harga, diskon, peraturan ----------
 
 export async function setPricing(adminId, roomTypeId, monthlyPrice) {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     await assertRoomTypeExists(tx, roomTypeId);
     const previous = await tx.rentalPrice.findUnique({ where: { roomTypeId } });
     const saved = await tx.rentalPrice.upsert({
@@ -336,10 +390,13 @@ export async function setPricing(adminId, roomTypeId, monthlyPrice) {
     }
     return { roomTypeId, monthlyPrice: saved.monthlyPrice };
   });
+  // Cache dihapus setelah commit agar pembaca berikutnya memuat harga baru.
+  await invalidate(CACHE_KEYS.roomTypes);
+  return result;
 }
 
 export async function setDiscounts(adminId, discounts) {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     for (const { durationMonths, discountPercent } of discounts) {
       const previous = await tx.discount.findUnique({
         where: { durationMonths },
@@ -362,10 +419,12 @@ export async function setDiscounts(adminId, discounts) {
     }
     return serializeDiscounts(await tx.discount.findMany());
   });
+  await invalidate(CACHE_KEYS.discounts);
+  return result;
 }
 
 export async function publishHouseRule(adminId, content) {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const latest = await tx.houseRule.aggregate({ _max: { version: true } });
     const version = (latest._max.version ?? 0) + 1;
     // Penerbitan bersamaan bentrok di unique `version` (P2002 -> 409 DUPLICATE_ENTRY).
@@ -379,4 +438,6 @@ export async function publishHouseRule(adminId, content) {
     });
     return { id: rule.id, version: rule.version };
   });
+  await invalidate(CACHE_KEYS.latestHouseRule);
+  return result;
 }
