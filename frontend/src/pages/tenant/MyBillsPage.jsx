@@ -10,6 +10,7 @@ import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { SimulationBanner } from '@/components/feedback/SimulationBanner';
 import { FileUpload } from '@/components/ui/FileUpload';
+import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
 
 export function MyBillsPage() {
@@ -63,6 +64,7 @@ export function MyBillsPage() {
   });
 
   const bills = data?.items ?? [];
+  const payingBill = bills.find((b) => b.id === payingBillId) || null;
 
   const handlePaySubmit = (e) => {
     e.preventDefault();
@@ -128,9 +130,13 @@ export function MyBillsPage() {
                       <button
                         type="button"
                         className="btn btn-sm btn-primary"
-                        onClick={() => setPayingBillId(payingBillId === bill.id ? null : bill.id)}
+                        onClick={() => {
+                          setFeedback(null);
+                          setProofFile(null);
+                          setPayingBillId(bill.id);
+                        }}
                       >
-                        {payingBillId === bill.id ? 'Tutup' : 'Bayar Tagihan'}
+                        Bayar Tagihan
                       </button>
                     )}
                     {bill.status === BILL_STATUS.PENDING_VERIFICATION && bill.pendingPaymentId && (
@@ -153,36 +159,60 @@ export function MyBillsPage() {
                     )}
                   </div>
                 </div>
-
-                {payingBillId === bill.id && (
-                  <form className="card-subtle stack-sm" onSubmit={handlePaySubmit}>
-                    <label className="field">
-                      <span className="field-label">Metode Pembayaran</span>
-                      <select className="select" value={method} onChange={(e) => setMethod(e.target.value)}>
-                        <option value={PAYMENT_METHOD.TRANSFER_BANK}>Transfer Bank</option>
-                        <option value={PAYMENT_METHOD.EWALLET}>Dompet Digital</option>
-                      </select>
-                    </label>
-                    <FileUpload
-                      label="Unggah Bukti Bayar Tagihan"
-                      file={proofFile}
-                      onChange={setProofFile}
-                      allowPdf
-                    />
-                    <button
-                      type="submit"
-                      className="btn btn-primary btn-block"
-                      disabled={!proofFile || payMutation.isPending}
-                    >
-                      {payMutation.isPending ? 'Mengirim...' : 'Kirim Pembayaran Tagihan'}
-                    </button>
-                  </form>
-                )}
               </div>
             );
           })}
         </div>
       )}
+
+      <Modal
+        open={Boolean(payingBill)}
+        title={payingBill ? `Bayar ${payingBill.service?.name || 'Tagihan Layanan'}` : 'Bayar Tagihan'}
+        subtitle={
+          payingBill
+            ? `Periode ${payingBill.periodLabel} · Total ${formatIDR(payingBill.amount)}`
+            : undefined
+        }
+        onClose={() => {
+          setPayingBillId(null);
+          setProofFile(null);
+        }}
+      >
+        <form className="stack-sm" onSubmit={handlePaySubmit}>
+          <label className="field">
+            <span className="field-label">Metode Pembayaran</span>
+            <select className="select" value={method} onChange={(e) => setMethod(e.target.value)}>
+              <option value={PAYMENT_METHOD.TRANSFER_BANK}>Transfer Bank</option>
+              <option value={PAYMENT_METHOD.EWALLET}>Dompet Digital</option>
+            </select>
+          </label>
+          <FileUpload
+            label="Unggah Bukti Bayar Tagihan"
+            file={proofFile}
+            onChange={setProofFile}
+            allowPdf
+          />
+          <div className="row" style={{ justifyContent: 'flex-end', gap: '0.5rem', paddingTop: '0.25rem' }}>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => {
+                setPayingBillId(null);
+                setProofFile(null);
+              }}
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className="btn btn-primary btn-sm"
+              disabled={!proofFile || payMutation.isPending}
+            >
+              {payMutation.isPending ? 'Mengirim...' : 'Kirim Pembayaran'}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       <ConfirmDialog
         open={Boolean(confirmCancelPaymentId)}

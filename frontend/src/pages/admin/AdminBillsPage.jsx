@@ -14,11 +14,14 @@ import { formatIDR } from '@/utils/currency.util';
 import { formatDateWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Modal } from '@/components/ui/Modal';
 
 export function AdminBillsPage() {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState('bills');
   const [feedback, setFeedback] = useState(null);
+  const [showCreateBillModal, setShowCreateBillModal] = useState(false);
+  const [showCreateSvcModal, setShowCreateSvcModal] = useState(false);
 
   // Form buat tagihan
   const [billUserId, setBillUserId] = useState('');
@@ -62,6 +65,7 @@ export function AdminBillsPage() {
   const createServiceMutation = useMutation({
     mutationFn: createAdminService,
     onSuccess: async () => {
+      setShowCreateSvcModal(false);
       setSvcName('');
       setSvcPrice('');
       setSvcMandatory(false);
@@ -84,6 +88,7 @@ export function AdminBillsPage() {
   const createBillMutation = useMutation({
     mutationFn: createAdminBill,
     onSuccess: async () => {
+      setShowCreateBillModal(false);
       setPeriodLabel('');
       setAmount('');
       setDueDate('');
@@ -142,93 +147,45 @@ export function AdminBillsPage() {
           </p>
         </div>
 
-        <div className="segmented segmented-2" style={{ width: 250 }}>
-          <button type="button" className={`segmented-btn ${tab === 'bills' ? 'active' : ''}`} onClick={() => setTab('bills')}>
-            Tagihan ({bills.length})
-          </button>
-          <button type="button" className={`segmented-btn ${tab === 'services' ? 'active' : ''}`} onClick={() => setTab('services')}>
-            Layanan ({services.length})
-          </button>
+        <div className="row" style={{ gap: '0.65rem', flexWrap: 'wrap' }}>
+          <div className="segmented segmented-2" style={{ width: 240 }}>
+            <button type="button" className={`segmented-btn ${tab === 'bills' ? 'active' : ''}`} onClick={() => setTab('bills')}>
+              Tagihan ({bills.length})
+            </button>
+            <button type="button" className={`segmented-btn ${tab === 'services' ? 'active' : ''}`} onClick={() => setTab('services')}>
+              Layanan ({services.length})
+            </button>
+          </div>
+          {tab === 'bills' ? (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                setFeedback(null);
+                setShowCreateBillModal(true);
+              }}
+            >
+              + Buat Tagihan
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                setFeedback(null);
+                setShowCreateSvcModal(true);
+              }}
+            >
+              + Tambah Layanan
+            </button>
+          )}
         </div>
       </div>
 
       {feedback && <div className={`alert alert-${feedback.type}`}>{feedback.text}</div>}
 
       {tab === 'bills' ? (
-        <>
-          <form className="card stack-sm" onSubmit={handleCreateBill}>
-            <h2 style={{ fontSize: '1.05rem' }}>Buat Tagihan Baru (Penyewa Aktif)</h2>
-            <div className="grid-3">
-              <label className="field">
-                <span className="field-label">Penyewa Aktif</span>
-                <select className="select" value={billUserId || activeTenants[0]?.id || ''} onChange={(e) => setBillUserId(e.target.value)}>
-                  {activeTenants.length === 0 ? (
-                    <option value="">Tidak ada penyewa aktif</option>
-                  ) : (
-                    activeTenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)
-                  )}
-                </select>
-              </label>
-              <label className="field">
-                <span className="field-label">Layanan</span>
-                <select className="select" value={serviceId || services[0]?.id || ''} onChange={(e) => setServiceId(e.target.value)}>
-                  {services.length === 0 ? (
-                    <option value="">Belum ada layanan</option>
-                  ) : (
-                    services.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} ({formatIDR(s.defaultPrice)})
-                      </option>
-                    ))
-                  )}
-                </select>
-              </label>
-              <label className="field">
-                <span className="field-label">Periode</span>
-                <input className="input" required placeholder="Contoh: Desember 2026" value={periodLabel} onChange={(e) => setPeriodLabel(e.target.value)} />
-              </label>
-              <label className="field">
-                <span className="field-label">Nominal (IDR)</span>
-                <input type="number" min={1} className="input tabular" required value={amount} onChange={(e) => setAmount(e.target.value)} />
-              </label>
-              <label className="field">
-                <span className="field-label">Jatuh Tempo</span>
-                <input type="date" className="input" required value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
-              </label>
-              <div style={{ display: 'flex', alignItems: 'end' }}>
-                <button type="submit" className="btn btn-primary btn-block" disabled={createBillMutation.isPending}>
-                  {createBillMutation.isPending ? 'Membuat...' : '+ Buat Tagihan'}
-                </button>
-              </div>
-            </div>
-          </form>
-
-          {cancelingId && (
-            <div className="card alert alert-warning stack-sm">
-              <strong>Konfirmasi Pembatalan Tagihan</strong>
-              <input
-                className="input"
-                placeholder="Alasan pembatalan wajib diisi..."
-                value={cancelReason}
-                onChange={(e) => setCancelReason(e.target.value)}
-              />
-              <div className="row" style={{ gap: '0.5rem' }}>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-danger"
-                  disabled={!cancelReason.trim() || cancelMutation.isPending}
-                  onClick={() => cancelMutation.mutate({ id: cancelingId, reason: cancelReason.trim() })}
-                >
-                  Konfirmasi Batalkan
-                </button>
-                <button type="button" className="btn btn-sm btn-outline" onClick={() => setCancelingId(null)}>
-                  Batal
-                </button>
-              </div>
-            </div>
-          )}
-
-          <div className="table-wrap">
+        <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
@@ -273,152 +230,253 @@ export function AdminBillsPage() {
               </tbody>
             </table>
           </div>
-        </>
       ) : (
-        <>
-          <form
-            className="card stack-sm"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setFeedback(null);
-              createServiceMutation.mutate({
-                name: svcName.trim(),
-                defaultPrice: Number(svcPrice),
-                billingCycle: svcCycle.trim(),
-                isMandatory: svcMandatory,
-                isActive: true,
-              });
-            }}
-          >
-            <div className="grid-4" style={{ alignItems: 'end' }}>
-              <label className="field">
-                <span className="field-label">Nama Layanan</span>
-                <input className="input" required placeholder="Contoh: Wi-Fi" value={svcName} onChange={(e) => setSvcName(e.target.value)} />
-              </label>
-              <label className="field">
-                <span className="field-label">Tarif Default (IDR)</span>
-                <input type="number" min={1} className="input tabular" required value={svcPrice} onChange={(e) => setSvcPrice(e.target.value)} />
-              </label>
-              <label className="field">
-                <span className="field-label">Siklus</span>
-                <input className="input" required value={svcCycle} onChange={(e) => setSvcCycle(e.target.value)} />
-              </label>
-              <button type="submit" className="btn btn-primary btn-block" disabled={createServiceMutation.isPending}>
-                + Tambah Layanan
-              </button>
-            </div>
-            <label className="row" style={{ gap: '0.5rem', cursor: 'pointer', fontSize: '0.86rem' }}>
-              <input
-                type="checkbox"
-                checked={svcMandatory}
-                onChange={(e) => setSvcMandatory(e.target.checked)}
-              />
-              <span>Layanan Wajib</span>
-            </label>
-          </form>
-
-          <div className="grid-2">
-            {services.map((s) => (
-              <div key={s.id} className="card stack-sm">
-                {editingSvcId === s.id ? (
-                  <form
-                    className="stack-sm"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      setFeedback(null);
-                      updateServiceMutation.mutate({
-                        id: s.id,
-                        body: {
-                          name: editSvcName.trim(),
-                          defaultPrice: Math.round(Number(editSvcPrice)),
-                          billingCycle: editSvcCycle.trim(),
-                          isMandatory: editSvcMandatory,
-                        },
-                      });
-                    }}
-                  >
-                    <label className="field">
-                      <span className="field-label">Nama Layanan</span>
-                      <input className="input" required value={editSvcName} onChange={(e) => setEditSvcName(e.target.value)} />
-                    </label>
-                    <div className="grid-2">
-                      <label className="field">
-                        <span className="field-label">Tarif Default (IDR)</span>
-                        <input type="number" min={1} className="input tabular" required value={editSvcPrice} onChange={(e) => setEditSvcPrice(e.target.value)} />
-                      </label>
-                      <label className="field">
-                        <span className="field-label">Siklus</span>
-                        <input className="input" required value={editSvcCycle} onChange={(e) => setEditSvcCycle(e.target.value)} />
-                      </label>
-                    </div>
-                    <label className="row" style={{ gap: '0.5rem', cursor: 'pointer', fontSize: '0.86rem' }}>
-                      <input
-                        type="checkbox"
-                        checked={editSvcMandatory}
-                        onChange={(e) => setEditSvcMandatory(e.target.checked)}
-                      />
-                      <span>Layanan Wajib</span>
-                    </label>
-                    <div className="row" style={{ gap: '0.5rem' }}>
-                      <button type="submit" className="btn btn-sm btn-primary" disabled={updateServiceMutation.isPending}>
-                        {updateServiceMutation.isPending ? 'Menyimpan...' : 'Simpan'}
-                      </button>
-                      <button type="button" className="btn btn-sm btn-outline" onClick={() => setEditingSvcId(null)}>
-                        Batal
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <>
-                    <div className="row-between">
-                      <div className="stack-xs">
-                        <div className="row" style={{ gap: '0.4rem', flexWrap: 'wrap' }}>
-                          <strong>{s.name}</strong>
-                          {s.isMandatory && <span className="badge badge-info">Wajib</span>}
-                        </div>
-                        <span className="text-muted" style={{ fontSize: '0.8rem' }}>
-                          {formatIDR(s.defaultPrice)} · Siklus {s.billingCycle}
-                        </span>
-                      </div>
-                      <StatusBadge status={s.isActive ? 'ACTIVE' : 'INACTIVE'} />
-                    </div>
-                    <div className="row" style={{ gap: '0.5rem' }}>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline"
-                        onClick={() => {
-                          setFeedback(null);
-                          setEditingSvcId(s.id);
-                          setEditSvcName(s.name || '');
-                          setEditSvcPrice(String(s.defaultPrice || ''));
-                          setEditSvcCycle(s.billingCycle || '');
-                          setEditSvcMandatory(Boolean(s.isMandatory));
-                        }}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${s.isActive ? 'btn-danger' : 'btn-secondary'}`}
-                        disabled={updateServiceMutation.isPending}
-                        onClick={() => {
-                          setFeedback(null);
-                          updateServiceMutation.mutate({
-                            id: s.id,
-                            body: { isActive: !s.isActive },
-                          });
-                        }}
-                      >
-                        {s.isActive ? 'Nonaktifkan' : 'Aktifkan'}
-                      </button>
-                    </div>
-                  </>
-                )}
+        <div className="grid-2">
+          {services.map((s) => (
+            <div key={s.id} className="card stack-sm">
+              <div className="row-between">
+                <div className="stack-xs">
+                  <div className="row" style={{ gap: '0.4rem', flexWrap: 'wrap' }}>
+                    <strong>{s.name}</strong>
+                    {s.isMandatory && <span className="badge badge-info">Wajib</span>}
+                  </div>
+                  <span className="text-muted" style={{ fontSize: '0.8rem' }}>
+                    {formatIDR(s.defaultPrice)} · Siklus {s.billingCycle}
+                  </span>
+                </div>
+                <StatusBadge status={s.isActive ? 'ACTIVE' : 'INACTIVE'} />
               </div>
-            ))}
-          </div>
-        </>
+              <div className="row" style={{ gap: '0.5rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline"
+                  onClick={() => {
+                    setFeedback(null);
+                    setEditingSvcId(s.id);
+                    setEditSvcName(s.name || '');
+                    setEditSvcPrice(String(s.defaultPrice || ''));
+                    setEditSvcCycle(s.billingCycle || '');
+                    setEditSvcMandatory(Boolean(s.isMandatory));
+                  }}
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${s.isActive ? 'btn-danger' : 'btn-secondary'}`}
+                  disabled={updateServiceMutation.isPending}
+                  onClick={() => {
+                    setFeedback(null);
+                    updateServiceMutation.mutate({
+                      id: s.id,
+                      body: { isActive: !s.isActive },
+                    });
+                  }}
+                >
+                  {s.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
+
+      <Modal
+        open={showCreateBillModal}
+        title="Buat Tagihan Baru"
+        subtitle="Tagihan akan dikirimkan kepada penyewa aktif yang dipilih."
+        onClose={() => setShowCreateBillModal(false)}
+      >
+        <form className="stack-sm" onSubmit={handleCreateBill}>
+          <div className="grid-2">
+            <label className="field">
+              <span className="field-label">Penyewa Aktif</span>
+              <select className="select" value={billUserId || activeTenants[0]?.id || ''} onChange={(e) => setBillUserId(e.target.value)}>
+                {activeTenants.length === 0 ? (
+                  <option value="">Tidak ada penyewa aktif</option>
+                ) : (
+                  activeTenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)
+                )}
+              </select>
+            </label>
+            <label className="field">
+              <span className="field-label">Layanan</span>
+              <select className="select" value={serviceId || services[0]?.id || ''} onChange={(e) => setServiceId(e.target.value)}>
+                {services.length === 0 ? (
+                  <option value="">Belum ada layanan</option>
+                ) : (
+                  services.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({formatIDR(s.defaultPrice)})
+                    </option>
+                  ))
+                )}
+              </select>
+            </label>
+          </div>
+          <label className="field">
+            <span className="field-label">Periode</span>
+            <input className="input" required placeholder="Contoh: Desember 2026" value={periodLabel} onChange={(e) => setPeriodLabel(e.target.value)} />
+          </label>
+          <div className="grid-2">
+            <label className="field">
+              <span className="field-label">Nominal (IDR)</span>
+              <input type="number" min={1} className="input tabular" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+            </label>
+            <label className="field">
+              <span className="field-label">Jatuh Tempo</span>
+              <input type="date" className="input" required value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+            </label>
+          </div>
+          <div className="row" style={{ justifyContent: 'flex-end', gap: '0.5rem', paddingTop: '0.25rem' }}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setShowCreateBillModal(false)}>
+              Batal
+            </button>
+            <button type="submit" className="btn btn-primary btn-sm" disabled={createBillMutation.isPending}>
+              {createBillMutation.isPending ? 'Membuat...' : '+ Buat Tagihan'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(cancelingId)}
+        title="Konfirmasi Pembatalan Tagihan"
+        subtitle="Pembatalan tagihan wajib menyertakan alasan yang jelas."
+        maxWidth={460}
+        onClose={() => setCancelingId(null)}
+      >
+        <div className="stack-sm">
+          <label className="field">
+            <span className="field-label">Alasan Pembatalan</span>
+            <input
+              className="input"
+              placeholder="Contoh: Layanan tidak jadi digunakan bulan ini"
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+            />
+          </label>
+          <div className="row" style={{ justifyContent: 'flex-end', gap: '0.5rem' }}>
+            <button type="button" className="btn btn-sm btn-outline" onClick={() => setCancelingId(null)}>
+              Batal
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-danger"
+              disabled={!cancelReason.trim() || cancelMutation.isPending}
+              onClick={() => cancelMutation.mutate({ id: cancelingId, reason: cancelReason.trim() })}
+            >
+              {cancelMutation.isPending ? 'Membatalkan...' : 'Konfirmasi Batalkan'}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={showCreateSvcModal}
+        title="Tambah Layanan Tambahan"
+        onClose={() => setShowCreateSvcModal(false)}
+      >
+        <form
+          className="stack-sm"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setFeedback(null);
+            createServiceMutation.mutate({
+              name: svcName.trim(),
+              defaultPrice: Number(svcPrice),
+              billingCycle: svcCycle.trim(),
+              isMandatory: svcMandatory,
+              isActive: true,
+            });
+          }}
+        >
+          <label className="field">
+            <span className="field-label">Nama Layanan</span>
+            <input className="input" required placeholder="Contoh: Wi-Fi" value={svcName} onChange={(e) => setSvcName(e.target.value)} />
+          </label>
+          <div className="grid-2">
+            <label className="field">
+              <span className="field-label">Tarif Default (IDR)</span>
+              <input type="number" min={1} className="input tabular" required value={svcPrice} onChange={(e) => setSvcPrice(e.target.value)} />
+            </label>
+            <label className="field">
+              <span className="field-label">Siklus</span>
+              <input className="input" required value={svcCycle} onChange={(e) => setSvcCycle(e.target.value)} />
+            </label>
+          </div>
+          <label className="row" style={{ gap: '0.5rem', cursor: 'pointer', fontSize: '0.86rem' }}>
+            <input
+              type="checkbox"
+              checked={svcMandatory}
+              onChange={(e) => setSvcMandatory(e.target.checked)}
+            />
+            <span>Layanan Wajib</span>
+          </label>
+          <div className="row" style={{ justifyContent: 'flex-end', gap: '0.5rem', paddingTop: '0.25rem' }}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setShowCreateSvcModal(false)}>
+              Batal
+            </button>
+            <button type="submit" className="btn btn-primary btn-sm" disabled={createServiceMutation.isPending}>
+              {createServiceMutation.isPending ? 'Menyimpan...' : '+ Tambah Layanan'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(editingSvcId)}
+        title="Edit Layanan Tambahan"
+        onClose={() => setEditingSvcId(null)}
+      >
+        <form
+          className="stack-sm"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setFeedback(null);
+            updateServiceMutation.mutate({
+              id: editingSvcId,
+              body: {
+                name: editSvcName.trim(),
+                defaultPrice: Math.round(Number(editSvcPrice)),
+                billingCycle: editSvcCycle.trim(),
+                isMandatory: editSvcMandatory,
+              },
+            });
+          }}
+        >
+          <label className="field">
+            <span className="field-label">Nama Layanan</span>
+            <input className="input" required value={editSvcName} onChange={(e) => setEditSvcName(e.target.value)} />
+          </label>
+          <div className="grid-2">
+            <label className="field">
+              <span className="field-label">Tarif Default (IDR)</span>
+              <input type="number" min={1} className="input tabular" required value={editSvcPrice} onChange={(e) => setEditSvcPrice(e.target.value)} />
+            </label>
+            <label className="field">
+              <span className="field-label">Siklus</span>
+              <input className="input" required value={editSvcCycle} onChange={(e) => setEditSvcCycle(e.target.value)} />
+            </label>
+          </div>
+          <label className="row" style={{ gap: '0.5rem', cursor: 'pointer', fontSize: '0.86rem' }}>
+            <input
+              type="checkbox"
+              checked={editSvcMandatory}
+              onChange={(e) => setEditSvcMandatory(e.target.checked)}
+            />
+            <span>Layanan Wajib</span>
+          </label>
+          <div className="row" style={{ justifyContent: 'flex-end', gap: '0.5rem', paddingTop: '0.25rem' }}>
+            <button type="button" className="btn btn-sm btn-outline" onClick={() => setEditingSvcId(null)}>
+              Batal
+            </button>
+            <button type="submit" className="btn btn-sm btn-primary" disabled={updateServiceMutation.isPending}>
+              {updateServiceMutation.isPending ? 'Menyimpan...' : 'Simpan Perubahan'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

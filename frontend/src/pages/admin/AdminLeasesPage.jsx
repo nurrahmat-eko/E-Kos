@@ -7,6 +7,7 @@ import { IDENTITY_STATUS, ROOM_STATUS } from '@/constants/enums';
 import { formatDateWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Modal } from '@/components/ui/Modal';
 
 export function AdminLeasesPage() {
   const queryClient = useQueryClient();
@@ -72,23 +73,31 @@ export function AdminLeasesPage() {
         <div className="stack-xs">
           <h1 style={{ fontSize: '1.55rem' }}>Daftar Sewa & Sewa Manual</h1>
           <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Admin dapat membuat sewa manual bagi penghuni di luar alur pembayaran aplikasi (FR-21).
+            Admin dapat membuat sewa manual bagi penghuni di luar alur pembayaran aplikasi.
           </p>
         </div>
         <button
           type="button"
           className="btn btn-primary btn-sm"
-          onClick={() => setShowManualForm((v) => !v)}
+          onClick={() => {
+            setFeedback(null);
+            setShowManualForm(true);
+          }}
         >
-          {showManualForm ? 'Tutup Form' : '+ Buat Sewa Manual'}
+          + Buat Sewa Manual
         </button>
       </div>
 
       {feedback && <div className={`alert alert-${feedback.type}`}>{feedback.text}</div>}
 
-      {showManualForm && (
-        <form className="card stack-sm" onSubmit={handleCreateManual}>
-          <h2 style={{ fontSize: '1.1rem' }}>Buat Sewa Manual (Tanpa Transaksi Pembayaran)</h2>
+      <Modal
+        open={showManualForm}
+        title="Buat Sewa Manual"
+        subtitle="Catat sewa penghuni secara langsung tanpa transaksi pembayaran aplikasi."
+        maxWidth={620}
+        onClose={() => setShowManualForm(false)}
+      >
+        <form className="stack-sm" onSubmit={handleCreateManual}>
           <div className="grid-2">
             <label className="field">
               <span className="field-label">Akun Pengguna (Identitas Disetujui)</span>
@@ -133,11 +142,16 @@ export function AdminLeasesPage() {
               <input type="date" className="input" required value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </label>
           </div>
-          <button type="submit" className="btn btn-primary btn-block" disabled={createMutation.isPending}>
-            {createMutation.isPending ? 'Membuat Sewa...' : 'Aktifkan Sewa Manual & Catat AuditLog'}
-          </button>
+          <div className="row" style={{ justifyContent: 'flex-end', gap: '0.5rem', paddingTop: '0.25rem' }}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setShowManualForm(false)}>
+              Batal
+            </button>
+            <button type="submit" className="btn btn-primary btn-sm" disabled={createMutation.isPending}>
+              {createMutation.isPending ? 'Membuat Sewa...' : 'Aktifkan Sewa Manual'}
+            </button>
+          </div>
         </form>
-      )}
+      </Modal>
 
       {leasesQuery.isLoading ? (
         <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Memuat daftar sewa...</div>

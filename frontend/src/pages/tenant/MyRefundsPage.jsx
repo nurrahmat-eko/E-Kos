@@ -9,6 +9,7 @@ import { formatDateTimeWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { SimulationBanner } from '@/components/feedback/SimulationBanner';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Modal } from '@/components/ui/Modal';
 
 export function MyRefundsPage() {
   const queryClient = useQueryClient();
@@ -87,8 +88,15 @@ export function MyRefundsPage() {
           </p>
         </div>
         {isActiveTenant && (
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setShowForm((v) => !v)}>
-            {showForm ? 'Tutup Formulir' : '+ Ajukan Refund'}
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => {
+              setError(null);
+              setShowForm(true);
+            }}
+          >
+            + Ajukan Refund
           </button>
         )}
       </div>
@@ -96,9 +104,14 @@ export function MyRefundsPage() {
       <SimulationBanner />
       {successMsg && <div className="alert alert-success">{successMsg}</div>}
 
-      {showForm && isActiveTenant && (
-        <form className="card stack-sm" onSubmit={handleSubmit}>
-          <h2 style={{ fontSize: '1.1rem' }}>Formulir Pengajuan Refund</h2>
+      <Modal
+        open={showForm && isActiveTenant}
+        title="Formulir Pengajuan Refund"
+        subtitle="Lengkapi alasan dan rekening tujuan pengembalian dana."
+        maxWidth={600}
+        onClose={() => setShowForm(false)}
+      >
+        <form className="stack-sm" onSubmit={handleSubmit}>
           {error && <div className="alert alert-danger">{error}</div>}
 
           <label className="field">
@@ -171,11 +184,16 @@ export function MyRefundsPage() {
             />
           </label>
 
-          <button type="submit" className="btn btn-primary btn-block" disabled={createMutation.isPending}>
-            {createMutation.isPending ? 'Mengirim Pengajuan...' : 'Kirim Pengajuan Refund'}
-          </button>
+          <div className="row" style={{ justifyContent: 'flex-end', gap: '0.5rem', paddingTop: '0.25rem' }}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setShowForm(false)}>
+              Batal
+            </button>
+            <button type="submit" className="btn btn-primary btn-sm" disabled={createMutation.isPending}>
+              {createMutation.isPending ? 'Mengirim Pengajuan...' : 'Kirim Pengajuan Refund'}
+            </button>
+          </div>
         </form>
-      )}
+      </Modal>
 
       {refundsQuery.isLoading ? (
         <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Memuat riwayat refund...</div>

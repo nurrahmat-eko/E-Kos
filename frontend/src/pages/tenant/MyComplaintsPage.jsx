@@ -6,6 +6,7 @@ import { formatDateTimeWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { FileUpload } from '@/components/ui/FileUpload';
+import { Modal } from '@/components/ui/Modal';
 import { PrivateFileViewer } from '@/components/feedback/PrivateFileViewer';
 
 export function MyComplaintsPage() {
@@ -53,14 +54,26 @@ export function MyComplaintsPage() {
           </p>
         </div>
         {isActiveTenant && (
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setShowForm((v) => !v)}>
-            {showForm ? 'Tutup' : '+ Buat Pengaduan'}
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => {
+              setErrorMsg(null);
+              setShowForm(true);
+            }}
+          >
+            + Buat Pengaduan
           </button>
         )}
       </div>
 
-      {showForm && isActiveTenant && (
-        <form className="card stack-sm" onSubmit={handleSubmit}>
+      <Modal
+        open={showForm && isActiveTenant}
+        title="Buat Pengaduan Baru"
+        subtitle="Sampaikan kendala fasilitas kamar beserta foto pendukung jika perlu."
+        onClose={() => setShowForm(false)}
+      >
+        <form className="stack-sm" onSubmit={handleSubmit}>
           {errorMsg && <div className="alert alert-danger">{errorMsg}</div>}
           <label className="field">
             <span className="field-label">Judul Pengaduan (5–120 karakter)</span>
@@ -90,11 +103,16 @@ export function MyComplaintsPage() {
             file={attachment}
             onChange={setAttachment}
           />
-          <button type="submit" className="btn btn-primary btn-block" disabled={createMutation.isPending}>
-            {createMutation.isPending ? 'Mengirim...' : 'Kirim Pengaduan'}
-          </button>
+          <div className="row" style={{ justifyContent: 'flex-end', gap: '0.5rem', paddingTop: '0.25rem' }}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setShowForm(false)}>
+              Batal
+            </button>
+            <button type="submit" className="btn btn-primary btn-sm" disabled={createMutation.isPending}>
+              {createMutation.isPending ? 'Mengirim...' : 'Kirim Pengaduan'}
+            </button>
+          </div>
         </form>
-      )}
+      </Modal>
 
       {isLoading ? (
         <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Memuat daftar pengaduan...</div>
