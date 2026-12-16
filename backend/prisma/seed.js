@@ -1,6 +1,8 @@
 import bcrypt from "bcrypt";
 import { env } from "../src/config/env.js";
 import { prisma } from "../src/config/prisma.js";
+import { closeRedis, waitForRedis } from "../src/config/redis.js";
+import { invalidateCatalog } from "../src/utils/cache.util.js";
 
 const HOUSE_RULE_V1 = [
   "Peraturan Kos E-Kos (versi 1)",
@@ -64,9 +66,15 @@ try {
   await seedAdmin();
   await seedHouseRule();
   await seedDiscounts();
+  // Seed biasanya dijalankan setelah reset database; cache katalog lama harus dibuang.
+  if (await waitForRedis()) {
+    await invalidateCatalog();
+    console.log("Cache katalog Redis dikosongkan.");
+  }
 } catch (err) {
   console.error(`Seed gagal: ${err.message}`);
   process.exitCode = 1;
 } finally {
   await prisma.$disconnect();
+  await closeRedis();
 }

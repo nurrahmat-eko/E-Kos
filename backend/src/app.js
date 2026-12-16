@@ -7,6 +7,7 @@ import { pinoHttp } from "pino-http";
 import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
 import { prisma } from "./config/prisma.js";
+import { redisStatus } from "./config/redis.js";
 import { apiLimiter } from "./middlewares/rateLimit.middleware.js";
 import authRoutes from "./modules/auth/auth.route.js";
 import usersRoutes from "./modules/users/users.route.js";
@@ -39,10 +40,11 @@ app.use(cookieParser());
 app.get("/health", async (req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
-    res.json({ status: "ok", db: "up" });
+    // Redis opsional: status "down" tidak membuat health gagal karena API tetap berjalan.
+    res.json({ status: "ok", db: "up", redis: redisStatus() });
   } catch (err) {
     req.log.error({ err }, "Health check: database tidak dapat dijangkau");
-    res.status(503).json({ status: "error", db: "down" });
+    res.status(503).json({ status: "error", db: "down", redis: redisStatus() });
   }
 });
 

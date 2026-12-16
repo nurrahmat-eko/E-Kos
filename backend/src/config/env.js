@@ -34,6 +34,9 @@ const envSchema = z
     // Jumlah reverse proxy di depan server, agar req.ip (dan rate limit) memakai IP klien asli.
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     COOKIE_SAMESITE: z.enum(["lax", "strict", "none"]).default("lax"),
+    // Opsional. Kosong = tanpa Redis (rate limit di memori, katalog langsung dari database).
+    REDIS_URL: z.preprocess(emptyToUndefined, z.url().optional()),
+    CACHE_TTL_SECONDS: z.coerce.number().int().positive().default(300),
     // String kosong (misal dari docker-compose) dianggap tidak diisi.
     SEED_ADMIN_EMAIL: z.preprocess(emptyToUndefined, z.email().optional()),
     SEED_ADMIN_PASSWORD: z.preprocess(

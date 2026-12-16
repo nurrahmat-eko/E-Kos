@@ -3,8 +3,16 @@ import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
 import { prisma } from "./config/prisma.js";
 import { startJobs } from "./jobs/index.js";
+import { closeRedis, connectRedis } from "./config/redis.js";
+// Tidak menunggu: server tetap menerima request walau Redis belum/tidak tersedia.
+connectRedis();
 const SHUTDOWN_TIMEOUT_MS = 10_000;
-const server = app.listen(env.PORT, () => {
+// Express 5 meneruskan error listen (misal EADDRINUSE) ke callback.
+const server = app.listen(env.PORT, (err) => {
+  if (err) {
+    logger.fatal({ err }, `Gagal membuka port ${env.PORT}`);
+    process.exit(1);
+  }
   logger.info(`Server berjalan di http://localhost:${env.PORT}`);
 });
 const stopJobs = env.CRON_ENABLED ? startJobs() : null;
@@ -36,6 +44,7 @@ function shutdown(signal, exitCode = 0) {
       logger.error({ err }, "Gagal memutus koneksi database");
       exitCode = 1;
     }
+    await closeRedis();
     logger.info("Server berhenti");
     process.exit(closeErr ? 1 : exitCode);
   });

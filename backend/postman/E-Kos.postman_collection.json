@@ -39,7 +39,8 @@
                 "exec": [
                   "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
                   "const j = pm.response.json();",
-                  "pm.test(\"status ok\", function () { pm.expect(j.status).to.eql('ok'); });"
+                  "pm.test(\"status ok\", function () { pm.expect(j.status).to.eql('ok'); });",
+                  "pm.test(\"redis up/down/disabled\", function () { pm.expect(['up', 'down', 'disabled']).to.include(j.redis); });"
                 ]
               }
             }
@@ -51,7 +52,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "**Tujuan:** Health check.\n\n**Endpoint:** `GET /health`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- status ok"
+            "description": "**Tujuan:** Health check.\n\n**Endpoint:** `GET /health`\n\n**Akses:** Tanpa header Authorization (publik, atau cookie dari login sebelumnya)\n\n**Pemeriksaan otomatis:**\n- Status 200\n- status ok\n- redis up/down/disabled\n\nField `redis` bernilai `disabled` jika REDIS_URL kosong, `down` jika Redis tidak terjangkau (API tetap berjalan, status tetap 200), dan `up` jika tersambung."
           }
         }
       ]
