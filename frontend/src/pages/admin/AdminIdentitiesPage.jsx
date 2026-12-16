@@ -74,7 +74,7 @@ export function AdminIdentitiesPage() {
         <div className="stack-xs">
           <h1 style={{ fontSize: '1.55rem' }}>Antrean Verifikasi Identitas</h1>
           <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Penanda risiko BR-11 tampil otomatis bila NIK sedang aktif di sewa lain atau akun bermasalah.
+            Peringatan tampil otomatis bila NIK sedang aktif di sewa lain atau pernah tercatat pada akun bermasalah.
           </p>
         </div>
 
@@ -145,7 +145,7 @@ export function AdminIdentitiesPage() {
 
                 {item.isIdNumberInActiveLease && (
                   <div className="alert alert-danger">
-                    <strong>⚠ Risiko BR-11:</strong> Nomor identitas ini sedang dipakai pada sewa aktif akun lain.
+                    <strong>⚠ NIK ganda:</strong> Nomor identitas ini sedang dipakai pada sewa aktif akun lain.
                   </div>
                 )}
 

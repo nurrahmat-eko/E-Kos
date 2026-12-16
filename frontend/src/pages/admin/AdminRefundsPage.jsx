@@ -94,7 +94,7 @@ function RefundDetailPanel({ refundId, onTransition, isPending }) {
             className="btn btn-sm btn-primary btn-block"
             onClick={() => onTransition(detail.id, { status: REFUND_STATUS.COMPLETED })}
           >
-            Tandai Simulasi Selesai
+            Tandai Refund Selesai
           </button>
         )}
       </div>

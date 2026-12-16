@@ -56,7 +56,7 @@ export function AdminComplaintsPage() {
         <div className="stack-xs">
           <h1 style={{ fontSize: '1.55rem' }}>Tindak Lanjut Pengaduan</h1>
           <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Transisi satu langkah maju (Diajukan → Diproses → Selesai, tanpa reopen). Catatan internal hanya terlihat oleh Admin (BR-17).
+            Transisi satu langkah maju (Diajukan → Diproses → Selesai, tanpa reopen). Catatan internal hanya terlihat oleh Admin.
           </p>
         </div>
 

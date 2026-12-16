@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Check } from 'lucide-react';
 import { getPublicRoom } from '@/features/rooms/rooms.api';
@@ -15,6 +15,7 @@ import { RoomIllustration } from '@/components/ui/RoomIllustration';
 export function RoomDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, isActiveTenant, identityStatus } = useAuth();
   const [duration, setDuration] = useState(6);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
@@ -87,7 +88,11 @@ export function RoomDetailPage() {
 
     if (!user) {
       return (
-        <Link to={ROUTES.LOGIN} className="btn btn-primary btn-block">
+        <Link
+          to={ROUTES.LOGIN}
+          state={{ from: { pathname: location.pathname + location.search } }}
+          className="btn btn-primary btn-block"
+        >
           Masuk untuk Menyewa Kamar Ini
         </Link>
       );
@@ -108,7 +113,7 @@ export function RoomDetailPage() {
             Anda Sudah Memiliki Sewa Aktif
           </button>
           <span className="text-muted" style={{ fontSize: '0.76rem', textAlign: 'center' }}>
-            Satu penyewa maksimal memiliki satu kamar aktif (BR-11).
+            Satu penyewa hanya dapat memiliki satu kamar aktif.
           </span>
         </div>
       );
@@ -212,7 +217,7 @@ export function RoomDetailPage() {
           </div>
         </div>
 
-        {/* Sticky Simulasi Harga (BR-03) */}
+        {/* Kartu simulasi harga */}
         <div className="card-lg stack-md">
           <div>
             <div className="text-muted" style={{ fontSize: '0.78rem' }}>Harga Bulanan</div>
@@ -272,7 +277,7 @@ export function RoomDetailPage() {
           {renderActionCta()}
 
           <p className="text-muted" style={{ fontSize: '0.76rem', textAlign: 'center' }}>
-            Penyewaan dilakukan langsung pada kamar Tersedia (tanpa booking/DP). Pembayaran MVP bersifat simulasi.
+            Penyewaan dilakukan langsung pada kamar Tersedia, tanpa booking atau DP.
           </p>
         </div>
       </div>

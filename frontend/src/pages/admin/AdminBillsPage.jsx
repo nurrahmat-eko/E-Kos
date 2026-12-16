@@ -138,7 +138,7 @@ export function AdminBillsPage() {
         <div className="stack-xs">
           <h1 style={{ fontSize: '1.55rem' }}>Layanan Tambahan & Tagihan</h1>
           <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Pembatalan tagihan hanya dari status Belum Dibayar atau Terlambat dengan alasan wajib (SRS-8.2).
+            Pembatalan tagihan hanya dari status Belum Dibayar atau Terlambat dengan alasan wajib.
           </p>
         </div>
 

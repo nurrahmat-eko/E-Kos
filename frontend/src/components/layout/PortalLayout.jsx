@@ -16,14 +16,23 @@ import {
 import { ROUTES } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
 
-const PORTAL_LINKS = [
-  { to: ROUTES.PORTAL_DASHBOARD, label: 'Ringkasan', icon: Home, end: true },
+// Menu untuk Calon Penyewa: hanya yang relevan sebelum punya kamar.
+const PROSPECT_LINKS = [
+  { to: ROUTES.PORTAL_DASHBOARD, label: 'Beranda', icon: Home, end: true },
   { to: ROUTES.PORTAL_IDENTITY, label: 'Verifikasi Identitas', icon: FileCheck },
+  { to: ROUTES.PORTAL_PAYMENTS, label: 'Riwayat Pembayaran', icon: CreditCard },
+  { to: ROUTES.PORTAL_NOTIFICATIONS, label: 'Notifikasi', icon: Bell },
+];
+
+// Menu untuk Penyewa Aktif: layanan penghuni lengkap.
+const TENANT_LINKS = [
+  { to: ROUTES.PORTAL_DASHBOARD, label: 'Beranda', icon: Home, end: true },
   { to: ROUTES.PORTAL_LEASE, label: 'Masa Sewa', icon: KeyRound },
-  { to: ROUTES.PORTAL_PAYMENTS, label: 'Transaksi & Bukti', icon: CreditCard },
-  { to: ROUTES.PORTAL_REFUNDS, label: 'Pengajuan Refund', icon: RotateCcw },
+  { to: ROUTES.PORTAL_PAYMENTS, label: 'Riwayat Pembayaran', icon: CreditCard },
   { to: ROUTES.PORTAL_BILLS, label: 'Tagihan Layanan', icon: Receipt },
   { to: ROUTES.PORTAL_COMPLAINTS, label: 'Pengaduan', icon: MessageSquareWarning },
+  { to: ROUTES.PORTAL_REFUNDS, label: 'Pengajuan Refund', icon: RotateCcw },
+  { to: ROUTES.PORTAL_IDENTITY, label: 'Identitas', icon: FileCheck },
   { to: ROUTES.PORTAL_NOTIFICATIONS, label: 'Notifikasi', icon: Bell },
 ];
 
@@ -32,6 +41,7 @@ export function PortalLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const roleLabel = isActiveTenant ? 'Penyewa Aktif' : 'Calon Penyewa';
+  const PORTAL_LINKS = isActiveTenant ? TENANT_LINKS : PROSPECT_LINKS;
 
   return (
     <div className="app-shell">
@@ -183,18 +193,27 @@ export function PortalLayout() {
           <Home size={18} />
           <span>Beranda</span>
         </NavLink>
-        <NavLink to={ROUTES.PORTAL_LEASE} className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}>
-          <KeyRound size={18} />
-          <span>Sewa</span>
-        </NavLink>
+        {isActiveTenant ? (
+          <NavLink to={ROUTES.PORTAL_LEASE} className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}>
+            <KeyRound size={18} />
+            <span>Sewa</span>
+          </NavLink>
+        ) : (
+          <NavLink to={ROUTES.PORTAL_IDENTITY} className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}>
+            <FileCheck size={18} />
+            <span>Identitas</span>
+          </NavLink>
+        )}
         <NavLink to={ROUTES.PORTAL_PAYMENTS} className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}>
           <CreditCard size={18} />
           <span>Bayar</span>
         </NavLink>
-        <NavLink to={ROUTES.PORTAL_BILLS} className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}>
-          <Receipt size={18} />
-          <span>Tagihan</span>
-        </NavLink>
+        {isActiveTenant && (
+          <NavLink to={ROUTES.PORTAL_BILLS} className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}>
+            <Receipt size={18} />
+            <span>Tagihan</span>
+          </NavLink>
+        )}
       </nav>
     </div>
   );

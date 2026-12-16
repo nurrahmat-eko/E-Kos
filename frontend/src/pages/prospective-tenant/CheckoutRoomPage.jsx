@@ -79,11 +79,11 @@ export function CheckoutRoomPage() {
     e.preventDefault();
     setErrorInfo(null);
     if (!ruleAgreed) {
-      setErrorInfo({ message: 'Anda wajib menyetujui Peraturan Kos terlebih dahulu (BR-15).' });
+      setErrorInfo({ message: 'Anda wajib menyetujui Peraturan Kos terlebih dahulu.' });
       return;
     }
     if (!proofFile) {
-      setErrorInfo({ message: 'Bukti pembayaran simulasi wajib diunggah (JPG/PNG/PDF, maks. 5 MB).' });
+      setErrorInfo({ message: 'Bukti pembayaran wajib diunggah (JPG/PNG/PDF, maks. 5 MB).' });
       return;
     }
     submitMutation.mutate({
@@ -142,7 +142,7 @@ export function CheckoutRoomPage() {
               <strong style={{ fontSize: '0.92rem' }}>
                 2. Persetujuan Peraturan Kos (Versi v{houseRule?.version ?? 1})
               </strong>
-              <span className="badge badge-info">Wajib (BR-15)</span>
+              <span className="badge badge-info">Wajib</span>
             </div>
             <div className="card-subtle" style={{ maxHeight: 160, overflowY: 'auto', fontSize: '0.8rem', whiteSpace: 'pre-line' }}>
               {houseRule?.content || 'Memuat peraturan kos...'}
@@ -159,20 +159,20 @@ export function CheckoutRoomPage() {
           </div>
 
           <div className="card stack-sm">
-            <strong style={{ fontSize: '0.92rem' }}>3. Metode Simulasi & Bukti Pembayaran</strong>
+            <strong style={{ fontSize: '0.92rem' }}>3. Metode & Bukti Pembayaran</strong>
             <label className="field">
-              <span className="field-label">Metode Pembayaran Simulasi</span>
+              <span className="field-label">Metode Pembayaran</span>
               <select
                 className="select"
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value)}
               >
-                <option value={PAYMENT_METHOD.TRANSFER_BANK}>Transfer Bank (Simulasi)</option>
-                <option value={PAYMENT_METHOD.EWALLET}>Dompet Digital (Simulasi)</option>
+                <option value={PAYMENT_METHOD.TRANSFER_BANK}>Transfer Bank</option>
+                <option value={PAYMENT_METHOD.EWALLET}>Dompet Digital</option>
               </select>
             </label>
             <FileUpload
-              label="Unggah Bukti Pembayaran Simulasi"
+              label="Unggah Bukti Pembayaran"
               file={proofFile}
               onChange={setProofFile}
               allowPdf
@@ -210,7 +210,7 @@ export function CheckoutRoomPage() {
             {submitMutation.isPending
               ? 'Mengirim Pembayaran...'
               : ruleAgreed
-                ? 'Kirim Pembayaran Simulasi'
+                ? 'Kirim Pembayaran'
                 : 'Centang Peraturan Kos Terlebih Dahulu'}
           </button>
         </div>

@@ -66,9 +66,9 @@ export function AdminPaymentsPage() {
     <div className="stack-lg">
       <div className="row-between">
         <div className="stack-xs">
-          <h1 style={{ fontSize: '1.55rem' }}>Verifikasi Pembayaran Simulasi</h1>
+          <h1 style={{ fontSize: '1.55rem' }}>Verifikasi Pembayaran</h1>
           <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Target tinjauan 24 jam. Penolakan wajib memilih salah satu dari 3 alasan sah (SRS-4.4).
+            Target tinjauan 24 jam. Penolakan wajib memilih salah satu dari 3 alasan yang tersedia.
           </p>
         </div>
 

@@ -36,7 +36,7 @@ export function MyLeasePage() {
         <div className="stack-xs">
           <h1 style={{ fontSize: '1.55rem' }}>Masa Sewa Saya</h1>
           <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Perhitungan masa sewa menggunakan bulan kalender penuh pada zona waktu WIB (BR-02).
+            Perhitungan masa sewa menggunakan bulan kalender penuh pada zona waktu WIB.
           </p>
         </div>
         {active && (
@@ -95,7 +95,7 @@ export function MyLeasePage() {
           )}
 
           <div className="alert alert-info">
-            Perpanjangan tetap diizinkan meskipun dokumen identitas Anda sedang diminta pembaruan oleh Admin (BR-08), selama tidak ada transaksi perpanjangan pending atau refund aktif.
+            Perpanjangan tetap diizinkan meskipun dokumen identitas Anda sedang diminta pembaruan oleh Admin, selama tidak ada transaksi perpanjangan pending atau refund aktif.
           </div>
         </div>
       ) : (

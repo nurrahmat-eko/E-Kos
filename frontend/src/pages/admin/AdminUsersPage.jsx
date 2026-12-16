@@ -79,7 +79,7 @@ export function AdminUsersPage() {
         <div className="stack-xs">
           <h1 style={{ fontSize: '1.55rem' }}>Kelola Akun Pengguna</h1>
           <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Reset kata sandi menghasilkan sandi sementara tampil satu kali dan memaksa pengguna menggantinya saat login (SRS-1.2).
+            Reset kata sandi menghasilkan sandi sementara tampil satu kali dan memaksa pengguna menggantinya saat login.
           </p>
         </div>
 

@@ -33,7 +33,7 @@ export function MyBillsPage() {
       setProofFile(null);
       setFeedback({
         type: 'success',
-        text: 'Pembayaran tagihan simulasi berhasil dikirim dan menunggu verifikasi Admin.',
+        text: 'Pembayaran tagihan berhasil dikirim dan menunggu verifikasi Admin.',
       });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['bills', 'me'] }),
@@ -76,7 +76,7 @@ export function MyBillsPage() {
       <div className="stack-xs">
         <h1 style={{ fontSize: '1.55rem' }}>Tagihan Layanan Tambahan</h1>
         <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-          Pembayaran tagihan layanan tidak memerlukan centang peraturan kos (K-10) dan tetap dapat dilunasi mantan penyewa.
+          Pembayaran tagihan layanan tidak memerlukan persetujuan peraturan kos dan tetap dapat dilunasi mantan penyewa.
         </p>
       </div>
 
@@ -157,10 +157,10 @@ export function MyBillsPage() {
                 {payingBillId === bill.id && (
                   <form className="card-subtle stack-sm" onSubmit={handlePaySubmit}>
                     <label className="field">
-                      <span className="field-label">Metode Simulasi</span>
+                      <span className="field-label">Metode Pembayaran</span>
                       <select className="select" value={method} onChange={(e) => setMethod(e.target.value)}>
-                        <option value={PAYMENT_METHOD.TRANSFER_BANK}>Transfer Bank (Simulasi)</option>
-                        <option value={PAYMENT_METHOD.EWALLET}>Dompet Digital (Simulasi)</option>
+                        <option value={PAYMENT_METHOD.TRANSFER_BANK}>Transfer Bank</option>
+                        <option value={PAYMENT_METHOD.EWALLET}>Dompet Digital</option>
                       </select>
                     </label>
                     <FileUpload

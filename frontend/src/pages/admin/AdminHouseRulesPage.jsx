@@ -43,7 +43,7 @@ export function AdminHouseRulesPage() {
         <div className="stack-xs">
           <h1 style={{ fontSize: '1.55rem' }}>Peraturan Kos Berversi</h1>
           <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Setiap pembaruan membuat versi baru (v{currentVersion + 1}) agar persetujuan historis tetap merujuk versi saat itu (SRS-2.2).
+            Setiap pembaruan membuat versi baru (v{currentVersion + 1}) agar persetujuan lama tetap merujuk versi saat itu.
           </p>
         </div>
         {currentVersion > 0 && <span className="badge badge-success">Versi Aktif v{currentVersion}</span>}

@@ -73,11 +73,11 @@ export function RenewalPage() {
     e.preventDefault();
     setError(null);
     if (!ruleAgreed) {
-      setError('Anda wajib mencentang persetujuan Peraturan Kos sebelum memperpanjang sewa (K-10).');
+      setError('Anda wajib mencentang persetujuan Peraturan Kos sebelum memperpanjang sewa.');
       return;
     }
     if (!proofFile) {
-      setError('Bukti pembayaran simulasi wajib dilampirkan.');
+      setError('Bukti pembayaran wajib dilampirkan.');
       return;
     }
     renewalMutation.mutate({
@@ -95,7 +95,7 @@ export function RenewalPage() {
           Perpanjangan Masa Sewa · Kamar {activeLease.room?.roomNumber}
         </h1>
         <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-          Tanggal akhir saat ini: <strong>{formatDateWIB(activeLease.endDate)}</strong> · Tarif mengikuti harga & diskon terkini (BR-18).
+          Tanggal akhir saat ini: <strong>{formatDateWIB(activeLease.endDate)}</strong> · Tarif mengikuti harga & diskon terkini.
         </p>
       </div>
 
@@ -131,10 +131,10 @@ export function RenewalPage() {
           </label>
 
           <label className="field">
-            <span className="field-label">Metode Simulasi</span>
+            <span className="field-label">Metode Pembayaran</span>
             <select className="select" value={method} onChange={(e) => setMethod(e.target.value)}>
-              <option value={PAYMENT_METHOD.TRANSFER_BANK}>Transfer Bank (Simulasi)</option>
-              <option value={PAYMENT_METHOD.EWALLET}>Dompet Digital (Simulasi)</option>
+              <option value={PAYMENT_METHOD.TRANSFER_BANK}>Transfer Bank</option>
+              <option value={PAYMENT_METHOD.EWALLET}>Dompet Digital</option>
             </select>
           </label>
 

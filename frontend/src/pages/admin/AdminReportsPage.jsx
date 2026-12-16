@@ -67,7 +67,7 @@ export function AdminReportsPage() {
         <div className="stack-xs">
           <h1 style={{ fontSize: '1.55rem' }}>Laporan & Ekspor</h1>
           <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Filter lengkap dan ekspor format CSV serta PDF sesuai K-14 (membedakan sewa aplikasi vs dibuat manual).
+            Filter lengkap dan ekspor format CSV serta PDF (membedakan sewa dari aplikasi dan sewa manual).
           </p>
         </div>
         <div className="row" style={{ gap: '0.5rem' }}>

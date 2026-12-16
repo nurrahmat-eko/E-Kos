@@ -7,7 +7,7 @@ import { extractApiError } from '@/utils/error.util';
 import { RoomIllustration } from '@/components/ui/RoomIllustration';
 
 export function LoginPage() {
-  const { login, enterPreviewSession, sessionNotice, clearSessionNotice } = useAuth();
+  const { login, sessionNotice, clearSessionNotice } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState('');
@@ -36,11 +36,6 @@ export function LoginPage() {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const handlePreview = (persona, target) => {
-    enterPreviewSession(persona);
-    navigate(target, { replace: true });
   };
 
   return (
@@ -106,39 +101,8 @@ export function LoginPage() {
           </form>
 
           <p className="text-muted" style={{ fontSize: '0.76rem' }}>
-            Lupa kata sandi? Hubungi Admin kos untuk mendapatkan kata sandi sementara (SRS-1.2).
+            Lupa kata sandi? Hubungi Admin kos untuk mendapatkan kata sandi sementara.
           </p>
-
-          {import.meta.env.DEV && (
-            <div className="card-subtle stack-xs" style={{ marginTop: '0.25rem' }}>
-              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--color-secondary)' }}>
-                Mode Pratinjau UI Lokal (jika backend belum aktif)
-              </span>
-              <div className="segmented segmented-3">
-                <button
-                  type="button"
-                  className="segmented-btn"
-                  onClick={() => handlePreview('prospective', ROUTES.PORTAL_DASHBOARD)}
-                >
-                  Calon
-                </button>
-                <button
-                  type="button"
-                  className="segmented-btn"
-                  onClick={() => handlePreview('tenant', ROUTES.PORTAL_DASHBOARD)}
-                >
-                  Penyewa
-                </button>
-                <button
-                  type="button"
-                  className="segmented-btn"
-                  onClick={() => handlePreview('admin', ROUTES.ADMIN_DASHBOARD)}
-                >
-                  Admin
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>

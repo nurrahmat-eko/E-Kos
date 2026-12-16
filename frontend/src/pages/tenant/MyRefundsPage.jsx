@@ -65,7 +65,7 @@ export function MyRefundsPage() {
       return;
     }
     if (reason.trim().length < 10) {
-      setError('Alasan pengajuan refund minimal 10 karakter (SRS-7.1).');
+      setError('Alasan pengajuan refund minimal 10 karakter.');
       return;
     }
     createMutation.mutate({
@@ -83,7 +83,7 @@ export function MyRefundsPage() {
         <div className="stack-xs">
           <h1 style={{ fontSize: '1.55rem' }}>Pengajuan Refund Sewa</h1>
           <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Berlaku maksimal 24 jam sejak pembayaran sewa disetujui; pengajuan ulang maksimal 1x dalam 24 jam jika ditolak karena data tujuan (BR-14).
+            Berlaku maksimal 24 jam sejak pembayaran sewa disetujui; pengajuan ulang maksimal 1x dalam 24 jam jika ditolak karena data tujuan.
           </p>
         </div>
         {isActiveTenant && (

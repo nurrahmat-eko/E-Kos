@@ -49,7 +49,7 @@ export function MyComplaintsPage() {
         <div className="stack-xs">
           <h1 style={{ fontSize: '1.55rem' }}>Pengaduan Penghuni</h1>
           <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Laporkan kendala fasilitas kamar dan pantau catatan tindak lanjut dari Admin (BR-17).
+            Laporkan kendala fasilitas kamar dan pantau catatan tindak lanjut dari Admin.
           </p>
         </div>
         {isActiveTenant && (

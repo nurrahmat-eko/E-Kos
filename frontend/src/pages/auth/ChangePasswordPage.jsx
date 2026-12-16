@@ -43,7 +43,7 @@ export function ChangePasswordPage() {
       <div className="card-lg stack-md" style={{ maxWidth: 460, margin: '0 auto' }}>
         <div className="alert alert-warning">
           <div>
-            <strong>Wajib Ganti Kata Sandi (SRS-1.2)</strong> — Kata sandi Anda baru saja direset oleh Admin. Buat kata sandi baru untuk membuka kembali seluruh fitur portal.
+            <strong>Wajib Ganti Kata Sandi</strong> — Kata sandi Anda baru saja direset oleh Admin. Buat kata sandi baru untuk membuka kembali seluruh fitur portal.
           </div>
         </div>
 

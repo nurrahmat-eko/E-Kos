@@ -81,7 +81,7 @@ export function AdminPricingPage() {
       <div className="stack-xs">
         <h1 style={{ fontSize: '1.55rem' }}>Harga Bulanan & Diskon Periode</h1>
         <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-          Nominal disimpan sebagai bilangan bulat Rupiah (BR-03). Perubahan hanya berlaku untuk transaksi baru dan tercatat di AuditLog.
+          Nominal disimpan sebagai bilangan bulat Rupiah. Perubahan hanya berlaku untuk transaksi baru dan tercatat di AuditLog.
         </p>
       </div>
 

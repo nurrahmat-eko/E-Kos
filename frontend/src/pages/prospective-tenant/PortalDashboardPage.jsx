@@ -28,6 +28,8 @@ export function PortalDashboardPage() {
   );
   const notifications = notifQuery.data?.items ?? [];
   const daysLeft = activeLease ? getDaysRemaining(activeLease.endDate) : 0;
+  const identityApproved = identityStatus === IDENTITY_STATUS.APPROVED;
+  const currentStep = identityApproved ? 2 : 1;
 
   return (
     <div className="stack-lg">
@@ -79,28 +81,53 @@ export function PortalDashboardPage() {
       ) : (
         <div className="card-lg stack-md">
           <div className="row-between">
-            <strong>Progres Penyewaan Langsung</strong>
+            <strong>Langkah Menyewa Kamar</strong>
             <StatusBadge status={identityStatus} />
           </div>
-          <div className="progress-track">
-            <div
-              className="progress-fill"
-              style={{ width: identityStatus === IDENTITY_STATUS.APPROVED ? '66%' : '33%' }}
-            />
-          </div>
-          <p className="text-muted" style={{ fontSize: '0.86rem' }}>
-            {identityStatus === IDENTITY_STATUS.APPROVED
-              ? 'Identitas Anda sudah disetujui! Silakan pilih kamar Tersedia di katalog untuk melanjutkan penyewaan.'
-              : 'Unggah data & dokumen identitas terlebih dahulu agar Admin dapat memverifikasi akun Anda.'}
-          </p>
-          <div className="grid-2">
-            <Link to={ROUTES.PORTAL_IDENTITY} className="btn btn-outline btn-block">
-              Status Identitas
-            </Link>
-            <Link to={ROUTES.ROOMS} className="btn btn-primary btn-block">
-              Jelajahi Kamar <ArrowRight size={15} />
-            </Link>
-          </div>
+
+          <ol className="stack-sm" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+            {[
+              { n: 1, title: 'Verifikasi identitas', desc: 'Unggah KTP agar Admin dapat memeriksa akun Anda.', done: identityApproved },
+              { n: 2, title: 'Pilih kamar & bayar', desc: 'Pilih kamar yang tersedia, lalu unggah bukti pembayaran.', done: false },
+              { n: 3, title: 'Menunggu persetujuan Admin', desc: 'Setelah disetujui, kamar Anda aktif dan menu penghuni terbuka.', done: false },
+            ].map((step) => {
+              const isCurrent = step.n === currentStep;
+              return (
+                <li
+                  key={step.n}
+                  className="card-subtle row"
+                  style={{ gap: '0.75rem', opacity: step.n > currentStep ? 0.6 : 1 }}
+                >
+                  <span className={`badge ${step.done ? 'badge-success' : isCurrent ? 'badge-info' : 'badge-neutral'}`}>
+                    {step.done ? '✓' : step.n}
+                  </span>
+                  <div className="stack-xs">
+                    <strong style={{ fontSize: '0.9rem' }}>{step.title}</strong>
+                    <span className="text-muted" style={{ fontSize: '0.78rem' }}>{step.desc}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+
+          {identityStatus === IDENTITY_STATUS.PENDING_VERIFICATION ? (
+            <div className="alert alert-warning">
+              Dokumen Anda sedang diperiksa Admin. Sambil menunggu, Anda sudah bisa melihat katalog kamar.
+            </div>
+          ) : null}
+
+          <Link
+            to={identityApproved ? ROUTES.ROOMS : ROUTES.PORTAL_IDENTITY}
+            className="btn btn-primary btn-block"
+          >
+            {identityApproved ? (
+              <>Pilih Kamar <ArrowRight size={15} /></>
+            ) : identityStatus === IDENTITY_STATUS.PENDING_VERIFICATION ? (
+              'Lihat Status Verifikasi'
+            ) : (
+              'Mulai Verifikasi Identitas'
+            )}
+          </Link>
         </div>
       )}
 

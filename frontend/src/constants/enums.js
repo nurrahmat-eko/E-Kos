@@ -109,8 +109,8 @@ export const STATUS_META = {
   INITIAL_RENT: { label: 'Sewa Awal', variant: 'info' },
   RENEWAL: { label: 'Perpanjangan', variant: 'info' },
   SERVICE_BILL: { label: 'Tagihan Layanan', variant: 'neutral' },
-  TRANSFER_BANK: { label: 'Transfer Bank (Simulasi)', variant: 'neutral' },
-  EWALLET: { label: 'Dompet Digital (Simulasi)', variant: 'neutral' },
+  TRANSFER_BANK: { label: 'Transfer Bank', variant: 'neutral' },
+  EWALLET: { label: 'Dompet Digital', variant: 'neutral' },
 
   // Refund
   PENDING_REVIEW: { label: 'Menunggu Tinjauan', variant: 'warning' },

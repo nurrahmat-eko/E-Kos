@@ -60,7 +60,7 @@ export function MyPaymentsPage() {
         <div className="stack-xs">
           <h1 style={{ fontSize: '1.55rem' }}>Riwayat Transaksi & Bukti</h1>
           <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Seluruh percobaan pembayaran tersimpan permanen. Transaksi Menunggu Verifikasi dapat dibatalkan mandiri (BR-12).
+            Seluruh percobaan pembayaran tersimpan permanen. Transaksi Menunggu Verifikasi dapat dibatalkan mandiri.
           </p>
         </div>
 
@@ -161,7 +161,7 @@ export function MyPaymentsPage() {
       <ConfirmDialog
         open={Boolean(confirmCancelId)}
         title="Batalkan Pembayaran Menunggu Verifikasi?"
-        message="Pembatalan mandiri (BR-12) akan mengembalikan status kamar menjadi Tersedia (sewa awal), tagihan kembali Belum Dibayar/Terlambat, atau mengakhiri sewa jika perpanjangan sudah melewati batas waktu."
+        message="Pembatalan mandiri akan mengembalikan status kamar menjadi Tersedia (sewa awal), tagihan kembali Belum Dibayar/Terlambat, atau mengakhiri sewa jika perpanjangan sudah melewati batas waktu."
         confirmLabel="Ya, Batalkan"
         variant="danger"
         isPending={cancelMutation.isPending}

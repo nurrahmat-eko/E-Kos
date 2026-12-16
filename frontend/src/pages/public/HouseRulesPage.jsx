@@ -65,7 +65,7 @@ export function HouseRulesPage() {
         </div>
 
         <div className="card-subtle" style={{ fontSize: '0.82rem' }}>
-          Persetujuan terhadap peraturan kos versi aktif ini wajib dicentang sebelum mengirim simulasi pembayaran sewa awal maupun perpanjangan masa sewa (BR-15).
+          Persetujuan terhadap peraturan kos versi aktif ini wajib dicentang sebelum mengirim pembayaran sewa awal maupun perpanjangan masa sewa.
         </div>
       </div>
     </div>

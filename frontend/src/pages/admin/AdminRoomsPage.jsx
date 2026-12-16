@@ -219,7 +219,7 @@ export function AdminRoomsPage() {
         <div className="stack-xs">
           <h1 style={{ fontSize: '1.55rem' }}>Kelola Kamar & Tipe Kamar</h1>
           <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Status <strong>Terkunci</strong> hanya diatur sistem; kamar dengan sewa aktif tidak dapat diubah manual (SRS-2.2).
+            Status <strong>Terkunci</strong> hanya diatur sistem; kamar dengan sewa aktif tidak dapat diubah manual.
           </p>
         </div>
 

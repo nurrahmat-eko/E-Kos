@@ -103,7 +103,7 @@ export function ReceiptPage() {
               letterSpacing: '0.04em',
             }}
           >
-            {receipt.label || 'TRANSAKSI SIMULASI (MVP)'} — BUKAN TRANSAKSI UANG SUNGGUHAN
+            {receipt.label || 'BUKTI PEMBAYARAN DEMO'} — BUKAN TRANSAKSI UANG SUNGGUHAN
           </div>
         )}
 

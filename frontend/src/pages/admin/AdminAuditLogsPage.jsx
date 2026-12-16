@@ -41,7 +41,7 @@ export function AdminAuditLogsPage() {
       <div className="stack-xs">
         <h1 style={{ fontSize: '1.55rem' }}>Catatan Aktivitas (Audit Log)</h1>
         <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-          Bersifat append-only (tidak pernah diubah/dihapus) dengan stempel waktu WIB dan pelaku aksi (BR-21).
+          Bersifat append-only (tidak pernah diubah/dihapus) dengan stempel waktu WIB dan pelaku aksi.
         </p>
       </div>
 

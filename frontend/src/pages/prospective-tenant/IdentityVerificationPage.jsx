@@ -105,7 +105,7 @@ export function IdentityVerificationPage() {
           <div className="stack-xs">
             <strong>Identitas Ditolak Final</strong>
             {current?.reason && <div>Alasan: {current.reason}</div>}
-            <div>Silakan hubungi Admin secara langsung (K-04).</div>
+            <div>Silakan hubungi Admin secara langsung.</div>
           </div>
         </div>
       )}

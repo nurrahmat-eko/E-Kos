@@ -45,7 +45,7 @@ export function NotificationsPage() {
         <div className="stack-xs">
           <h1 style={{ fontSize: '1.55rem' }}>Notifikasi Portal</h1>
           <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Pengingat masa sewa (H-7 & H-3), tagihan, serta perubahan status transaksi Anda (BR-20).
+            Pengingat masa sewa (H-7 & H-3), tagihan, serta perubahan status transaksi Anda.
           </p>
         </div>
         <button
