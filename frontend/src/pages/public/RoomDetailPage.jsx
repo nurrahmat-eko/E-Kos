@@ -10,7 +10,7 @@ import { extractApiError } from '@/utils/error.util';
 import { ROUTES } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { RoomIllustration } from '@/components/ui/RoomIllustration';
+import { RoomMedia } from '@/components/ui/RoomMedia';
 
 export function RoomDetailPage() {
   const { id } = useParams();
@@ -147,16 +147,13 @@ export function RoomDetailPage() {
       <div className="grid-split">
         <div className="stack-md">
           <div className="card stack-sm" style={{ padding: '0.6rem' }}>
-            <div style={{ borderRadius: 'var(--radius-sm)', overflow: 'hidden', aspectRatio: '16 / 10' }}>
-              {photos[activePhotoIdx] ? (
-                <img
-                  src={resolvePublicFileUrl(photos[activePhotoIdx])}
-                  alt={`Kamar ${room.roomNumber}`}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-              ) : (
-                <RoomIllustration accent="#E9D9C8" label={`Kamar ${room.roomNumber}`} />
-              )}
+            <div className="room-card-media" style={{ borderRadius: 'var(--radius-sm)' }}>
+              <RoomMedia
+                photoUrl={photos[activePhotoIdx]}
+                alt={`Kamar ${room.roomNumber}`}
+                label={`Kamar ${room.roomNumber}`}
+                seed={room.id || room.roomNumber}
+              />
             </div>
             {photos.length > 1 && (
               <div className="row" style={{ overflowX: 'auto' }}>

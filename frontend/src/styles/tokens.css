@@ -35,7 +35,7 @@
   --color-neutral-bg: #efeae4;
 
   /* Tipografi */
-  --font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+  --font-display: 'Lora', Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
   --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
 

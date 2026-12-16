@@ -4,14 +4,11 @@ import { ArrowRight, CheckCircle2, ShieldCheck, Sparkles } from 'lucide-react';
 import { ROUTES } from '@/routes/routePaths';
 import { KOS_PROFILE } from '@/constants/kosProfile';
 import { listPublicRooms } from '@/features/rooms/rooms.api';
-import { resolvePublicFileUrl } from '@/services/fileService';
 import { ROOM_STATUS } from '@/constants/enums';
 import { formatIDR } from '@/utils/currency.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { RoomIllustration } from '@/components/ui/RoomIllustration';
-
-const ACCENTS = ['#E9D9C8', '#DCE6DE', '#EDE3D4', '#E6DED5'];
+import { RoomMedia } from '@/components/ui/RoomMedia';
 
 export function HomePage() {
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -56,16 +53,14 @@ export function HomePage() {
         </div>
 
         <div className="card-lg" style={{ padding: '0.75rem' }}>
-          <div style={{ borderRadius: 'var(--radius-md)', overflow: 'hidden', aspectRatio: '16 / 10' }}>
-            {rooms[0]?.photos?.[0] ? (
-              <img
-                src={resolvePublicFileUrl(rooms[0].photos[0])}
-                alt={`Kamar ${rooms[0].roomNumber}`}
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
-            ) : (
-              <RoomIllustration accent="#E9D9C8" label={rooms[0] ? `Kamar ${rooms[0].roomNumber}` : 'Hunian Hangat E-Kos'} />
-            )}
+          <div className="room-card-media" style={{ borderRadius: 'var(--radius-md)' }}>
+            <RoomMedia
+              photoUrl={rooms[0]?.photos?.[0]}
+              alt={rooms[0] ? `Kamar ${rooms[0].roomNumber}` : 'Hunian Hangat E-Kos'}
+              label={rooms[0] ? `Kamar ${rooms[0].roomNumber}` : 'Hunian Hangat E-Kos'}
+              seed={rooms[0]?.id || 'hero'}
+              variant={0}
+            />
           </div>
           <div className="row-between" style={{ padding: '0.9rem 0.5rem 0.25rem' }}>
             <div>
@@ -140,27 +135,21 @@ export function HomePage() {
               <Link
                 key={room.id}
                 to={`/rooms/${room.id}`}
-                className="card stack-sm"
-                style={{ padding: 0, overflow: 'hidden' }}
+                className="card room-card"
               >
-                <div style={{ position: 'relative', aspectRatio: '16 / 10' }}>
-                  {room.photos?.[0] ? (
-                    <img
-                      src={resolvePublicFileUrl(room.photos[0])}
-                      alt={`Kamar ${room.roomNumber}`}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    />
-                  ) : (
-                    <RoomIllustration
-                      accent={ACCENTS[idx % ACCENTS.length]}
-                      label={`Kamar ${room.roomNumber}`}
-                    />
-                  )}
+                <div className="room-card-media">
+                  <RoomMedia
+                    photoUrl={room.photos?.[0]}
+                    alt={`Kamar ${room.roomNumber}`}
+                    label={`Kamar ${room.roomNumber}`}
+                    seed={room.id || room.roomNumber}
+                    variant={idx}
+                  />
                   <div style={{ position: 'absolute', top: 12, left: 12 }}>
                     <StatusBadge status={room.status} />
                   </div>
                 </div>
-                <div className="stack-sm" style={{ padding: '1rem' }}>
+                <div className="room-card-body">
                   <div>
                     <div className="text-muted" style={{ fontSize: '0.76rem' }}>
                       {room.roomType?.name || 'Tipe Kamar'}
@@ -172,10 +161,7 @@ export function HomePage() {
                       <span key={fac} className="chip">{fac}</span>
                     ))}
                   </div>
-                  <div
-                    className="row-between"
-                    style={{ paddingTop: '0.6rem', borderTop: '1px solid var(--color-bg-subtle)' }}
-                  >
+                  <div className="row-between room-card-footer">
                     <div className="tabular text-primary" style={{ fontWeight: 700 }}>
                       {room.monthlyPrice ? (
                         <>

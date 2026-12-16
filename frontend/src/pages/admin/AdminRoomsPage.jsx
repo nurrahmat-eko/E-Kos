@@ -12,8 +12,8 @@ import { ROOM_STATUS } from '@/constants/enums';
 import { resolvePublicFileUrl } from '@/services/fileService';
 import { formatIDR } from '@/utils/currency.util';
 import { extractApiError } from '@/utils/error.util';
-import { validateUploadFile } from '@/utils/validation.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { MultiImageUpload } from '@/components/ui/MultiImageUpload';
 
 export function AdminRoomsPage() {
   const queryClient = useQueryClient();
@@ -116,27 +116,6 @@ export function AdminRoomsPage() {
 
   const rooms = roomsQuery.data?.items ?? [];
   const roomTypes = typesQuery.data?.items ?? [];
-
-  const handleSelectPhotos = (fileList, currentPhotos, setPhotos) => {
-    setFeedback(null);
-    const incoming = Array.from(fileList || []);
-    if (incoming.length === 0) return;
-
-    if (currentPhotos.length + incoming.length > 5) {
-      setFeedback({ type: 'danger', text: 'Maksimal 5 foto per kamar.' });
-      return;
-    }
-
-    for (const file of incoming) {
-      const check = validateUploadFile(file, { allowPdf: false });
-      if (!check.valid) {
-        setFeedback({ type: 'danger', text: `${file.name}: ${check.error}` });
-        return;
-      }
-    }
-
-    setPhotos([...currentPhotos, ...incoming]);
-  };
 
   const handleCreateRoom = (e) => {
     e.preventDefault();
@@ -270,36 +249,12 @@ export function AdminRoomsPage() {
               </button>
             </div>
 
-            <div className="field">
-              <span className="field-label">Foto Kamar (Opsional · Maks. 5 JPG/PNG, maks. 5 MB/foto)</span>
-              <input
-                type="file"
-                multiple
-                accept=".jpg,.jpeg,.png"
-                className="input"
-                onChange={(e) => {
-                  handleSelectPhotos(e.target.files, roomPhotos, setRoomPhotos);
-                  e.target.value = '';
-                }}
-              />
-              {roomPhotos.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.4rem' }}>
-                  {roomPhotos.map((file, idx) => (
-                    <span key={`${file.name}-${idx}`} className="chip" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                      {file.name}
-                      <button
-                        type="button"
-                        onClick={() => setRoomPhotos(roomPhotos.filter((_, i) => i !== idx))}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700, padding: 0, color: 'inherit' }}
-                        aria-label={`Hapus ${file.name}`}
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
+            <MultiImageUpload
+              label="Foto Kamar (Opsional)"
+              files={roomPhotos}
+              onChange={setRoomPhotos}
+              onError={(msg) => setFeedback(msg ? { type: 'danger', text: msg } : null)}
+            />
           </form>
 
           {editingRoom && (
@@ -333,36 +288,12 @@ export function AdminRoomsPage() {
                   </select>
                 </label>
               </div>
-              <div className="field">
-                <span className="field-label">Ganti Foto Kamar (Opsional · Maks. 5 JPG/PNG, menggantikan foto lama)</span>
-                <input
-                  type="file"
-                  multiple
-                  accept=".jpg,.jpeg,.png"
-                  className="input"
-                  onChange={(e) => {
-                    handleSelectPhotos(e.target.files, editRoomPhotos, setEditRoomPhotos);
-                    e.target.value = '';
-                  }}
-                />
-                {editRoomPhotos.length > 0 && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.4rem' }}>
-                    {editRoomPhotos.map((file, idx) => (
-                      <span key={`${file.name}-${idx}`} className="chip" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                        {file.name}
-                        <button
-                          type="button"
-                          onClick={() => setEditRoomPhotos(editRoomPhotos.filter((_, i) => i !== idx))}
-                          style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700, padding: 0, color: 'inherit' }}
-                          aria-label={`Hapus ${file.name}`}
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <MultiImageUpload
+                label="Ganti Foto Kamar (Opsional · menggantikan foto lama)"
+                files={editRoomPhotos}
+                onChange={setEditRoomPhotos}
+                onError={(msg) => setFeedback(msg ? { type: 'danger', text: msg } : null)}
+              />
               <div className="row" style={{ gap: '0.5rem' }}>
                 <button type="submit" className="btn btn-primary btn-sm" disabled={updateRoomMutation.isPending}>
                   {updateRoomMutation.isPending ? 'Menyimpan...' : 'Simpan Perubahan'}

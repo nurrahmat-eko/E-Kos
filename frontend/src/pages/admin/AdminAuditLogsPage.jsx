@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { listAdminAuditLogs } from '@/features/audit/audit.api';
 import { formatDateTimeWIB } from '@/utils/date.util';
+import { formatAuditAction, formatAuditEntity, formatAuditMetadata } from '@/utils/audit.util';
 import { extractApiError } from '@/utils/error.util';
 import { Pagination } from '@/components/ui/Pagination';
 
@@ -132,7 +133,7 @@ export function AdminAuditLogsPage() {
                 <th>Pelaku</th>
                 <th>Aksi</th>
                 <th>Entitas</th>
-                <th>Metadata</th>
+                <th>Keterangan</th>
               </tr>
             </thead>
             <tbody>
@@ -146,10 +147,10 @@ export function AdminAuditLogsPage() {
                       {log.actor?.name || 'SYSTEM'}
                     </span>
                   </td>
-                  <td className="font-mono" style={{ fontSize: '0.78rem' }}>{log.action}</td>
-                  <td>{log.entityType}</td>
-                  <td className="font-mono text-muted" style={{ fontSize: '0.75rem', maxWidth: 320, overflowWrap: 'anywhere' }}>
-                    {log.metadata ? JSON.stringify(log.metadata) : '—'}
+                  <td style={{ fontWeight: 600 }}>{formatAuditAction(log.action)}</td>
+                  <td>{formatAuditEntity(log.entityType)}</td>
+                  <td className="text-muted" style={{ fontSize: '0.82rem', maxWidth: 380, lineHeight: 1.55 }}>
+                    {formatAuditMetadata(log.metadata)}
                   </td>
                 </tr>
               ))}
