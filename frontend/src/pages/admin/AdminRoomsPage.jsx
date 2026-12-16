@@ -9,11 +9,11 @@ import {
   updateRoomType,
 } from '@/features/rooms/rooms.api';
 import { ROOM_STATUS } from '@/constants/enums';
-import { resolvePublicFileUrl } from '@/services/fileService';
 import { formatIDR } from '@/utils/currency.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { MultiImageUpload } from '@/components/ui/MultiImageUpload';
+import { RoomMedia } from '@/components/ui/RoomMedia';
 
 export function AdminRoomsPage() {
   const queryClient = useQueryClient();
@@ -318,21 +318,22 @@ export function AdminRoomsPage() {
                 </tr>
               </thead>
               <tbody>
-                {rooms.map((room) => {
-                  const thumbUrl = resolvePublicFileUrl(room.photos?.[0]);
-                  return (
-                    <tr key={room.id}>
-                      <td>
-                        {thumbUrl ? (
-                          <img
-                            src={thumbUrl}
-                            alt={`Kamar ${room.roomNumber}`}
-                            style={{ width: 52, height: 38, objectFit: 'cover', borderRadius: 'var(--radius-sm)' }}
-                          />
-                        ) : (
-                          <span className="text-muted" style={{ fontSize: '0.75rem' }}>—</span>
-                        )}
-                      </td>
+                {rooms.map((room, idx) => (
+                  <tr key={room.id}>
+                    <td>
+                      <div
+                        className="room-card-media"
+                        style={{ width: 56, height: 38, borderRadius: 'var(--radius-sm)' }}
+                      >
+                        <RoomMedia
+                          photoUrl={room.photos?.[0]}
+                          alt={`Kamar ${room.roomNumber}`}
+                          label={`Kamar ${room.roomNumber}`}
+                          seed={room.id || room.roomNumber}
+                          variant={idx}
+                        />
+                      </div>
+                    </td>
                       <td><strong>Kamar {room.roomNumber}</strong></td>
                       <td>
                         <div>{room.roomType?.name}</div>
@@ -373,8 +374,7 @@ export function AdminRoomsPage() {
                         </button>
                       </td>
                     </tr>
-                  );
-                })}
+                ))}
               </tbody>
             </table>
           </div>
