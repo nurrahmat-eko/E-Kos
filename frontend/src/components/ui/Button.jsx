@@ -4,6 +4,7 @@ const VARIANT_CLASSES = {
   primary: 'rk-btn--primary',
   selected: 'rk-btn--selected',
   secondary: 'rk-btn--secondary',
+  surface: 'rk-btn--surface',
   muted: 'rk-btn--muted',
   danger: 'rk-btn--danger',
   ghost: 'rk-btn--ghost',
