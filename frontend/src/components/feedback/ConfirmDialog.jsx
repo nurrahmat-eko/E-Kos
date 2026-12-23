@@ -1,3 +1,5 @@
+import { useEffect, useId } from 'react';
+
 export function ConfirmDialog({
   open,
   title,
@@ -9,23 +11,41 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }) {
+  const titleId = useId();
+  const descId = useId();
+
+  useEffect(() => {
+    if (!open || isPending) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        onCancel?.();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, isPending, onCancel]);
+
   if (!open) return null;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={descId}
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(44, 34, 30, 0.45)',
+        background: 'rgba(16, 42, 40, 0.45)',
         zIndex: 50,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         padding: '1rem',
       }}
-      onClick={onCancel}
+      onClick={() => {
+        if (!isPending) onCancel?.();
+      }}
     >
       <div
         className="card-lg stack-md"
@@ -33,8 +53,8 @@ export function ConfirmDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="stack-xs">
-          <h2 style={{ fontSize: '1.15rem' }}>{title}</h2>
-          <p className="text-muted" style={{ fontSize: '0.88rem' }}>{message}</p>
+          <h2 id={titleId} style={{ fontSize: '1.25rem' }}>{title}</h2>
+          <p id={descId} className="text-muted" style={{ fontSize: '0.88rem' }}>{message}</p>
         </div>
         <div className="row" style={{ justifyContent: 'flex-end', gap: '0.5rem' }}>
           <button
