@@ -1,24 +1,35 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Check } from 'lucide-react';
 import { getPublicRoom } from '@/features/rooms/rooms.api';
 import { resolvePublicFileUrl } from '@/services/fileService';
-import { RENTAL_DURATIONS } from '@/constants/enums';
-import { calculateTotalRent, formatIDR } from '@/utils/currency.util';
+import { RENTAL_DURATIONS, STATUS_META } from '@/constants/enums';
+import {
+  calculateEffectiveMonthlyPrice,
+  calculateTotalRent,
+  formatIDR,
+} from '@/utils/currency.util';
 import { getRentActionState } from '@/utils/rentAction.util';
 import { extractApiError } from '@/utils/error.util';
 import { ROUTES } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
-import { StatusBadge } from '@/components/ui/StatusBadge';
-import { RoomIllustration } from '@/components/ui/RoomIllustration';
+import { ArchImage } from '@/components/ui/ArchImage';
+import { Button } from '@/components/ui/Button';
+import { Skeleton } from '@/components/feedback/Skeleton';
+import { ErrorState } from '@/components/feedback/ErrorState';
 
 export function RoomDetailPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { user, isActiveTenant, identityStatus } = useAuth();
   const [duration, setDuration] = useState(6);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const [descExpanded, setDescExpanded] = useState(false);
+
+  useEffect(() => {
+    setActivePhotoIdx(0);
+    setDescExpanded(false);
+    setDuration(6);
+  }, [id]);
 
   const { data: room, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['public', 'rooms', id],
@@ -27,48 +38,61 @@ export function RoomDetailPage() {
   });
 
   if (isLoading) {
-    return (
-      <div className="container page-section">
-        <div className="card" style={{ textAlign: 'center', padding: '2.5rem' }}>
-          Memuat detail kamar...
-        </div>
-      </div>
-    );
+    return <Skeleton rows={3} mediaHeight={260} />;
   }
 
   if (isError || !room) {
     return (
-      <div className="container page-section stack-md">
-        <Link to={ROUTES.ROOMS} className="row text-primary" style={{ fontSize: '0.86rem', fontWeight: 600 }}>
-          <ArrowLeft size={16} /> Kembali ke Katalog
-        </Link>
-        <div className="alert alert-danger row-between">
-          <span>{extractApiError(error).message}</span>
-          <button type="button" className="btn btn-sm btn-outline" onClick={() => refetch()}>
-            Coba Lagi
-          </button>
+      <>
+        <div className="rk-top-bar">
+          <Button variant="surface" size="sm" to={ROUTES.ROOMS}>
+            ‹ Rak kunci
+          </Button>
         </div>
-      </div>
+        <ErrorState
+          message={error ? extractApiError(error).message : 'Kamar tidak ditemukan.'}
+          onRetry={() => refetch()}
+        />
+      </>
     );
   }
 
   const discountMap = Object.fromEntries(
     (room.discounts || []).map((d) => [d.durationMonths, d.discountPercent])
   );
-  const simItem = (room.priceSimulation || []).find((s) => s.durationMonths === duration);
-  const simTotal = simItem ? (simItem.total ?? simItem.totalAmount) : undefined;
   const hasPrice = typeof room.monthlyPrice === 'number' && room.monthlyPrice > 0;
-  const pricing =
-    simItem && typeof simTotal === 'number'
-      ? {
-          subtotal: room.monthlyPrice * duration,
-          discountPercent: simItem.discountPercent,
-          discountAmount: room.monthlyPrice * duration - simTotal,
-          total: simTotal,
-        }
-      : calculateTotalRent(room.monthlyPrice || 0, duration, discountMap[duration] || 0);
 
+  const computePricing = (months) => {
+    const simItem = (room.priceSimulation || []).find(
+      (s) => s.durationMonths === months
+    );
+    const simTotal = simItem ? (simItem.total ?? simItem.totalAmount) : undefined;
+    if (simItem && typeof simTotal === 'number') {
+      const subtotal = room.monthlyPrice * months;
+      return {
+        subtotal,
+        discountPercent: Number(simItem.discountPercent || 0),
+        discountAmount: subtotal - simTotal,
+        total: simTotal,
+      };
+    }
+    return calculateTotalRent(
+      room.monthlyPrice || 0,
+      months,
+      discountMap[months] || 0
+    );
+  };
+
+  const pricing = computePricing(duration);
   const photos = room.photos || [];
+  const statusLabel = STATUS_META[room.status]?.label || room.status;
+  const metaParts = [
+    room.roomType?.name,
+    ...(room.roomType?.facilities || []),
+  ].filter(Boolean);
+  const description = String(room.roomType?.description || '').trim();
+  const isLongDesc = description.length > 120;
+
   const rentAction = getRentActionState({
     room,
     user,
@@ -77,186 +101,136 @@ export function RoomDetailPage() {
     duration,
   });
 
-  const renderActionCta = () => {
-    const btnClass =
-      rentAction.variant === 'selected'
-        ? 'btn btn-secondary btn-block'
-        : rentAction.variant === 'secondary'
-          ? 'btn btn-outline btn-block'
-          : rentAction.variant === 'muted'
-            ? 'btn btn-outline btn-block'
-            : 'btn btn-primary btn-block';
-
-    if (rentAction.disabled) {
-      return (
-        <button type="button" className={btnClass} disabled>
-          {rentAction.label}
-        </button>
-      );
-    }
-
-    if (rentAction.kind === 'ready') {
-      return (
-        <button
-          type="button"
-          className={btnClass}
-          onClick={() => navigate(rentAction.to)}
-        >
-          {rentAction.label}
-        </button>
-      );
-    }
-
-    return (
-      <Link to={rentAction.to} className={btnClass}>
-        {rentAction.label}
-      </Link>
-    );
-  };
-
   return (
-    <div className="container page-section stack-md">
-      <Link to={ROUTES.ROOMS} className="row text-primary" style={{ fontSize: '0.86rem', fontWeight: 600, width: 'fit-content' }}>
-        <ArrowLeft size={16} /> Kembali ke Katalog Kamar
-      </Link>
-
-      <div className="grid-split">
-        <div className="stack-md">
-          <div className="card stack-sm" style={{ padding: '0.6rem' }}>
-            <div style={{ borderRadius: 'var(--radius-sm)', overflow: 'hidden', aspectRatio: '16 / 10' }}>
-              {photos[activePhotoIdx] ? (
-                <img
-                  src={resolvePublicFileUrl(photos[activePhotoIdx])}
-                  alt={`Kamar ${room.roomNumber}`}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-              ) : (
-                <RoomIllustration accent="#E9D9C8" label={`Kamar ${room.roomNumber}`} />
-              )}
-            </div>
-            {photos.length > 1 && (
-              <div className="row" style={{ overflowX: 'auto' }}>
-                {photos.map((p, idx) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setActivePhotoIdx(idx)}
-                    style={{
-                      padding: 0,
-                      border: idx === activePhotoIdx ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
-                      borderRadius: 8,
-                      overflow: 'hidden',
-                      width: 68,
-                      height: 48,
-                      cursor: 'pointer',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <img src={resolvePublicFileUrl(p)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="card stack-md">
-            <div className="row-between">
-              <div>
-                <div className="text-muted" style={{ fontSize: '0.8rem' }}>
-                  {room.roomType?.name}
-                </div>
-                <h1 style={{ fontSize: '1.65rem', marginTop: '0.2rem' }}>Kamar {room.roomNumber}</h1>
-              </div>
-              <StatusBadge status={room.status} />
-            </div>
-
-            {room.roomType?.description && (
-              <p className="text-muted" style={{ fontSize: '0.9rem' }}>
-                {room.roomType.description}
-              </p>
-            )}
-
-            <div className="stack-xs">
-              <strong style={{ fontSize: '0.88rem' }}>Fasilitas Kamar</strong>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
-                {(room.roomType?.facilities || []).length > 0 ? (
-                  room.roomType.facilities.map((fac) => (
-                    <span key={fac} className="chip">
-                      <Check size={12} /> {fac}
-                    </span>
-                  ))
-                ) : (
-                  <span className="text-muted" style={{ fontSize: '0.82rem' }}>Belum ada daftar fasilitas.</span>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Ringkasan Harga */}
-        <div className="card-lg stack-md">
-          <div>
-            <div className="text-muted" style={{ fontSize: '0.78rem' }}>Harga Bulanan</div>
-            <div className="tabular text-primary" style={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {hasPrice ? (
-                <>
-                  {formatIDR(room.monthlyPrice)}
-                  <span className="text-muted" style={{ fontSize: '0.85rem', fontWeight: 400 }}> / bulan</span>
-                </>
-              ) : (
-                'Belum ditetapkan'
-              )}
-            </div>
-          </div>
-
-          {hasPrice && (
-            <>
-              <div className="stack-xs">
-                <span className="field-label">Pilih Periode Sewa</span>
-                <div className="segmented segmented-3">
-                  {RENTAL_DURATIONS.map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setDuration(m)}
-                      className={`segmented-btn ${duration === m ? 'active' : ''}`}
-                    >
-                      <div>{m} Bln</div>
-                      <div style={{ fontSize: '0.7rem', fontWeight: 500 }}>
-                        {discountMap[m] ? `Diskon ${discountMap[m]}%` : 'Normal'}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="card-subtle stack-xs" style={{ fontSize: '0.85rem' }}>
-                <div className="row-between">
-                  <span className="text-muted">
-                    {formatIDR(room.monthlyPrice)} × {duration} bulan
-                  </span>
-                  <span className="tabular">{formatIDR(pricing.subtotal)}</span>
-                </div>
-                <div className="row-between text-secondary">
-                  <span>Diskon jangka panjang ({pricing.discountPercent}%)</span>
-                  <span className="tabular">− {formatIDR(pricing.discountAmount)}</span>
-                </div>
-                <hr className="divider-dashed" style={{ margin: '0.4rem 0' }} />
-                <div className="row-between" style={{ fontWeight: 700, fontSize: '0.96rem' }}>
-                  <span>Total Sewa (Bulat IDR)</span>
-                  <span className="tabular text-primary">{formatIDR(pricing.total)}</span>
-                </div>
-              </div>
-            </>
-          )}
-
-          {renderActionCta()}
-
-          <p className="text-muted" style={{ fontSize: '0.76rem', textAlign: 'center' }}>
-            Penyewaan dilakukan langsung pada kamar yang tersedia tanpa booking atau uang muka.
-          </p>
-        </div>
+    <>
+      <div className="rk-top-bar">
+        <Button variant="surface" size="sm" to={ROUTES.ROOMS}>
+          ‹ Rak kunci
+        </Button>
+        <strong style={{ fontSize: 'var(--text-body)' }}>{statusLabel}</strong>
       </div>
-    </div>
+
+      <ArchImage
+        variant="hero"
+        height={300}
+        src={resolvePublicFileUrl(photos[activePhotoIdx])}
+        alt={`Foto kamar ${room.roomNumber}`}
+        fallbackLabel={`Kamar ${room.roomNumber}`}
+      />
+
+      {photos.length > 1 && (
+        <div className="rk-g3" role="group" aria-label="Galeri foto kamar">
+          {photos.slice(0, 6).map((photo, idx) => (
+            <button
+              key={photo}
+              type="button"
+              aria-pressed={idx === activePhotoIdx}
+              aria-label={`Lihat foto ${idx + 1}`}
+              className={`rk-thumb-btn ${idx === activePhotoIdx ? 'is-active' : ''}`}
+              onClick={() => setActivePhotoIdx(idx)}
+            >
+              <ArchImage
+                variant="thumb"
+                height={70}
+                src={resolvePublicFileUrl(photo)}
+                alt={`Foto ${idx + 1} kamar ${room.roomNumber}`}
+                fallbackLabel={`Foto ${idx + 1}`}
+              />
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <h1 className="rk-h1">Kamar {room.roomNumber}</h1>
+        {metaParts.length > 0 && <p>{metaParts.join(' · ')}</p>}
+        {description && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <p className={!descExpanded && isLongDesc ? 'rk-desc-clamp' : undefined}>
+              {description}
+            </p>
+            {isLongDesc && (
+              <button
+                type="button"
+                onClick={() => setDescExpanded((v) => !v)}
+                style={{
+                  alignSelf: 'flex-start',
+                  background: 'transparent',
+                  border: 0,
+                  padding: '8px 0',
+                  minHeight: 44,
+                  fontWeight: 600,
+                  color: 'var(--color-primary)',
+                  cursor: 'pointer',
+                  textDecoration: 'underline',
+                }}
+              >
+                {descExpanded ? 'Sembunyikan' : 'Selengkapnya'}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {hasPrice && (
+        <>
+          <h2 className="rk-h2">Bandingkan lama sewa</h2>
+
+          <div
+            className="rk-g3"
+            style={{ alignItems: 'stretch' }}
+            role="group"
+            aria-label="Pilih lama sewa"
+          >
+            {RENTAL_DURATIONS.map((months) => {
+              const isSelected = duration === months;
+              const perMonth = calculateEffectiveMonthlyPrice(
+                room.monthlyPrice,
+                months,
+                discountMap[months] || 0
+              );
+              return (
+                <button
+                  key={months}
+                  type="button"
+                  aria-pressed={isSelected}
+                  className={`rk-dur-btn ${isSelected ? 'is-active' : ''}`}
+                  onClick={() => setDuration(months)}
+                >
+                  <span>{months} bulan</span>
+                  <span className="rk-dur-price tabular">{formatIDR(perMonth)}</span>
+                  <span className="rk-dur-sub">per bulan</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="rk-top-bar">
+            <span>Total dibayar</span>
+            <h2 className="rk-h2 tabular">{formatIDR(pricing.total)}</h2>
+          </div>
+
+          <p>
+            {pricing.discountPercent > 0
+              ? `Hemat ${formatIDR(pricing.discountAmount)} (diskon ${pricing.discountPercent}%)`
+              : 'Tanpa diskon'}
+          </p>
+
+          <p className="text-muted" style={{ fontSize: 'var(--text-small)' }}>
+            Harga per bulan hanya informasi; total dibayar yang mengikat.
+          </p>
+        </>
+      )}
+
+      <Button
+        variant={rentAction.variant}
+        size="cta"
+        block
+        to={rentAction.to}
+        disabled={rentAction.disabled}
+      >
+        {rentAction.label}
+      </Button>
+    </>
   );
 }
