@@ -4,7 +4,9 @@
   .pub-footer,
   .app-sidebar,
   .app-mobile-bar,
-  .app-bottom-nav {
+  .app-bottom-nav,
+  .rk-bottom-nav-wrap,
+  .rk-bottom-nav {
     display: none !important;
   }
 
