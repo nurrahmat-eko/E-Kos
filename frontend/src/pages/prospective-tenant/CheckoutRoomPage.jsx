@@ -5,6 +5,7 @@ import { getLatestHouseRule, getPublicRoom } from '@/features/rooms/rooms.api';
 import { submitInitialRentPayment } from '@/features/payments/payments.api';
 import { PAYMENT_METHOD, RENTAL_DURATIONS } from '@/constants/enums';
 import { ROUTES } from '@/routes/routePaths';
+import { useAuth } from '@/hooks/useAuth';
 import { calculateTotalRent, formatIDR } from '@/utils/currency.util';
 import { extractApiError } from '@/utils/error.util';
 import { SimulationBanner } from '@/components/feedback/SimulationBanner';
@@ -15,6 +16,7 @@ export function CheckoutRoomPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { refreshSession } = useAuth();
 
   const initialDuration = Number(searchParams.get('duration')) || 6;
   const [duration, setDuration] = useState(
@@ -42,11 +44,16 @@ export function CheckoutRoomPage() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['public', 'rooms'] }),
         queryClient.invalidateQueries({ queryKey: ['payments', 'me'] }),
+        refreshSession(),
       ]);
       navigate(`/portal/payments/${created.id}/receipt`, { replace: true });
     },
     onError: (err) => {
-      setErrorInfo(extractApiError(err));
+      const apiErr = extractApiError(err);
+      setErrorInfo(apiErr);
+      if (apiErr.code === 'ROOM_UNAVAILABLE') {
+        queryClient.invalidateQueries({ queryKey: ['public', 'rooms'] });
+      }
     },
   });
 

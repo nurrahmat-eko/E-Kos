@@ -112,15 +112,28 @@ export function AdminBillsPage() {
 
   const bills = billsQuery.data?.items ?? [];
   const services = servicesQuery.data?.items ?? [];
+  const activeServices = services.filter((s) => s.isActive !== false);
   const activeTenants = (tenantsQuery.data?.items ?? []).filter((u) => u.hasActiveLease);
+
+  const handleSelectService = (nextServiceId) => {
+    const prevService = activeServices.find((s) => s.id === (serviceId || activeServices[0]?.id));
+    const nextService = activeServices.find((s) => s.id === nextServiceId);
+    setServiceId(nextServiceId);
+    if (
+      nextService?.defaultPrice &&
+      (!amount || Number(amount) === Number(prevService?.defaultPrice))
+    ) {
+      setAmount(String(nextService.defaultPrice));
+    }
+  };
 
   const handleCreateBill = (e) => {
     e.preventDefault();
     setFeedback(null);
     const chosenUser = billUserId || activeTenants[0]?.id;
-    const chosenService = serviceId || services[0]?.id;
+    const chosenService = serviceId || activeServices[0]?.id;
     if (!chosenUser || !chosenService) {
-      setFeedback({ type: 'danger', text: 'Pastikan ada penyewa aktif dan layanan tambahan tersedia.' });
+      setFeedback({ type: 'danger', text: 'Pastikan ada penyewa aktif dan layanan tambahan aktif tersedia.' });
       return;
     }
     createBillMutation.mutate({
@@ -171,11 +184,15 @@ export function AdminBillsPage() {
               </label>
               <label className="field">
                 <span className="field-label">Layanan</span>
-                <select className="select" value={serviceId || services[0]?.id || ''} onChange={(e) => setServiceId(e.target.value)}>
-                  {services.length === 0 ? (
-                    <option value="">Belum ada layanan</option>
+                <select
+                  className="select"
+                  value={serviceId || activeServices[0]?.id || ''}
+                  onChange={(e) => handleSelectService(e.target.value)}
+                >
+                  {activeServices.length === 0 ? (
+                    <option value="">Belum ada layanan aktif</option>
                   ) : (
-                    services.map((s) => (
+                    activeServices.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name} ({formatIDR(s.defaultPrice)})
                       </option>

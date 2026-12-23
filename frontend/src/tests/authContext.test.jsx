@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { AuthProvider, mapMePayloadToSession } from '@/context/AuthContext';
 import { useAuth } from '@/hooks/useAuth';
-import { apiClient } from '@/services/apiClient';
+import { apiClient, registerAuthErrorHandlers } from '@/services/apiClient';
 import { IDENTITY_STATUS } from '@/constants/enums';
 
 afterEach(() => {
@@ -24,6 +24,7 @@ function AuthProbe({ onReady }) {
       <span data-testid="active-tenant">{String(auth.isActiveTenant)}</span>
       <span data-testid="identity-status">{auth.identityStatus}</span>
       <span data-testid="unread">{auth.unreadNotifications}</span>
+      <span data-testid="has-preview">{String('enterPreviewSession' in auth)}</span>
       <span data-testid="notice">{auth.sessionNotice || ''}</span>
     </div>
   );
@@ -44,6 +45,22 @@ describe('AuthContext alignment dengan backend /api/v1/auth', () => {
     expect(mapped.unreadNotifications).toBe(3);
     expect(mapped.unreadNotificationsCount).toBe(3);
     expect(mapped.activeLease.roomNumber).toBe('A-101');
+  });
+
+  it('tidak lagi mengekspos enterPreviewSession atau data pratinjau dev', async () => {
+    vi.spyOn(apiClient, 'get').mockRejectedValueOnce({ response: { status: 401 } });
+
+    render(
+      <AuthProvider>
+        <AuthProbe />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('loading').textContent).toBe('false');
+    });
+
+    expect(screen.getByTestId('has-preview').textContent).toBe('false');
   });
 
   it('mempertahankan sesi terkunci saat GET /auth/me mengembalikan 403 PASSWORD_CHANGE_REQUIRED', async () => {
@@ -93,6 +110,53 @@ describe('AuthContext alignment dengan backend /api/v1/auth', () => {
 
     expect(screen.getByTestId('authenticated').textContent).toBe('false');
     expect(screen.getByTestId('notice').textContent).toContain('dinonaktifkan');
+  });
+
+  it('membersihkan cache query saat logout dan saat handler onUnauthorized dipanggil', async () => {
+    const clearCache = vi.fn();
+    vi.spyOn(apiClient, 'get').mockResolvedValueOnce({
+      data: {
+        data: {
+          user: { id: 'u1', name: 'Raka', email: 'raka@ekos.local', role: 'USER', mustChangePassword: false },
+          identity: { status: IDENTITY_STATUS.APPROVED },
+          activeLease: null,
+          unreadNotifications: 0,
+        },
+      },
+    });
+    vi.spyOn(apiClient, 'post').mockResolvedValueOnce({ data: { success: true } });
+
+    let authApi;
+    render(
+      <AuthProvider onClearCache={clearCache}>
+        <AuthProbe onReady={(a) => { authApi = a; }} />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('authenticated').textContent).toBe('true');
+    });
+
+    await act(async () => {
+      await authApi.logout();
+    });
+
+    expect(clearCache).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('authenticated').textContent).toBe('false');
+
+    // Simulasikan pemanggilan callback 401 melalui interceptor error handler
+    const captured = {};
+    const origRegister = registerAuthErrorHandlers;
+    expect(typeof origRegister).toBe('function');
+    const rejectionHandler = apiClient.interceptors.response.handlers[0].rejected;
+    await act(async () => {
+      await rejectionHandler({
+        response: { status: 401, data: { error: { code: 'UNAUTHORIZED', message: 'Expired' } } },
+        config: { url: '/bills/me' },
+      }).catch(() => {});
+    });
+    expect(clearCache).toHaveBeenCalledTimes(2);
+    expect(captured).toEqual({});
   });
 
   it('login normal otomatis memuat /auth/me untuk mengisi identity, activeLease, dan unreadNotifications', async () => {

@@ -6,7 +6,7 @@ import { USER_ROLE } from '@/constants/enums';
 import { extractApiError } from '@/utils/error.util';
 
 export function ChangePasswordPage() {
-  const { user, changePassword, logout } = useAuth();
+  const { user, mustChangePassword, changePassword, logout } = useAuth();
   const navigate = useNavigate();
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -41,11 +41,13 @@ export function ChangePasswordPage() {
   return (
     <div className="container page-section">
       <div className="card-lg stack-md" style={{ maxWidth: 460, margin: '0 auto' }}>
-        <div className="alert alert-warning">
-          <div>
-            <strong>Wajib Ganti Kata Sandi (SRS-1.2)</strong> — Kata sandi Anda baru saja direset oleh Admin. Buat kata sandi baru untuk membuka kembali seluruh fitur portal.
+        {mustChangePassword && (
+          <div className="alert alert-warning">
+            <div>
+              <strong>Wajib Ganti Kata Sandi</strong> — Kata sandi Anda baru saja direset oleh pengelola. Buat kata sandi baru untuk membuka kembali seluruh fitur portal.
+            </div>
           </div>
-        </div>
+        )}
 
         <h1 style={{ fontSize: '1.45rem' }}>Buat Kata Sandi Baru</h1>
 

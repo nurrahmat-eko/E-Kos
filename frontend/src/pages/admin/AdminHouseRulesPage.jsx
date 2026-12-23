@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getLatestHouseRule, publishHouseRule } from '@/features/rooms/rooms.api';
 import { formatDateTimeWIB } from '@/utils/date.util';
@@ -8,6 +8,7 @@ export function AdminHouseRulesPage() {
   const queryClient = useQueryClient();
   const [content, setContent] = useState('');
   const [feedback, setFeedback] = useState(null);
+  const initializedVersionRef = useRef(null);
 
   const ruleQuery = useQuery({
     queryKey: ['public', 'house-rules', 'latest'],
@@ -15,10 +16,14 @@ export function AdminHouseRulesPage() {
   });
 
   useEffect(() => {
-    if (ruleQuery.data?.content && !content) {
-      setContent(ruleQuery.data.content);
+    if (
+      ruleQuery.data &&
+      initializedVersionRef.current !== ruleQuery.data.version
+    ) {
+      initializedVersionRef.current = ruleQuery.data.version;
+      setContent(ruleQuery.data.content || '');
     }
-  }, [ruleQuery.data, content]);
+  }, [ruleQuery.data]);
 
   const publishMutation = useMutation({
     mutationFn: publishHouseRule,

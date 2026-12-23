@@ -418,15 +418,16 @@ export function AdminRoomsPage() {
                             className="select"
                             style={{ maxWidth: 185 }}
                             disabled={updateRoomMutation.isPending}
-                            value={
-                              room.status === ROOM_STATUS.MAINTENANCE
-                                ? ROOM_STATUS.MAINTENANCE
-                                : ROOM_STATUS.AVAILABLE
-                            }
+                            value={room.status}
                             onChange={(e) =>
                               updateRoomMutation.mutate({ id: room.id, status: e.target.value })
                             }
                           >
+                            {room.status === ROOM_STATUS.OCCUPIED && (
+                              <option value={ROOM_STATUS.OCCUPIED} disabled>
+                                Terisi (ubah manual)
+                              </option>
+                            )}
                             <option value={ROOM_STATUS.AVAILABLE}>Tersedia</option>
                             <option value={ROOM_STATUS.MAINTENANCE}>Dalam Perawatan</option>
                           </select>

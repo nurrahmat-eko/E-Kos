@@ -4,7 +4,7 @@ import { createManualLease, listAdminLeases } from '@/features/leases/leases.api
 import { listAdminUsers } from '@/features/users/users.api';
 import { listPublicRooms } from '@/features/rooms/rooms.api';
 import { IDENTITY_STATUS, ROOM_STATUS } from '@/constants/enums';
-import { formatDateWIB } from '@/utils/date.util';
+import { formatDateWIB, getTodayWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
@@ -13,7 +13,8 @@ export function AdminLeasesPage() {
   const [showManualForm, setShowManualForm] = useState(false);
   const [userId, setUserId] = useState('');
   const [roomId, setRoomId] = useState('');
-  const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
+  const todayWIB = getTodayWIB();
+  const [startDate, setStartDate] = useState(todayWIB);
   const [endDate, setEndDate] = useState('');
   const [feedback, setFeedback] = useState(null);
 
@@ -126,11 +127,25 @@ export function AdminLeasesPage() {
             </label>
             <label className="field">
               <span className="field-label">Tanggal Mulai (≤ Hari Ini WIB)</span>
-              <input type="date" className="input" required value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              <input
+                type="date"
+                className="input"
+                required
+                max={todayWIB}
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+              />
             </label>
             <label className="field">
               <span className="field-label">Tanggal Akhir (≥ Hari Ini WIB)</span>
-              <input type="date" className="input" required value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+              <input
+                type="date"
+                className="input"
+                required
+                min={startDate || todayWIB}
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+              />
             </label>
           </div>
           <button type="submit" className="btn btn-primary btn-block" disabled={createMutation.isPending}>

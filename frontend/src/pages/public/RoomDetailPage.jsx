@@ -4,8 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Check } from 'lucide-react';
 import { getPublicRoom } from '@/features/rooms/rooms.api';
 import { resolvePublicFileUrl } from '@/services/fileService';
-import { IDENTITY_STATUS, RENTAL_DURATIONS, ROOM_STATUS, USER_ROLE } from '@/constants/enums';
+import { RENTAL_DURATIONS } from '@/constants/enums';
 import { calculateTotalRent, formatIDR } from '@/utils/currency.util';
+import { getRentActionState } from '@/utils/rentAction.util';
 import { extractApiError } from '@/utils/error.util';
 import { ROUTES } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
@@ -55,81 +56,61 @@ export function RoomDetailPage() {
     (room.discounts || []).map((d) => [d.durationMonths, d.discountPercent])
   );
   const simItem = (room.priceSimulation || []).find((s) => s.durationMonths === duration);
+  const simTotal = simItem ? (simItem.total ?? simItem.totalAmount) : undefined;
   const hasPrice = typeof room.monthlyPrice === 'number' && room.monthlyPrice > 0;
-  const pricing = simItem
-    ? {
-        subtotal: room.monthlyPrice * duration,
-        discountPercent: simItem.discountPercent,
-        discountAmount: room.monthlyPrice * duration - simItem.totalAmount,
-        total: simItem.totalAmount,
-      }
-    : calculateTotalRent(room.monthlyPrice || 0, duration, discountMap[duration] || 0);
+  const pricing =
+    simItem && typeof simTotal === 'number'
+      ? {
+          subtotal: room.monthlyPrice * duration,
+          discountPercent: simItem.discountPercent,
+          discountAmount: room.monthlyPrice * duration - simTotal,
+          total: simTotal,
+        }
+      : calculateTotalRent(room.monthlyPrice || 0, duration, discountMap[duration] || 0);
 
-  const isAvailable = room.status === ROOM_STATUS.AVAILABLE && hasPrice;
   const photos = room.photos || [];
+  const rentAction = getRentActionState({
+    room,
+    user,
+    isActiveTenant,
+    identityStatus,
+    duration,
+  });
 
   const renderActionCta = () => {
-    if (!hasPrice) {
+    const btnClass =
+      rentAction.variant === 'selected'
+        ? 'btn btn-secondary btn-block'
+        : rentAction.variant === 'secondary'
+          ? 'btn btn-outline btn-block'
+          : rentAction.variant === 'muted'
+            ? 'btn btn-outline btn-block'
+            : 'btn btn-primary btn-block';
+
+    if (rentAction.disabled) {
       return (
-        <button type="button" className="btn btn-outline btn-block" disabled>
-          Harga Kamar Belum Ditetapkan Admin
+        <button type="button" className={btnClass} disabled>
+          {rentAction.label}
         </button>
       );
     }
 
-    if (!isAvailable) {
+    if (rentAction.kind === 'ready') {
       return (
-        <button type="button" className="btn btn-outline btn-block" disabled>
-          Kamar Tidak Tersedia untuk Disewa
+        <button
+          type="button"
+          className={btnClass}
+          onClick={() => navigate(rentAction.to)}
+        >
+          {rentAction.label}
         </button>
-      );
-    }
-
-    if (!user) {
-      return (
-        <Link to={ROUTES.LOGIN} className="btn btn-primary btn-block">
-          Masuk untuk Menyewa Kamar Ini
-        </Link>
-      );
-    }
-
-    if (user.role === USER_ROLE.ADMIN) {
-      return (
-        <Link to={ROUTES.ADMIN_ROOMS} className="btn btn-secondary btn-block">
-          Kelola Kamar di Portal Admin
-        </Link>
-      );
-    }
-
-    if (isActiveTenant) {
-      return (
-        <div className="stack-xs">
-          <button type="button" className="btn btn-outline btn-block" disabled>
-            Anda Sudah Memiliki Sewa Aktif
-          </button>
-          <span className="text-muted" style={{ fontSize: '0.76rem', textAlign: 'center' }}>
-            Satu penyewa maksimal memiliki satu kamar aktif (BR-11).
-          </span>
-        </div>
-      );
-    }
-
-    if (identityStatus !== IDENTITY_STATUS.APPROVED) {
-      return (
-        <Link to={ROUTES.PORTAL_IDENTITY} className="btn btn-warning btn-block">
-          Verifikasi Identitas Terlebih Dahulu
-        </Link>
       );
     }
 
     return (
-      <button
-        type="button"
-        className="btn btn-primary btn-block"
-        onClick={() => navigate(`/portal/checkout/${room.id}?duration=${duration}`)}
-      >
-        Sewa Kamar Ini ({duration} Bulan)
-      </button>
+      <Link to={rentAction.to} className={btnClass}>
+        {rentAction.label}
+      </Link>
     );
   };
 
@@ -212,7 +193,7 @@ export function RoomDetailPage() {
           </div>
         </div>
 
-        {/* Sticky Simulasi Harga (BR-03) */}
+        {/* Ringkasan Harga */}
         <div className="card-lg stack-md">
           <div>
             <div className="text-muted" style={{ fontSize: '0.78rem' }}>Harga Bulanan</div>
@@ -272,7 +253,7 @@ export function RoomDetailPage() {
           {renderActionCta()}
 
           <p className="text-muted" style={{ fontSize: '0.76rem', textAlign: 'center' }}>
-            Penyewaan dilakukan langsung pada kamar Tersedia (tanpa booking/DP). Pembayaran MVP bersifat simulasi.
+            Penyewaan dilakukan langsung pada kamar yang tersedia tanpa booking atau uang muka.
           </p>
         </div>
       </div>

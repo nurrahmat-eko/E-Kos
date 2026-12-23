@@ -17,7 +17,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <AuthProvider>
+        <AuthProvider onClearCache={() => queryClient.clear()}>
           <AppRoutes />
         </AuthProvider>
       </BrowserRouter>

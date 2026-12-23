@@ -1,6 +1,6 @@
-import { createContext, useCallback, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiClient, registerAuthErrorHandlers } from '@/services/apiClient';
-import { IDENTITY_STATUS, USER_ROLE } from '@/constants/enums';
+import { IDENTITY_STATUS } from '@/constants/enums';
 
 export const AuthContext = createContext(null);
 
@@ -14,74 +14,6 @@ const INITIAL_SESSION = {
   unreadNotificationsCount: 0,
   mustChangePassword: false,
   isAuthenticated: false,
-  isPreview: false,
-};
-
-const PREVIEW_PERSONAS = {
-  prospective: {
-    user: {
-      id: 'usr-preview-prospect',
-      name: 'Siti Rahma',
-      email: 'siti@ekos.local',
-      role: USER_ROLE.USER,
-      mustChangePassword: false,
-    },
-    identity: { status: IDENTITY_STATUS.APPROVED, version: 1 },
-    activeLease: null,
-    isActiveTenant: false,
-    identityStatus: IDENTITY_STATUS.APPROVED,
-    unreadNotifications: 1,
-    unreadNotificationsCount: 1,
-    mustChangePassword: false,
-    isAuthenticated: true,
-    isPreview: true,
-  },
-  tenant: {
-    user: {
-      id: 'usr-preview-tenant',
-      name: 'Raka Pratama',
-      email: 'raka@ekos.local',
-      role: USER_ROLE.USER,
-      mustChangePassword: false,
-    },
-    identity: { status: IDENTITY_STATUS.APPROVED, version: 2 },
-    activeLease: {
-      id: 'lease-1',
-      roomId: 'room-a101',
-      roomNumber: 'A-101',
-      startDate: '2026-06-06',
-      anchorDate: '2026-06-06',
-      accumulatedMonths: 6,
-      endDate: '2026-12-12',
-      status: 'ACTIVE',
-      isManual: false,
-    },
-    isActiveTenant: true,
-    identityStatus: IDENTITY_STATUS.APPROVED,
-    unreadNotifications: 2,
-    unreadNotificationsCount: 2,
-    mustChangePassword: false,
-    isAuthenticated: true,
-    isPreview: true,
-  },
-  admin: {
-    user: {
-      id: 'usr-preview-admin',
-      name: 'Pengelola Kos',
-      email: 'admin@ekos.local',
-      role: USER_ROLE.ADMIN,
-      mustChangePassword: false,
-    },
-    identity: { status: IDENTITY_STATUS.APPROVED },
-    activeLease: null,
-    isActiveTenant: false,
-    identityStatus: IDENTITY_STATUS.APPROVED,
-    unreadNotifications: 4,
-    unreadNotificationsCount: 4,
-    mustChangePassword: false,
-    isAuthenticated: true,
-    isPreview: true,
-  },
 };
 
 /**
@@ -104,14 +36,18 @@ export function mapMePayloadToSession(payload = {}) {
     unreadNotificationsCount: unread,
     mustChangePassword: Boolean(user?.mustChangePassword),
     isAuthenticated: Boolean(user),
-    isPreview: false,
   };
 }
 
-export function AuthProvider({ children }) {
+export function AuthProvider({ children, onClearCache }) {
   const [session, setSession] = useState(INITIAL_SESSION);
   const [sessionNotice, setSessionNotice] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const clearCacheRef = useRef(onClearCache);
+
+  useEffect(() => {
+    clearCacheRef.current = onClearCache;
+  }, [onClearCache]);
 
   const clearSession = useCallback(() => {
     setSession(INITIAL_SESSION);
@@ -125,7 +61,6 @@ export function AuthProvider({ children }) {
         : { mustChangePassword: true },
       mustChangePassword: true,
       isAuthenticated: true,
-      isPreview: false,
     }));
   }, []);
 
@@ -140,9 +75,6 @@ export function AuthProvider({ children }) {
       const status = error?.response?.status;
       const code = error?.response?.data?.error?.code;
 
-      // Backend menjalankan enforcePasswordChanged pada GET /auth/me.
-      // Jika cookie valid namun wajib ganti password, pertahankan sesi terkunci
-      // agar ProtectedRoute mengarahkan pengguna ke /change-password.
       if (status === 403 && code === 'PASSWORD_CHANGE_REQUIRED') {
         markPasswordChangeRequired();
         return null;
@@ -165,13 +97,15 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     registerAuthErrorHandlers({
       onUnauthorized: () => {
-        setSession((prev) => (prev.isPreview ? prev : INITIAL_SESSION));
+        clearCacheRef.current?.();
+        setSession(INITIAL_SESSION);
       },
       onAccountInactive: (message) => {
+        clearCacheRef.current?.();
         setSessionNotice(
           message || 'Akun Anda sedang dinonaktifkan. Silakan hubungi admin.'
         );
-        setSession((prev) => (prev.isPreview ? prev : INITIAL_SESSION));
+        setSession(INITIAL_SESSION);
       },
       onPasswordChangeRequired: () => {
         markPasswordChangeRequired();
@@ -188,18 +122,14 @@ export function AuthProvider({ children }) {
       const user = payload.user || null;
       const mustChange = Boolean(user?.mustChangePassword);
 
-      // Set sesi awal dari respons login ({ user, isActiveTenant })
       setSession((prev) => ({
         ...prev,
         user,
         isActiveTenant: Boolean(payload.isActiveTenant),
         mustChangePassword: mustChange,
         isAuthenticated: Boolean(user),
-        isPreview: false,
       }));
 
-      // Jika tidak wajib ganti password, langsung ambil profil lengkap (/auth/me)
-      // untuk mengisi identity, activeLease, dan unreadNotifications.
       if (user && !mustChange) {
         const fullSession = await fetchMe();
         return fullSession || payload;
@@ -218,8 +148,6 @@ export function AuthProvider({ children }) {
   const changePassword = useCallback(
     async (body) => {
       await apiClient.post('/auth/change-password', body);
-      // Setelah mustChangePassword=false di server, muat ulang /auth/me agar
-      // user.role, identity, activeLease, dan notifikasi terisi penuh.
       const updated = await fetchMe();
       return updated;
     },
@@ -228,29 +156,18 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     try {
-      if (!session.isPreview) {
-        await apiClient.post('/auth/logout');
-      }
+      await apiClient.post('/auth/logout');
     } catch {
       // Abaikan error network saat logout agar state klien tetap bersih
     } finally {
       setSessionNotice(null);
       clearSession();
+      clearCacheRef.current?.();
     }
-  }, [clearSession, session.isPreview]);
+  }, [clearSession]);
 
   const clearSessionNotice = useCallback(() => {
     setSessionNotice(null);
-  }, []);
-
-  // Helper khusus lingkungan pengembangan lokal agar UI Portal/Admin dapat dicoba
-  // meskipun server backend tidak sedang dijalankan.
-  const enterPreviewSession = useCallback((personaKey) => {
-    const persona = PREVIEW_PERSONAS[personaKey];
-    if (persona) {
-      setSessionNotice(null);
-      setSession(persona);
-    }
   }, []);
 
   const value = useMemo(
@@ -264,7 +181,6 @@ export function AuthProvider({ children }) {
       changePassword,
       logout,
       refreshSession: fetchMe,
-      enterPreviewSession,
     }),
     [
       session,
@@ -276,7 +192,6 @@ export function AuthProvider({ children }) {
       changePassword,
       logout,
       fetchMe,
-      enterPreviewSession,
     ]
   );
 

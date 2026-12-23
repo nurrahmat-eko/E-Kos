@@ -55,6 +55,9 @@ export function ReceiptPage() {
   }
 
   const summary = receipt.summary || {};
+  const roomNumber = summary.room?.roomNumber ?? summary.roomNumber;
+  const serviceName = summary.service?.name ?? summary.serviceName;
+  const periodLabel = summary.service?.periodLabel ?? summary.periodLabel;
 
   return (
     <div className="stack-md">
@@ -128,20 +131,20 @@ export function ReceiptPage() {
             <span className="text-muted">Jenis Transaksi</span>
             <span>{summary.typeLabel || STATUS_META[receipt.type]?.label || receipt.type}</span>
           </div>
-          {summary.roomNumber && (
+          {roomNumber && (
             <div className="row-between">
               <span className="text-muted">Kamar & Durasi</span>
               <span>
-                Kamar {summary.roomNumber}
+                Kamar {roomNumber}
                 {summary.durationMonths ? ` · ${summary.durationMonths} Bulan` : ''}
               </span>
             </div>
           )}
-          {summary.serviceName && (
+          {serviceName && (
             <div className="row-between">
               <span className="text-muted">Layanan</span>
               <span>
-                {summary.serviceName} {summary.periodLabel ? `(${summary.periodLabel})` : ''}
+                {serviceName} {periodLabel ? `(${periodLabel})` : ''}
               </span>
             </div>
           )}
