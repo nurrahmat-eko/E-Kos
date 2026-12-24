@@ -71,7 +71,7 @@ export function PortalLayout() {
   const sidebarLinks = isActiveTenant
     ? [
         { to: ROUTES.PORTAL_DASHBOARD, label: 'Beranda', icon: Home, end: true },
-        { to: ROUTES.PORTAL_LEASE, label: 'Sewa', icon: KeyRound },
+        { to: ROUTES.PORTAL_LEASE, label: 'Sewa', icon: KeyRound, end: true },
         { to: ROUTES.PORTAL_RENEWAL, label: 'Perpanjang Sewa', icon: RefreshCw },
         {
           to: ROUTES.PORTAL_BILLS,
