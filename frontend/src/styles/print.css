@@ -3,17 +3,26 @@
   .app-sidebar,
   .app-mobile-bar,
   .app-bottom-nav,
+  .rk-sidebar,
+  .rk-page-header,
+  .rk-app-nav-wrap,
+  .rk-account-backdrop,
+  .rk-account-sheet,
   .rk-bottom-nav-wrap,
   .rk-bottom-nav {
     display: none !important;
   }
 
   body,
-  .app-main {
+  .app-main,
+  .rk-app-shell,
+  .rk-app-main {
     background: #ffffff !important;
     color: #000000 !important;
     padding: 0 !important;
     margin: 0 !important;
+    display: block !important;
+    max-width: none !important;
   }
 
   .receipt-paper {

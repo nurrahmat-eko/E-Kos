@@ -4,6 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthContext } from '@/context/AuthContext';
+import { PortalLayout } from '@/components/layout/PortalLayout';
+import { PortalDashboardPage } from '@/pages/prospective-tenant/PortalDashboardPage';
 import { ReceiptPage } from '@/pages/tenant/ReceiptPage';
 import { CheckoutRoomPage } from '@/pages/prospective-tenant/CheckoutRoomPage';
 import { IdentityVerificationPage } from '@/pages/prospective-tenant/IdentityVerificationPage';
@@ -13,6 +15,9 @@ import * as paymentsApi from '@/features/payments/payments.api';
 import * as roomsApi from '@/features/rooms/rooms.api';
 import * as identitiesApi from '@/features/identities/identities.api';
 import * as notificationsApi from '@/features/notifications/notifications.api';
+import * as billsApi from '@/features/bills/bills.api';
+import * as leasesApi from '@/features/leases/leases.api';
+import * as complaintsApi from '@/features/complaints/complaints.api';
 
 afterEach(() => {
   cleanup();
@@ -185,5 +190,143 @@ describe('Halaman Portal Penyewa (Tahap 3)', () => {
       expect(markSpy.mock.calls[0][0]).toBe('n1');
       expect(screen.getByText('Kwitansi Target')).toBeTruthy();
     });
+  });
+
+  it('PortalLayout & PortalDashboardPage merender gaya P-Beranda untuk Penyewa Aktif', async () => {
+    vi.spyOn(billsApi, 'listMyBills').mockResolvedValueOnce({
+      items: [
+        {
+          id: 'b1',
+          status: 'UNPAID',
+          amount: 50000,
+          dueDate: '2026-12-28',
+          periodLabel: 'Desember 2026',
+        },
+      ],
+      meta: null,
+    });
+    vi.spyOn(notificationsApi, 'listMyNotifications').mockResolvedValueOnce({
+      items: [
+        {
+          id: 'n1',
+          title: 'Pembayaran disetujui',
+          message: 'Sewa awal kamar A1.',
+          isRead: false,
+        },
+      ],
+      meta: null,
+    });
+    vi.spyOn(leasesApi, 'getMyLeases').mockResolvedValueOnce({
+      active: {
+        id: 'l1',
+        status: 'ACTIVE',
+        room: { roomNumber: 'A1', roomType: { name: 'Standar' } },
+      },
+      history: [],
+    });
+    vi.spyOn(complaintsApi, 'listMyComplaints').mockResolvedValueOnce({
+      items: [{ id: 'c1', status: 'IN_PROGRESS' }],
+      meta: null,
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AuthContext.Provider
+          value={{
+            user: { id: 'u1', name: 'Raka Pratama', email: 'raka@ekos.local', role: USER_ROLE.USER },
+            isAuthenticated: true,
+            isActiveTenant: true,
+            identityStatus: IDENTITY_STATUS.APPROVED,
+            activeLease: {
+              id: 'l1',
+              roomNumber: 'A1',
+              startDate: '2026-12-01',
+              endDate: '2027-06-30',
+              status: 'ACTIVE',
+              isManual: false,
+            },
+            unreadNotificationsCount: 2,
+            mustChangePassword: false,
+            isLoading: false,
+            logout: vi.fn(),
+          }}
+        >
+          <MemoryRouter initialEntries={['/portal']}>
+            <Routes>
+              <Route element={<PortalLayout />}>
+                <Route path="/portal" element={<PortalDashboardPage />} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </AuthContext.Provider>
+      </QueryClientProvider>
+    );
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Halo, Raka' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Notifikasi (2 belum dibaca)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Menu akun' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Keluar' }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('Kuncimu')).toBeTruthy();
+    expect(screen.getByText('A1')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Perpanjang sewa' })).toBeTruthy();
+
+    await waitFor(() => {
+      expect(screen.getByText(/Tipe Standar/)).toBeTruthy();
+      expect(screen.getByText('Perlu dibayar')).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Bayar tagihan' })).toBeTruthy();
+      expect(screen.getByText('pengaduan diproses')).toBeTruthy();
+      expect(screen.getByText('Aturan')).toBeTruthy();
+      expect(screen.getByText('Pembayaran disetujui')).toBeTruthy();
+    });
+
+    const bottomNav = screen.getByRole('navigation', { name: 'Navigasi bawah portal' });
+    expect(bottomNav.textContent).toContain('Beranda');
+    expect(bottomNav.textContent).toContain('Sewa');
+    expect(bottomNav.textContent).toContain('Tagihan');
+    expect(bottomNav.textContent).toContain('Lapor');
+  });
+
+  it('PortalLayout & PortalDashboardPage menyembunyikan aksi penyewa aktif untuk Calon Penyewa', async () => {
+    vi.spyOn(billsApi, 'listMyBills').mockResolvedValueOnce({ items: [], meta: null });
+    vi.spyOn(notificationsApi, 'listMyNotifications').mockResolvedValueOnce({ items: [], meta: null });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AuthContext.Provider
+          value={{
+            user: { id: 'u2', name: 'Siti Rahma', email: 'siti@ekos.local', role: USER_ROLE.USER },
+            isAuthenticated: true,
+            isActiveTenant: false,
+            identityStatus: IDENTITY_STATUS.NOT_UPLOADED,
+            activeLease: null,
+            unreadNotificationsCount: 0,
+            mustChangePassword: false,
+            isLoading: false,
+            logout: vi.fn(),
+          }}
+        >
+          <MemoryRouter initialEntries={['/portal']}>
+            <Routes>
+              <Route element={<PortalLayout />}>
+                <Route path="/portal" element={<PortalDashboardPage />} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </AuthContext.Provider>
+      </QueryClientProvider>
+    );
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Halo, Siti' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Perpanjang sewa' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Lengkapi identitas' })).toBeTruthy();
+
+    const bottomNav = screen.getByRole('navigation', { name: 'Navigasi bawah portal' });
+    expect(bottomNav.textContent).toContain('Beranda');
+    expect(bottomNav.textContent).toContain('Identitas');
+    expect(bottomNav.textContent).toContain('Transaksi');
+    expect(bottomNav.textContent).toContain('Kamar');
+    expect(bottomNav.textContent).not.toContain('Lapor');
   });
 });
