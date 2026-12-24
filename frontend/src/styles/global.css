@@ -1177,10 +1177,20 @@ p {
     top: 0;
     height: 100vh;
     overflow-y: auto;
-    padding: 20px 16px;
-    gap: 14px;
+    padding: 16px 14px;
+    gap: 10px;
     background: var(--color-surface);
     border-right: 1px solid var(--color-border-subtle);
+  }
+
+  .rk-sidebar-group-title {
+    padding: 6px 12px 2px;
+  }
+
+  .rk-sidebar-link {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 0.84rem;
   }
 
   .rk-app-main {
@@ -1239,16 +1249,6 @@ p {
 
 .rk-control,
 .rk-select,
-.rk-select {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: 40px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2312403C' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 14px center;
-  background-size: 16px 16px;
-}
-
 .rk-textarea {
   width: 100%;
   min-height: 48px;
