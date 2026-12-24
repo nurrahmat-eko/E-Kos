@@ -9,7 +9,11 @@ import { useAuth } from '@/hooks/useAuth';
 import { calculateTotalRent, formatIDR } from '@/utils/currency.util';
 import { extractApiError } from '@/utils/error.util';
 import { SimulationBanner } from '@/components/feedback/SimulationBanner';
+import { Skeleton } from '@/components/feedback/Skeleton';
+import { ErrorState } from '@/components/feedback/ErrorState';
 import { FileUpload } from '@/components/ui/FileUpload';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
 
 export function CheckoutRoomPage() {
   const { roomId } = useParams();
@@ -58,7 +62,27 @@ export function CheckoutRoomPage() {
   });
 
   if (roomQuery.isLoading || ruleQuery.isLoading) {
-    return <div className="card" style={{ textAlign: 'center', padding: '2.5rem' }}>Menyiapkan halaman checkout...</div>;
+    return <Skeleton rows={3} mediaHeight={120} />;
+  }
+
+  if (roomQuery.isError) {
+    return (
+      <ErrorState
+        title="Detail kamar gagal dimuat"
+        message={extractApiError(roomQuery.error).message}
+        onRetry={() => roomQuery.refetch()}
+      />
+    );
+  }
+
+  if (ruleQuery.isError) {
+    return (
+      <ErrorState
+        title="Peraturan kos gagal dimuat"
+        message={extractApiError(ruleQuery.error).message}
+        onRetry={() => ruleQuery.refetch()}
+      />
+    );
   }
 
   const room = roomQuery.data;
@@ -66,10 +90,11 @@ export function CheckoutRoomPage() {
 
   if (!room) {
     return (
-      <div className="alert alert-danger row-between">
-        <span>Kamar tidak ditemukan.</span>
-        <Link to={ROUTES.ROOMS} className="btn btn-sm btn-outline">Kembali ke Katalog</Link>
-      </div>
+      <ErrorState
+        title="Kamar tidak ditemukan"
+        message="Periksa kembali pilihan kamar Anda di rak kunci."
+        roomUnavailable
+      />
     );
   }
 
@@ -86,7 +111,7 @@ export function CheckoutRoomPage() {
     e.preventDefault();
     setErrorInfo(null);
     if (!ruleAgreed) {
-      setErrorInfo({ message: 'Anda wajib menyetujui Peraturan Kos terlebih dahulu (BR-15).' });
+      setErrorInfo({ message: 'Anda wajib menyetujui Peraturan Kos terlebih dahulu.' });
       return;
     }
     if (!proofFile) {
@@ -105,68 +130,76 @@ export function CheckoutRoomPage() {
   return (
     <form className="stack-lg" onSubmit={handleSubmit}>
       <div className="stack-xs">
-        <h1 style={{ fontSize: '1.55rem' }}>Checkout Sewa Langsung · Kamar {room.roomNumber}</h1>
-        <p className="text-muted" style={{ fontSize: '0.84rem' }}>{room.roomType?.name}</p>
+        <h1 className="rk-h1" style={{ fontSize: 'clamp(1.5rem, 5.5vw, 2rem)' }}>
+          Checkout Sewa · Kamar {room.roomNumber}
+        </h1>
+        <p className="text-muted">{room.roomType?.name}</p>
       </div>
 
       <SimulationBanner />
 
-      {errorInfo && (
-        <div className="alert alert-danger row-between">
+      {errorInfo?.code === 'ROOM_UNAVAILABLE' ? (
+        <ErrorState roomUnavailable message={errorInfo.message} />
+      ) : errorInfo ? (
+        <div className="alert alert-danger row-between" role="alert">
           <span>{errorInfo.message}</span>
-          {errorInfo.code === 'ROOM_UNAVAILABLE' && (
-            <Link to={ROUTES.ROOMS} className="btn btn-sm btn-outline">Pilih Kamar Lain</Link>
-          )}
           {errorInfo.code === 'PENDING_PAYMENT_EXISTS' && (
-            <Link to={ROUTES.PORTAL_PAYMENTS} className="btn btn-sm btn-outline">Lihat Transaksi</Link>
+            <Link to={ROUTES.PORTAL_PAYMENTS} className="btn btn-sm btn-outline">
+              Lihat Transaksi
+            </Link>
           )}
         </div>
-      )}
+      ) : null}
 
       <div className="grid-split">
         <div className="stack-md">
-          <div className="card stack-sm">
-            <strong style={{ fontSize: '0.92rem' }}>1. Pilih Periode Sewa</strong>
-            <div className="segmented segmented-3">
+          <Card style={{ gap: 10 }}>
+            <strong>1. Pilih Periode Sewa</strong>
+            <div className="segmented segmented-3" role="group" aria-label="Pilih periode sewa">
               {RENTAL_DURATIONS.map((m) => (
                 <button
                   key={m}
                   type="button"
+                  aria-pressed={duration === m}
                   onClick={() => setDuration(m)}
                   className={`segmented-btn ${duration === m ? 'active' : ''}`}
                 >
                   <div>{m} Bln</div>
-                  <div style={{ fontSize: '0.7rem', fontWeight: 500 }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 500 }}>
                     {discountMap[m] ? `Diskon ${discountMap[m]}%` : 'Normal'}
                   </div>
                 </button>
               ))}
             </div>
-          </div>
+          </Card>
 
-          <div className="card stack-sm">
+          <Card style={{ gap: 10 }}>
             <div className="row-between">
-              <strong style={{ fontSize: '0.92rem' }}>
-                2. Persetujuan Peraturan Kos (Versi v{houseRule?.version ?? 1})
-              </strong>
-              <span className="badge badge-info">Wajib (BR-15)</span>
+              <strong>2. Persetujuan Peraturan Kos (Versi {houseRule?.version ?? 1})</strong>
+              <span className="badge badge-info">Wajib</span>
             </div>
-            <div className="card-subtle" style={{ maxHeight: 160, overflowY: 'auto', fontSize: '0.8rem', whiteSpace: 'pre-line' }}>
-              {houseRule?.content || 'Memuat peraturan kos...'}
+            <div
+              className="card-subtle"
+              style={{ maxHeight: 160, overflowY: 'auto', fontSize: '0.82rem', whiteSpace: 'pre-line' }}
+            >
+              {houseRule?.content || 'Teks peraturan belum tersedia.'}
             </div>
-            <label className="row" style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
+            <label
+              className="row"
+              style={{ cursor: 'pointer', fontSize: '0.85rem', minHeight: 44, flexWrap: 'nowrap' }}
+            >
               <input
                 type="checkbox"
                 checked={ruleAgreed}
                 onChange={(e) => setRuleAgreed(e.target.checked)}
-                style={{ width: 17, height: 17, accentColor: 'var(--color-primary)' }}
+                style={{ width: 20, height: 20, flexShrink: 0, accentColor: 'var(--color-primary)' }}
               />
-              <span>Saya telah membaca dan menyetujui Peraturan Kos versi v{houseRule?.version ?? 1}.</span>
+              <span>Saya telah membaca dan menyetujui Peraturan Kos versi {houseRule?.version ?? 1}.</span>
             </label>
-          </div>
+          </Card>
 
-          <div className="card stack-sm">
-            <strong style={{ fontSize: '0.92rem' }}>3. Metode Simulasi & Bukti Pembayaran</strong>
+          <Card style={{ gap: 10 }}>
+            <strong>3. Metode Simulasi & Bukti Pembayaran</strong>
             <label className="field">
               <span className="field-label">Metode Pembayaran Simulasi</span>
               <select
@@ -184,12 +217,12 @@ export function CheckoutRoomPage() {
               onChange={setProofFile}
               allowPdf
             />
-          </div>
+          </Card>
         </div>
 
-        <div className="card-lg stack-md">
-          <h2 style={{ fontSize: '1.15rem' }}>Ringkasan Pembayaran</h2>
-          <div className="stack-xs" style={{ fontSize: '0.86rem' }}>
+        <Card style={{ gap: 14 }}>
+          <h2 className="rk-h2">Ringkasan Pembayaran</h2>
+          <div className="stack-xs" style={{ fontSize: '0.88rem' }}>
             <div className="row-between">
               <span className="text-muted">Harga bulanan × {duration} bln</span>
               <span className="tabular">{formatIDR(pricing.subtotal)}</span>
@@ -199,28 +232,31 @@ export function CheckoutRoomPage() {
               <span className="tabular">− {formatIDR(pricing.discountAmount)}</span>
             </div>
             <hr className="divider-dashed" />
-            <div className="row-between" style={{ fontWeight: 700, fontSize: '1rem' }}>
-              <span>Total Tagihan (Terkunci)</span>
+            <div className="row-between" style={{ fontWeight: 700, fontSize: '1.05rem' }}>
+              <span>Total Tagihan</span>
               <span className="tabular text-primary">{formatIDR(pricing.total)}</span>
             </div>
           </div>
 
-          <p className="text-muted" style={{ fontSize: '0.78rem' }}>
-            Saat dikirim, kamar otomatis menjadi <strong>Terkunci</strong> dalam satu transaksi atomik hingga Admin memverifikasi atau Anda membatalkannya secara mandiri.
+          <p className="text-muted" style={{ fontSize: '0.8rem' }}>
+            Saat dikirim, kamar otomatis menjadi <strong>Terkunci</strong> hingga pengelola memverifikasi atau Anda membatalkannya secara mandiri.
           </p>
 
-          <button
+          <Button
             type="submit"
-            className="btn btn-primary btn-block"
-            disabled={!ruleAgreed || submitMutation.isPending}
+            variant="primary"
+            size="cta"
+            block
+            disabled={!ruleAgreed}
+            loading={submitMutation.isPending}
           >
             {submitMutation.isPending
               ? 'Mengirim Pembayaran...'
               : ruleAgreed
                 ? 'Kirim Pembayaran Simulasi'
-                : 'Centang Peraturan Kos Terlebih Dahulu'}
-          </button>
-        </div>
+                : 'Centang Peraturan Kos Dulu'}
+          </Button>
+        </Card>
       </div>
     </form>
   );

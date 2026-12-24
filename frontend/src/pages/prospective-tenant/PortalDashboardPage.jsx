@@ -1,14 +1,19 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/routePaths';
 import { BILL_STATUS, IDENTITY_STATUS } from '@/constants/enums';
 import { listMyBills } from '@/features/bills/bills.api';
 import { listMyNotifications } from '@/features/notifications/notifications.api';
 import { formatIDR } from '@/utils/currency.util';
-import { formatDateWIB, getDaysRemaining } from '@/utils/date.util';
+import { formatDateWIB, getDaysRemaining, getLeaseProgressPercent } from '@/utils/date.util';
+import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Skeleton } from '@/components/feedback/Skeleton';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 
 export function PortalDashboardPage() {
   const { user, isActiveTenant, identityStatus, activeLease } = useAuth();
@@ -28,12 +33,19 @@ export function PortalDashboardPage() {
   );
   const notifications = notifQuery.data?.items ?? [];
   const daysLeft = activeLease ? getDaysRemaining(activeLease.endDate) : 0;
+  const progressPercent = activeLease
+    ? getLeaseProgressPercent(activeLease.startDate, activeLease.endDate)
+    : identityStatus === IDENTITY_STATUS.APPROVED
+      ? 66
+      : 33;
 
   return (
     <div className="stack-lg">
       <div className="stack-xs">
-        <h1 style={{ fontSize: '1.6rem' }}>Halo, {user?.name || 'Pengguna'}</h1>
-        <p className="text-muted" style={{ fontSize: '0.84rem' }}>
+        <h1 className="rk-h1" style={{ fontSize: 'clamp(1.65rem, 6vw, 2.15rem)' }}>
+          Halo, {user?.name || 'Pengguna'}
+        </h1>
+        <p className="text-muted">
           {isActiveTenant
             ? 'Pantau masa sewa, tagihan layanan, pengaduan, dan bukti transaksi Anda di sini.'
             : 'Lengkapi verifikasi identitas untuk mulai menyewa kamar yang tersedia.'}
@@ -41,13 +53,15 @@ export function PortalDashboardPage() {
       </div>
 
       {isActiveTenant && activeLease ? (
-        <div className="card-lg stack-md">
+        <Card variant="dark" style={{ gap: 14 }}>
           <div className="row-between">
             <div>
-              <div className="text-muted" style={{ fontSize: '0.78rem' }}>Kamar Huni Aktif</div>
-              <h2 style={{ fontSize: '1.35rem' }}>Kamar {activeLease.roomNumber}</h2>
+              <div style={{ fontSize: '0.78rem', opacity: 0.85 }}>Kamar Huni Aktif</div>
+              <h2 className="rk-h2" style={{ fontSize: '1.55rem' }}>
+                Kamar {activeLease.roomNumber}
+              </h2>
             </div>
-            <div className="row" style={{ gap: '0.4rem' }}>
+            <div className="row" style={{ gap: 6 }}>
               {activeLease.isManual && (
                 <StatusBadge status="MANUAL" labelOverride="Dibuat Manual" variantOverride="info" />
               )}
@@ -57,102 +71,120 @@ export function PortalDashboardPage() {
 
           <div className="stack-xs">
             <div className="row-between" style={{ fontSize: '0.82rem' }}>
-              <span className="text-muted">
-                Berakhir pada {formatDateWIB(activeLease.endDate)} (23:59 WIB)
+              <span style={{ opacity: 0.9 }}>
+                Berakhir {formatDateWIB(activeLease.endDate)} (23:59 WIB)
               </span>
-              <strong className="text-primary">Sisa {daysLeft} hari</strong>
+              <strong>Sisa {daysLeft} hari</strong>
             </div>
-            <div className="progress-track">
-              <div className="progress-fill" style={{ width: `${Math.min(100, Math.max(10, 100 - daysLeft * 2))}%` }} />
+            <div className="progress-track" style={{ background: 'rgba(242, 247, 244, 0.22)' }}>
+              <div
+                className="progress-fill"
+                style={{ width: `${progressPercent}%`, background: 'var(--color-accent)' }}
+              />
             </div>
           </div>
 
           <div className="grid-2">
-            <Link to={ROUTES.PORTAL_RENEWAL} className="btn btn-primary btn-block">
+            <Button variant="primary" block to={ROUTES.PORTAL_RENEWAL}>
               Perpanjang Masa Sewa
-            </Link>
-            <Link to={ROUTES.PORTAL_LEASE} className="btn btn-outline btn-block">
+            </Button>
+            <Button variant="surface" block to={ROUTES.PORTAL_LEASE}>
               Detail Masa Sewa
-            </Link>
+            </Button>
           </div>
-        </div>
+        </Card>
       ) : (
-        <div className="card-lg stack-md">
+        <Card style={{ gap: 14 }}>
           <div className="row-between">
             <strong>Progres Penyewaan Langsung</strong>
             <StatusBadge status={identityStatus} />
           </div>
           <div className="progress-track">
-            <div
-              className="progress-fill"
-              style={{ width: identityStatus === IDENTITY_STATUS.APPROVED ? '66%' : '33%' }}
-            />
+            <div className="progress-fill" style={{ width: `${progressPercent}%` }} />
           </div>
-          <p className="text-muted" style={{ fontSize: '0.86rem' }}>
+          <p className="text-muted">
             {identityStatus === IDENTITY_STATUS.APPROVED
-              ? 'Identitas Anda sudah disetujui! Silakan pilih kamar Tersedia di katalog untuk melanjutkan penyewaan.'
-              : 'Unggah data & dokumen identitas terlebih dahulu agar Admin dapat memverifikasi akun Anda.'}
+              ? 'Identitas Anda sudah disetujui. Silakan pilih kamar tersedia di rak kunci untuk melanjutkan penyewaan.'
+              : 'Unggah data dan dokumen identitas terlebih dahulu agar pengelola dapat memverifikasi akun Anda.'}
           </p>
           <div className="grid-2">
-            <Link to={ROUTES.PORTAL_IDENTITY} className="btn btn-outline btn-block">
+            <Button variant="secondary" block to={ROUTES.PORTAL_IDENTITY}>
               Status Identitas
-            </Link>
-            <Link to={ROUTES.ROOMS} className="btn btn-primary btn-block">
-              Jelajahi Kamar <ArrowRight size={15} />
-            </Link>
+            </Button>
+            <Button variant="primary" block to={ROUTES.ROOMS}>
+              Lihat Rak Kunci →
+            </Button>
           </div>
-        </div>
+        </Card>
       )}
 
       <div className="grid-2">
-        <div className="card stack-sm">
+        <Card style={{ gap: 12 }}>
           <div className="row-between">
             <strong>Tagihan Layanan</strong>
-            <Link to={ROUTES.PORTAL_BILLS} className="text-primary" style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+            <Link to={ROUTES.PORTAL_BILLS} className="text-primary" style={{ fontSize: '0.82rem', fontWeight: 600 }}>
               Lihat Semua →
             </Link>
           </div>
           {billsQuery.isLoading ? (
-            <p className="text-muted" style={{ fontSize: '0.82rem' }}>Memuat tagihan...</p>
+            <Skeleton rows={2} mediaHeight={0} />
+          ) : billsQuery.isError ? (
+            <ErrorState
+              title="Tagihan gagal dimuat"
+              message={extractApiError(billsQuery.error).message}
+              onRetry={() => billsQuery.refetch()}
+            />
           ) : unpaidBills.length > 0 ? (
             <div className="card-subtle row-between">
               <div className="stack-xs">
                 <strong style={{ fontSize: '0.86rem' }}>
                   {unpaidBills[0].service?.name || 'Layanan Tambahan'}
                 </strong>
-                <span className="text-muted" style={{ fontSize: '0.76rem' }}>
+                <span className="text-muted" style={{ fontSize: '0.78rem' }}>
                   {unpaidBills[0].periodLabel} · {formatIDR(unpaidBills[0].amount)}
                 </span>
               </div>
               <StatusBadge status={unpaidBills[0].status} />
             </div>
           ) : (
-            <p className="text-muted" style={{ fontSize: '0.84rem' }}>Tidak ada tagihan yang belum lunas.</p>
+            <EmptyState
+              title="Tidak ada tagihan"
+              description="Semua tagihan layanan Anda sudah lunas."
+            />
           )}
-        </div>
+        </Card>
 
-        <div className="card stack-sm">
+        <Card style={{ gap: 12 }}>
           <div className="row-between">
             <strong>Notifikasi Terbaru</strong>
-            <Link to={ROUTES.PORTAL_NOTIFICATIONS} className="text-primary" style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+            <Link to={ROUTES.PORTAL_NOTIFICATIONS} className="text-primary" style={{ fontSize: '0.82rem', fontWeight: 600 }}>
               Semua →
             </Link>
           </div>
           {notifQuery.isLoading ? (
-            <p className="text-muted" style={{ fontSize: '0.82rem' }}>Memuat notifikasi...</p>
+            <Skeleton rows={2} mediaHeight={0} />
+          ) : notifQuery.isError ? (
+            <ErrorState
+              title="Notifikasi gagal dimuat"
+              message={extractApiError(notifQuery.error).message}
+              onRetry={() => notifQuery.refetch()}
+            />
           ) : notifications.length === 0 ? (
-            <p className="text-muted" style={{ fontSize: '0.84rem' }}>Belum ada notifikasi.</p>
+            <EmptyState
+              title="Belum ada notifikasi"
+              description="Pembaruan sewa dan tagihan akan muncul di sini."
+            />
           ) : (
             <div className="stack-xs">
               {notifications.slice(0, 2).map((n) => (
                 <div key={n.id} className="card-subtle stack-xs">
-                  <strong style={{ fontSize: '0.83rem' }}>{n.title}</strong>
-                  <span className="text-muted" style={{ fontSize: '0.76rem' }}>{n.message}</span>
+                  <strong style={{ fontSize: '0.84rem' }}>{n.title}</strong>
+                  <span className="text-muted" style={{ fontSize: '0.78rem' }}>{n.message}</span>
                 </div>
               ))}
             </div>
           )}
-        </div>
+        </Card>
       </div>
     </div>
   );

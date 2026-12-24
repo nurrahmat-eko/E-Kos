@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { ROUTES } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
+import { Button } from '@/components/ui/Button';
 
 const PORTAL_LINKS = [
   { to: ROUTES.PORTAL_DASHBOARD, label: 'Ringkasan', icon: Home, end: true },
@@ -35,23 +36,23 @@ export function PortalLayout() {
 
   return (
     <div className="app-shell">
-      {/* Desktop Sidebar */}
+      {/* Desktop Sidebar (>=1024px) */}
       <aside className="app-sidebar no-print">
         <div className="row-between" style={{ marginBottom: '1rem' }}>
           <Link to={ROUTES.HOME} className="brand">
-            <div className="brand-mark">EK</div>
+            <div className="brand-mark">ek</div>
             <div>
-              <div className="font-display" style={{ fontWeight: 700, fontSize: '0.95rem' }}>
-                Portal E-Kos
+              <div className="rk-brand-title" style={{ fontSize: '1.15rem' }}>
+                e·kos
               </div>
-              <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+              <div className="text-muted" style={{ fontSize: '0.75rem' }}>
                 {roleLabel}
               </div>
             </div>
           </Link>
         </div>
 
-        <nav className="stack-xs" style={{ flex: 1 }}>
+        <nav className="stack-xs" style={{ flex: 1 }} aria-label="Menu Portal">
           {PORTAL_LINKS.map((item) => {
             const Icon = item.icon;
             return (
@@ -61,9 +62,9 @@ export function PortalLayout() {
                 end={item.end}
                 className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
               >
-                <span className="row" style={{ gap: '0.55rem' }}>
+                <span className="row" style={{ gap: '0.55rem', flexWrap: 'nowrap' }}>
                   <Icon size={16} />
-                  {item.label}
+                  <span>{item.label}</span>
                 </span>
                 {item.to === ROUTES.PORTAL_NOTIFICATIONS && unreadNotificationsCount > 0 && (
                   <span className="badge badge-warning">{unreadNotificationsCount}</span>
@@ -73,36 +74,44 @@ export function PortalLayout() {
           })}
         </nav>
 
-        <div className="stack-xs" style={{ paddingTop: '1rem', borderTop: '1px solid var(--color-border)' }}>
-          <div style={{ fontSize: '0.8rem', fontWeight: 600 }}>{user?.name}</div>
-          <div className="text-muted" style={{ fontSize: '0.72rem', marginBottom: '0.4rem' }}>
+        <div
+          className="stack-xs"
+          style={{ paddingTop: '1rem', borderTop: '1px solid var(--color-border-subtle)' }}
+        >
+          <div style={{ fontSize: '0.85rem', fontWeight: 600 }}>{user?.name}</div>
+          <div
+            className="text-muted"
+            style={{ fontSize: '0.75rem', marginBottom: '0.4rem', overflowWrap: 'anywhere' }}
+          >
             {user?.email}
           </div>
-          <Link to={ROUTES.ROOMS} className="btn btn-sm btn-outline btn-block">
+          <Button variant="secondary" size="sm" block to={ROUTES.ROOMS}>
             Lihat Katalog Kamar
-          </Link>
-          <button type="button" onClick={logout} className="btn btn-sm btn-ghost btn-block">
+          </Button>
+          <Button variant="ghost" size="sm" block onClick={logout}>
             <LogOut size={14} /> Keluar
-          </button>
+          </Button>
         </div>
       </aside>
 
-      {/* Mobile 1-Row Topbar */}
+      {/* Mobile & Tablet 1-Row Topbar (<1024px) */}
       <header className="app-mobile-bar no-print">
-        <div className="row" style={{ gap: '0.6rem' }}>
+        <div className="row" style={{ gap: '0.6rem', flexWrap: 'nowrap' }}>
           <button
             type="button"
             className="mobile-menu-btn"
-            aria-label="Menu Portal"
+            aria-label={drawerOpen ? 'Tutup menu portal' : 'Buka menu portal'}
+            aria-expanded={drawerOpen}
+            aria-controls="portal-mobile-drawer"
             onClick={() => setDrawerOpen((prev) => !prev)}
           >
-            {drawerOpen ? <X size={17} /> : <Menu size={17} />}
+            {drawerOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
           <div>
-            <div className="font-display" style={{ fontWeight: 700, fontSize: '0.92rem', lineHeight: 1.1 }}>
-              Portal E-Kos
+            <div className="rk-brand-title" style={{ fontSize: '1.08rem', lineHeight: 1.05 }}>
+              e·kos
             </div>
-            <div className="text-muted" style={{ fontSize: '0.7rem' }}>
+            <div className="text-muted" style={{ fontSize: '0.72rem' }}>
               {roleLabel}
             </div>
           </div>
@@ -111,23 +120,27 @@ export function PortalLayout() {
         <Link
           to={ROUTES.PORTAL_NOTIFICATIONS}
           className="mobile-menu-btn"
-          aria-label="Notifikasi"
+          aria-label={
+            unreadNotificationsCount > 0
+              ? `Notifikasi (${unreadNotificationsCount} belum dibaca)`
+              : 'Notifikasi'
+          }
           style={{ position: 'relative' }}
         >
-          <Bell size={17} />
+          <Bell size={18} />
           {unreadNotificationsCount > 0 && (
             <span
               style={{
                 position: 'absolute',
                 top: -4,
                 right: -4,
-                minWidth: 16,
-                height: 16,
+                minWidth: 18,
+                height: 18,
                 padding: '0 4px',
                 borderRadius: 999,
                 background: 'var(--color-primary)',
-                color: '#fff',
-                fontSize: '0.65rem',
+                color: 'var(--color-on-primary)',
+                fontSize: '0.68rem',
                 fontWeight: 700,
                 display: 'flex',
                 alignItems: 'center',
@@ -140,9 +153,9 @@ export function PortalLayout() {
         </Link>
       </header>
 
-      {/* Mobile Drawer */}
+      {/* Mobile & Tablet Drawer (<1024px) */}
       {drawerOpen && (
-        <div className="mobile-drawer app-mobile-drawer no-print">
+        <div id="portal-mobile-drawer" className="mobile-drawer app-mobile-drawer no-print">
           {PORTAL_LINKS.map((item) => (
             <NavLink
               key={item.to}
@@ -152,22 +165,32 @@ export function PortalLayout() {
               className={({ isActive }) => `mobile-drawer-link ${isActive ? 'active' : ''}`}
             >
               {item.label}
+              {item.to === ROUTES.PORTAL_NOTIFICATIONS && unreadNotificationsCount > 0
+                ? ` (${unreadNotificationsCount})`
+                : ''}
             </NavLink>
           ))}
           <div className="grid-2" style={{ marginTop: '0.5rem' }}>
-            <Link to={ROUTES.ROOMS} onClick={() => setDrawerOpen(false)} className="btn btn-sm btn-outline btn-block">
+            <Button
+              variant="secondary"
+              size="sm"
+              block
+              to={ROUTES.ROOMS}
+              onClick={() => setDrawerOpen(false)}
+            >
               Katalog Kamar
-            </Link>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              block
               onClick={() => {
                 logout();
                 setDrawerOpen(false);
               }}
-              className="btn btn-sm btn-danger btn-block"
             >
               Keluar
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -177,21 +200,34 @@ export function PortalLayout() {
         <Outlet />
       </main>
 
-      {/* Mobile Bottom Navigation Bar (4 primary tabs) */}
-      <nav className="app-bottom-nav no-print" aria-label="Navigasi Bawah Portal">
-        <NavLink to={ROUTES.PORTAL_DASHBOARD} end className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}>
+      {/* Mobile & Tablet Bottom Navigation Bar (4 primary tabs) */}
+      <nav className="app-bottom-nav no-print" aria-label="Navigasi bawah portal">
+        <NavLink
+          to={ROUTES.PORTAL_DASHBOARD}
+          end
+          className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
+        >
           <Home size={18} />
           <span>Beranda</span>
         </NavLink>
-        <NavLink to={ROUTES.PORTAL_LEASE} className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}>
+        <NavLink
+          to={ROUTES.PORTAL_LEASE}
+          className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
+        >
           <KeyRound size={18} />
           <span>Sewa</span>
         </NavLink>
-        <NavLink to={ROUTES.PORTAL_PAYMENTS} className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}>
+        <NavLink
+          to={ROUTES.PORTAL_PAYMENTS}
+          className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
+        >
           <CreditCard size={18} />
           <span>Bayar</span>
         </NavLink>
-        <NavLink to={ROUTES.PORTAL_BILLS} className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}>
+        <NavLink
+          to={ROUTES.PORTAL_BILLS}
+          className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
+        >
           <Receipt size={18} />
           <span>Tagihan</span>
         </NavLink>
