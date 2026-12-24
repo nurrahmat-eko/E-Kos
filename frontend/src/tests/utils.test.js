@@ -4,7 +4,13 @@ import {
   calculateTotalRent,
   formatIDR,
 } from '@/utils/currency.util';
-import { getDaysRemaining, getTodayWIB, maskAccountNumber } from '@/utils/date.util';
+import {
+  addCalendarMonths,
+  getDaysRemaining,
+  getLeaseProgressPercent,
+  getTodayWIB,
+  maskAccountNumber,
+} from '@/utils/date.util';
 import { MAX_FILE_SIZE_BYTES, validateUploadFile } from '@/utils/validation.util';
 
 describe('E-Kos Frontend Core Utilities', () => {
@@ -43,6 +49,14 @@ describe('E-Kos Frontend Core Utilities', () => {
     expect(getDaysRemaining('2026-12-23', new Date('2026-12-23T05:00:00Z'))).toBe(1);
     // Setelah 2026-12-23 23:59:59 WIB (17:00 UTC), sisa hari menjadi 0
     expect(getDaysRemaining('2026-12-23', new Date('2026-12-23T17:00:00Z'))).toBe(0);
+  });
+
+  it('menambah bulan kalender penuh dan menghitung progres sewa dengan benar', () => {
+    expect(addCalendarMonths('2026-01-31', 1)).toBe('2026-02-28');
+    expect(addCalendarMonths('2026-11-01', 6)).toBe('2027-05-01');
+    expect(getLeaseProgressPercent('2026-12-01', '2026-12-11', new Date('2026-12-06T12:00:00+07:00'))).toBe(50);
+    expect(getLeaseProgressPercent('2026-12-01', '2026-12-11', new Date('2026-11-01T00:00:00+07:00'))).toBe(0);
+    expect(getLeaseProgressPercent('2026-12-01', '2026-12-11', new Date('2026-12-20T00:00:00+07:00'))).toBe(100);
   });
 
   it('melakukan masking nomor rekening refund', () => {

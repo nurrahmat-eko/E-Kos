@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { listMyBills } from '@/features/bills/bills.api';
 import { cancelPayment, submitServiceBillPayment } from '@/features/payments/payments.api';
@@ -8,12 +7,19 @@ import { formatIDR } from '@/utils/currency.util';
 import { formatDateWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Pagination } from '@/components/ui/Pagination';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
 import { SimulationBanner } from '@/components/feedback/SimulationBanner';
 import { FileUpload } from '@/components/ui/FileUpload';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
+import { Skeleton } from '@/components/feedback/Skeleton';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 
 export function MyBillsPage() {
   const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
   const [payingBillId, setPayingBillId] = useState(null);
   const [confirmCancelPaymentId, setConfirmCancelPaymentId] = useState(null);
   const [method, setMethod] = useState(PAYMENT_METHOD.TRANSFER_BANK);
@@ -21,8 +27,8 @@ export function MyBillsPage() {
   const [feedback, setFeedback] = useState(null);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['bills', 'me', { page: 1, limit: 50 }],
-    queryFn: () => listMyBills({ page: 1, limit: 50 }),
+    queryKey: ['bills', 'me', { page, limit: 20 }],
+    queryFn: () => listMyBills({ page, limit: 20 }),
   });
 
   const payMutation = useMutation({
@@ -33,7 +39,7 @@ export function MyBillsPage() {
       setProofFile(null);
       setFeedback({
         type: 'success',
-        text: 'Pembayaran tagihan simulasi berhasil dikirim dan menunggu verifikasi Admin.',
+        text: 'Pembayaran tagihan simulasi berhasil dikirim dan menunggu verifikasi pengelola.',
       });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['bills', 'me'] }),
@@ -64,6 +70,12 @@ export function MyBillsPage() {
 
   const bills = data?.items ?? [];
 
+  const togglePayBill = (billId) => {
+    setProofFile(null);
+    setFeedback(null);
+    setPayingBillId((prev) => (prev === billId ? null : billId));
+  };
+
   const handlePaySubmit = (e) => {
     e.preventDefault();
     setFeedback(null);
@@ -74,33 +86,42 @@ export function MyBillsPage() {
   return (
     <div className="stack-lg">
       <div className="stack-xs">
-        <h1 style={{ fontSize: '1.55rem' }}>Tagihan Layanan Tambahan</h1>
-        <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-          Pembayaran tagihan layanan tidak memerlukan centang peraturan kos (K-10) dan tetap dapat dilunasi mantan penyewa.
+        <h1 className="rk-h1" style={{ fontSize: 'clamp(1.5rem, 5.5vw, 2rem)' }}>
+          Tagihan Layanan Tambahan
+        </h1>
+        <p className="text-muted">
+          Pembayaran tagihan layanan tidak memerlukan persetujuan ulang peraturan kos dan tetap dapat dilunasi oleh mantan penyewa.
         </p>
       </div>
 
       <SimulationBanner compact />
-      {feedback && <div className={`alert alert-${feedback.type}`}>{feedback.text}</div>}
+      {feedback && (
+        <div className={`alert alert-${feedback.type}`} role="status">
+          {feedback.text}
+        </div>
+      )}
 
       {isLoading ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Memuat daftar tagihan...</div>
+        <Skeleton rows={3} mediaHeight={80} />
       ) : isError ? (
-        <div className="alert alert-danger row-between">
-          <span>{extractApiError(error).message}</span>
-          <button type="button" className="btn btn-sm btn-outline" onClick={() => refetch()}>Coba Lagi</button>
-        </div>
+        <ErrorState
+          message={extractApiError(error).message}
+          onRetry={() => refetch()}
+        />
       ) : bills.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
-          <p className="text-muted">Belum ada tagihan layanan tambahan.</p>
-        </div>
+        <EmptyState
+          title="Belum ada tagihan"
+          description="Tagihan layanan tambahan seperti laundry atau parkir akan tampil di sini."
+        />
       ) : (
         <div className="stack-sm">
           {bills.map((bill) => {
             const payable =
               bill.status === BILL_STATUS.UNPAID || bill.status === BILL_STATUS.OVERDUE;
+            const isOpen = payingBillId === bill.id;
+
             return (
-              <div key={bill.id} className="card stack-sm">
+              <Card key={bill.id} style={{ gap: 10 }}>
                 <div className="row-between">
                   <div className="stack-xs">
                     <strong>
@@ -114,51 +135,57 @@ export function MyBillsPage() {
                 </div>
 
                 {bill.cancelReason && (
-                  <div className="card-subtle" style={{ fontSize: '0.8rem' }}>
+                  <div className="card-subtle" style={{ fontSize: '0.82rem' }}>
                     Alasan Pembatalan: {bill.cancelReason}
                   </div>
                 )}
 
                 <div className="row-between">
-                  <strong className="tabular text-primary" style={{ fontSize: '1rem' }}>
+                  <strong className="tabular text-primary" style={{ fontSize: '1.02rem' }}>
                     {formatIDR(bill.amount)}
                   </strong>
-                  <div className="row" style={{ gap: '0.45rem', flexWrap: 'wrap' }}>
+                  <div className="row" style={{ gap: 8 }}>
                     {payable && (
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-primary"
-                        onClick={() => setPayingBillId(payingBillId === bill.id ? null : bill.id)}
+                      <Button
+                        variant={isOpen ? 'secondary' : 'primary'}
+                        size="sm"
+                        aria-expanded={isOpen}
+                        onClick={() => togglePayBill(bill.id)}
                       >
-                        {payingBillId === bill.id ? 'Tutup' : 'Bayar Tagihan'}
-                      </button>
+                        {isOpen ? 'Tutup' : 'Bayar Tagihan'}
+                      </Button>
                     )}
                     {bill.status === BILL_STATUS.PENDING_VERIFICATION && bill.pendingPaymentId && (
                       <>
-                        <Link
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           to={`/portal/payments/${bill.pendingPaymentId}/receipt`}
-                          className="btn btn-sm btn-outline"
                         >
                           Lihat Bukti
-                        </Link>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-danger"
+                        </Button>
+                        <Button
+                          variant="danger"
+                          size="sm"
                           disabled={cancelMutation.isPending}
                           onClick={() => setConfirmCancelPaymentId(bill.pendingPaymentId)}
                         >
                           Batalkan Pembayaran
-                        </button>
+                        </Button>
                       </>
                     )}
                   </div>
                 </div>
 
-                {payingBillId === bill.id && (
+                {isOpen && (
                   <form className="card-subtle stack-sm" onSubmit={handlePaySubmit}>
                     <label className="field">
                       <span className="field-label">Metode Simulasi</span>
-                      <select className="select" value={method} onChange={(e) => setMethod(e.target.value)}>
+                      <select
+                        className="select"
+                        value={method}
+                        onChange={(e) => setMethod(e.target.value)}
+                      >
                         <option value={PAYMENT_METHOD.TRANSFER_BANK}>Transfer Bank (Simulasi)</option>
                         <option value={PAYMENT_METHOD.EWALLET}>Dompet Digital (Simulasi)</option>
                       </select>
@@ -169,20 +196,24 @@ export function MyBillsPage() {
                       onChange={setProofFile}
                       allowPdf
                     />
-                    <button
+                    <Button
                       type="submit"
-                      className="btn btn-primary btn-block"
-                      disabled={!proofFile || payMutation.isPending}
+                      variant="primary"
+                      block
+                      disabled={!proofFile}
+                      loading={payMutation.isPending}
                     >
                       {payMutation.isPending ? 'Mengirim...' : 'Kirim Pembayaran Tagihan'}
-                    </button>
+                    </Button>
                   </form>
                 )}
-              </div>
+              </Card>
             );
           })}
         </div>
       )}
+
+      <Pagination meta={data?.meta} onPageChange={setPage} />
 
       <ConfirmDialog
         open={Boolean(confirmCancelPaymentId)}

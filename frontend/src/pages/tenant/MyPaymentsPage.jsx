@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { cancelPayment, listMyPayments } from '@/features/payments/payments.api';
 import { PAYMENT_STATUS } from '@/constants/enums';
@@ -9,9 +8,14 @@ import { formatDateTimeWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Pagination } from '@/components/ui/Pagination';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
 import { SimulationBanner } from '@/components/feedback/SimulationBanner';
 import { PrivateFileViewer } from '@/components/feedback/PrivateFileViewer';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
+import { Skeleton } from '@/components/feedback/Skeleton';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 
 export function MyPaymentsPage() {
   const queryClient = useQueryClient();
@@ -58,15 +62,17 @@ export function MyPaymentsPage() {
     <div className="stack-lg">
       <div className="row-between">
         <div className="stack-xs">
-          <h1 style={{ fontSize: '1.55rem' }}>Riwayat Transaksi & Bukti</h1>
-          <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Seluruh percobaan pembayaran tersimpan permanen. Transaksi Menunggu Verifikasi dapat dibatalkan mandiri (BR-12).
+          <h1 className="rk-h1" style={{ fontSize: 'clamp(1.5rem, 5.5vw, 2rem)' }}>
+            Riwayat Transaksi & Bukti
+          </h1>
+          <p className="text-muted">
+            Seluruh percobaan pembayaran tersimpan permanen. Transaksi Menunggu Verifikasi dapat dibatalkan secara mandiri.
           </p>
         </div>
 
         <select
           className="select"
-          style={{ width: 190 }}
+          style={{ width: '100%', maxWidth: 210 }}
           value={typeFilter}
           onChange={(e) => {
             setTypeFilter(e.target.value);
@@ -82,26 +88,31 @@ export function MyPaymentsPage() {
       </div>
 
       <SimulationBanner compact />
-      {actionError && <div className="alert alert-danger">{actionError}</div>}
+      {actionError && (
+        <div className="alert alert-danger" role="alert">
+          {actionError}
+        </div>
+      )}
 
       {isLoading ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Memuat riwayat pembayaran...</div>
+        <Skeleton rows={3} mediaHeight={80} />
       ) : isError ? (
-        <div className="alert alert-danger row-between">
-          <span>{extractApiError(error).message}</span>
-          <button type="button" className="btn btn-sm btn-outline" onClick={() => refetch()}>Coba Lagi</button>
-        </div>
+        <ErrorState
+          message={extractApiError(error).message}
+          onRetry={() => refetch()}
+        />
       ) : payments.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
-          <p className="text-muted">Belum ada transaksi pembayaran.</p>
-        </div>
+        <EmptyState
+          title="Belum ada transaksi"
+          description="Riwayat pembayaran sewa dan tagihan layanan akan muncul di sini."
+        />
       ) : (
         <div className="stack-sm">
           {payments.map((tx) => (
-            <div key={tx.id} className="card stack-sm">
+            <Card key={tx.id} style={{ gap: 12 }}>
               <div className="row-between">
                 <div className="stack-xs">
-                  <div className="row" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <div className="row" style={{ gap: 8 }}>
                     <strong className="font-mono">{tx.transactionCode}</strong>
                     <StatusBadge status={tx.type} />
                   </div>
@@ -120,30 +131,34 @@ export function MyPaymentsPage() {
                 </div>
               )}
 
-              <div className="row-between" style={{ paddingTop: '0.5rem', borderTop: '1px solid var(--color-bg-subtle)' }}>
-                <strong className="tabular text-primary" style={{ fontSize: '1rem' }}>
+              <div
+                className="row-between"
+                style={{ paddingTop: '0.5rem', borderTop: '1px solid var(--color-bg-subtle)' }}
+              >
+                <strong className="tabular text-primary" style={{ fontSize: '1.02rem' }}>
                   {formatIDR(tx.amount)}
                 </strong>
-                <div className="row" style={{ gap: '0.45rem', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-ghost"
+                <div className="row" style={{ gap: 8 }}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-expanded={previewId === tx.id}
                     onClick={() => setPreviewId(previewId === tx.id ? null : tx.id)}
                   >
                     {previewId === tx.id ? 'Tutup Bukti Bayar' : 'Berkas Bayar'}
-                  </button>
-                  <Link to={`/portal/payments/${tx.id}/receipt`} className="btn btn-sm btn-outline">
+                  </Button>
+                  <Button variant="secondary" size="sm" to={`/portal/payments/${tx.id}/receipt`}>
                     Kwitansi
-                  </Link>
+                  </Button>
                   {tx.status === PAYMENT_STATUS.PENDING_VERIFICATION && (
-                    <button
-                      type="button"
+                    <Button
+                      variant="danger"
+                      size="sm"
                       disabled={cancelMutation.isPending}
                       onClick={() => setConfirmCancelId(tx.id)}
-                      className="btn btn-sm btn-danger"
                     >
                       Batalkan Mandiri
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -151,7 +166,7 @@ export function MyPaymentsPage() {
               {previewId === tx.id && (
                 <PrivateFileViewer fileUrl={tx.proofFileUrl} fallbackLabel="Bukti Pembayaran" />
               )}
-            </div>
+            </Card>
           ))}
         </div>
       )}
@@ -161,7 +176,7 @@ export function MyPaymentsPage() {
       <ConfirmDialog
         open={Boolean(confirmCancelId)}
         title="Batalkan Pembayaran Menunggu Verifikasi?"
-        message="Pembatalan mandiri (BR-12) akan mengembalikan status kamar menjadi Tersedia (sewa awal), tagihan kembali Belum Dibayar/Terlambat, atau mengakhiri sewa jika perpanjangan sudah melewati batas waktu."
+        message="Pembatalan mandiri akan mengembalikan status kamar menjadi Tersedia (untuk sewa awal), tagihan kembali Belum Dibayar/Terlambat, atau mengakhiri sewa jika perpanjangan sudah melewati batas waktu."
         confirmLabel="Ya, Batalkan"
         variant="danger"
         isPending={cancelMutation.isPending}

@@ -6,10 +6,16 @@ import { getLatestHouseRule, getPublicRoom } from '@/features/rooms/rooms.api';
 import { submitRenewalPayment } from '@/features/payments/payments.api';
 import { PAYMENT_METHOD, RENTAL_DURATIONS } from '@/constants/enums';
 import { calculateTotalRent, formatIDR } from '@/utils/currency.util';
-import { formatDateWIB } from '@/utils/date.util';
+import { addCalendarMonths, formatDateWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { SimulationBanner } from '@/components/feedback/SimulationBanner';
+import { Skeleton } from '@/components/feedback/Skeleton';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 import { FileUpload } from '@/components/ui/FileUpload';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { ROUTES } from '@/routes/routePaths';
 
 export function RenewalPage() {
   const navigate = useNavigate();
@@ -51,11 +57,48 @@ export function RenewalPage() {
   });
 
   if (leasesQuery.isLoading || roomQuery.isLoading || ruleQuery.isLoading) {
-    return <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Menyiapkan formulir perpanjangan...</div>;
+    return <Skeleton rows={3} mediaHeight={120} />;
+  }
+
+  if (leasesQuery.isError) {
+    return (
+      <ErrorState
+        title="Data sewa gagal dimuat"
+        message={extractApiError(leasesQuery.error).message}
+        onRetry={() => leasesQuery.refetch()}
+      />
+    );
+  }
+
+  if (roomQuery.isError) {
+    return (
+      <ErrorState
+        title="Detail kamar gagal dimuat"
+        message={extractApiError(roomQuery.error).message}
+        onRetry={() => roomQuery.refetch()}
+      />
+    );
+  }
+
+  if (ruleQuery.isError) {
+    return (
+      <ErrorState
+        title="Peraturan kos gagal dimuat"
+        message={extractApiError(ruleQuery.error).message}
+        onRetry={() => ruleQuery.refetch()}
+      />
+    );
   }
 
   if (!activeLease) {
-    return <div className="alert alert-warning">Anda tidak memiliki sewa aktif untuk diperpanjang.</div>;
+    return (
+      <EmptyState
+        title="Tidak ada sewa aktif"
+        description="Anda tidak memiliki sewa aktif untuk diperpanjang."
+        actionLabel="Kembali ke Masa Sewa"
+        actionTo={ROUTES.PORTAL_LEASE}
+      />
+    );
   }
 
   const room = roomQuery.data;
@@ -68,12 +111,13 @@ export function RenewalPage() {
     duration,
     discountMap[duration] || 0
   );
+  const estimatedNewEndDate = addCalendarMonths(activeLease.endDate, duration);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     setError(null);
     if (!ruleAgreed) {
-      setError('Anda wajib mencentang persetujuan Peraturan Kos sebelum memperpanjang sewa (K-10).');
+      setError('Anda wajib mencentang persetujuan Peraturan Kos sebelum memperpanjang sewa.');
       return;
     }
     if (!proofFile) {
@@ -91,59 +135,93 @@ export function RenewalPage() {
   return (
     <form className="stack-lg" onSubmit={handleSubmit}>
       <div className="stack-xs">
-        <h1 style={{ fontSize: '1.55rem' }}>
-          Perpanjangan Masa Sewa · Kamar {activeLease.room?.roomNumber}
+        <h1 className="rk-h1" style={{ fontSize: 'clamp(1.5rem, 5.5vw, 2rem)' }}>
+          Perpanjangan Sewa · Kamar {activeLease.room?.roomNumber}
         </h1>
-        <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-          Tanggal akhir saat ini: <strong>{formatDateWIB(activeLease.endDate)}</strong> · Tarif mengikuti harga & diskon terkini (BR-18).
+        <p className="text-muted">
+          Tanggal akhir saat ini: <strong>{formatDateWIB(activeLease.endDate)}</strong> · Tarif mengikuti harga dan diskon yang berlaku saat ini.
         </p>
       </div>
 
       <SimulationBanner />
-      {error && <div className="alert alert-danger">{error}</div>}
+      {error && (
+        <div className="alert alert-danger" role="alert">
+          {error}
+        </div>
+      )}
 
       <div className="grid-split">
-        <div className="card stack-md">
+        <Card style={{ gap: 14 }}>
           <div className="stack-xs">
             <span className="field-label">Durasi Perpanjangan</span>
-            <div className="segmented segmented-3">
+            <div className="segmented segmented-3" role="group" aria-label="Pilih durasi perpanjangan">
               {RENTAL_DURATIONS.map((m) => (
                 <button
                   key={m}
                   type="button"
+                  aria-pressed={duration === m}
                   onClick={() => setDuration(m)}
                   className={`segmented-btn ${duration === m ? 'active' : ''}`}
                 >
-                  {m} Bulan
+                  <div>{m} Bulan</div>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 500 }}>
+                    {discountMap[m] ? `Diskon ${discountMap[m]}%` : 'Normal'}
+                  </div>
                 </button>
               ))}
             </div>
           </div>
 
-          <label className="row" style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
-            <input
-              type="checkbox"
-              checked={ruleAgreed}
-              onChange={(e) => setRuleAgreed(e.target.checked)}
-              style={{ width: 17, height: 17, accentColor: 'var(--color-primary)' }}
-            />
-            <span>Saya menyetujui Peraturan Kos versi v{houseRule?.version ?? 1}.</span>
-          </label>
+          <div className="stack-xs">
+            <div className="row-between">
+              <strong style={{ fontSize: '0.88rem' }}>
+                Peraturan Kos (Versi {houseRule?.version ?? 1})
+              </strong>
+              <span className="badge badge-info">Wajib</span>
+            </div>
+            <div
+              className="card-subtle"
+              style={{ maxHeight: 150, overflowY: 'auto', fontSize: '0.82rem', whiteSpace: 'pre-line' }}
+            >
+              {houseRule?.content || 'Teks peraturan belum tersedia.'}
+            </div>
+            <label
+              className="row"
+              style={{ cursor: 'pointer', fontSize: '0.85rem', minHeight: 44, flexWrap: 'nowrap' }}
+            >
+              <input
+                type="checkbox"
+                checked={ruleAgreed}
+                onChange={(e) => setRuleAgreed(e.target.checked)}
+                style={{ width: 20, height: 20, flexShrink: 0, accentColor: 'var(--color-primary)' }}
+              />
+              <span>Saya telah membaca dan menyetujui Peraturan Kos versi {houseRule?.version ?? 1}.</span>
+            </label>
+          </div>
 
           <label className="field">
-            <span className="field-label">Metode Simulasi</span>
+            <span className="field-label">Metode Pembayaran Simulasi</span>
             <select className="select" value={method} onChange={(e) => setMethod(e.target.value)}>
               <option value={PAYMENT_METHOD.TRANSFER_BANK}>Transfer Bank (Simulasi)</option>
               <option value={PAYMENT_METHOD.EWALLET}>Dompet Digital (Simulasi)</option>
             </select>
           </label>
 
-          <FileUpload label="Unggah Bukti Bayar Perpanjangan" file={proofFile} onChange={setProofFile} allowPdf />
-        </div>
+          <FileUpload
+            label="Unggah Bukti Bayar Perpanjangan"
+            file={proofFile}
+            onChange={setProofFile}
+            allowPdf
+          />
+        </Card>
 
-        <div className="card-lg stack-md">
-          <h2 style={{ fontSize: '1.15rem' }}>Rincian Perpanjangan</h2>
-          <div className="stack-xs" style={{ fontSize: '0.86rem' }}>
+        <Card style={{ gap: 14 }}>
+          <h2 className="rk-h2">Rincian Perpanjangan</h2>
+          <div className="stack-xs" style={{ fontSize: '0.88rem' }}>
+            <div className="row-between">
+              <span className="text-muted">Estimasi Tanggal Akhir Baru</span>
+              <strong>{estimatedNewEndDate ? `${formatDateWIB(estimatedNewEndDate)} WIB` : '-'}</strong>
+            </div>
             <div className="row-between">
               <span className="text-muted">Subtotal ({duration} bln)</span>
               <span className="tabular">{formatIDR(pricing.subtotal)}</span>
@@ -153,19 +231,22 @@ export function RenewalPage() {
               <span className="tabular">− {formatIDR(pricing.discountAmount)}</span>
             </div>
             <hr className="divider-dashed" />
-            <div className="row-between" style={{ fontWeight: 700, fontSize: '1rem' }}>
+            <div className="row-between" style={{ fontWeight: 700, fontSize: '1.05rem' }}>
               <span>Total Perpanjangan</span>
               <span className="tabular text-primary">{formatIDR(pricing.total)}</span>
             </div>
           </div>
-          <button
+          <Button
             type="submit"
-            className="btn btn-primary btn-block"
-            disabled={!ruleAgreed || renewalMutation.isPending}
+            variant="primary"
+            size="cta"
+            block
+            disabled={!ruleAgreed}
+            loading={renewalMutation.isPending}
           >
             {renewalMutation.isPending ? 'Mengirim...' : 'Kirim Pembayaran Perpanjangan'}
-          </button>
-        </div>
+          </Button>
+        </Card>
       </div>
     </form>
   );
