@@ -1,17 +1,12 @@
-const idrFormatter = new Intl.NumberFormat('id-ID', {
-  style: 'currency',
-  currency: 'IDR',
-  maximumFractionDigits: 0,
-});
-
 export function formatIDR(amount) {
-  const num = Number(amount || 0);
-  return idrFormatter.format(Math.round(num));
+  const num = Math.round(Number(amount || 0));
+  const sign = num < 0 ? '-' : '';
+  return `${sign}Rp${Math.abs(num).toLocaleString('id-ID')}`;
 }
 
 /**
- * Menghitung total sewa sesuai BR-03:
- * total = round_half_up(monthlyPrice * durationMonths * (1 - discountPercent / 100))
+ * Menghitung total sewa sesuai aturan pembulatan backend:
+ * total = floor(monthlyPrice * durationMonths * (1 - discountPercent / 100) + 0.5)
  */
 export function calculateTotalRent(monthlyPrice, durationMonths, discountPercent = 0) {
   const subtotal = Number(monthlyPrice) * Number(durationMonths);
@@ -23,4 +18,18 @@ export function calculateTotalRent(monthlyPrice, durationMonths, discountPercent
     discountAmount: subtotal - total,
     total,
   };
+}
+
+/**
+ * Harga rata-rata per bulan (informasional) dari total periode yang dibulatkan.
+ */
+export function calculateEffectiveMonthlyPrice(
+  monthlyPrice,
+  durationMonths,
+  discountPercent = 0
+) {
+  const months = Number(durationMonths);
+  if (!months || months <= 0) return 0;
+  const { total } = calculateTotalRent(monthlyPrice, months, discountPercent);
+  return Math.floor(total / months + 0.5);
 }

@@ -1,73 +1,99 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getLatestHouseRule } from '@/features/rooms/rooms.api';
+import { KOS_PROFILE } from '@/constants/kosProfile';
 import { formatDateTimeWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
+import { parseHouseRuleSections } from '@/utils/houseRules.util';
+import { Card } from '@/components/ui/Card';
+import { Skeleton } from '@/components/feedback/Skeleton';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+
+const NOTE_COLORS = ['#F4D66A', '#BCC8F2', '#FFFFFF'];
 
 export function HouseRulesPage() {
+  const [selectedIdx, setSelectedIdx] = useState(0);
+
   const { data: rule, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['public', 'house-rules', 'latest'],
     queryFn: getLatestHouseRule,
   });
 
-  if (isLoading) {
-    return (
-      <div className="container page-section">
-        <div className="card" style={{ maxWidth: 780, margin: '0 auto', textAlign: 'center', padding: '2.5rem' }}>
-          Memuat peraturan kos terbaru...
-        </div>
-      </div>
-    );
-  }
-
-  if (isError || !rule) {
-    return (
-      <div className="container page-section">
-        <div className="alert alert-danger row-between" style={{ maxWidth: 780, margin: '0 auto' }}>
-          <span>{extractApiError(error).message}</span>
-          <button type="button" className="btn btn-sm btn-outline" onClick={() => refetch()}>
-            Coba Lagi
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const lines = String(rule.content || '')
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
+  const sections = rule?.content ? parseHouseRuleSections(rule.content) : [];
+  const safeIdx = selectedIdx < sections.length ? selectedIdx : 0;
+  const activeSection = sections[safeIdx] || null;
 
   return (
-    <div className="container page-section">
-      <div className="card-lg stack-md" style={{ maxWidth: 780, margin: '0 auto' }}>
-        <div className="stack-xs" style={{ paddingBottom: '1rem', borderBottom: '1px solid var(--color-border)' }}>
-          <div className="row-between" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
-            <span className="badge badge-success">Versi Aktif v{rule.version}</span>
-            <a
-              href="/documents/house-rules.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-sm btn-outline"
-            >
-              Unduh PDF Peraturan
-            </a>
-          </div>
-          <h1 style={{ fontSize: '1.75rem', marginTop: '0.35rem' }}>Peraturan & Tata Tertib Kos</h1>
-          <p className="text-muted" style={{ fontSize: '0.82rem' }}>
-            Diterbitkan pada {formatDateTimeWIB(rule.createdAt)}
-          </p>
-        </div>
-
-        <div className="stack-sm" style={{ fontSize: '0.93rem', whiteSpace: 'pre-line' }}>
-          {lines.map((line, index) => (
-            <p key={index}>{line}</p>
-          ))}
-        </div>
-
-        <div className="card-subtle" style={{ fontSize: '0.82rem' }}>
-          Persetujuan terhadap peraturan kos versi aktif ini wajib dicentang sebelum mengirim simulasi pembayaran sewa awal maupun perpanjangan masa sewa (BR-15).
-        </div>
+    <>
+      <div className="rk-top-bar">
+        <span className="rk-brand-title">e·kos</span>
+        <span className="rk-brand-kos">{KOS_PROFILE.name}</span>
       </div>
-    </div>
+
+      <h1 className="rk-h1">
+        Catatan di
+        <br />
+        pintu kulkas.
+      </h1>
+
+      {isLoading ? (
+        <Skeleton rows={3} mediaHeight={150} />
+      ) : isError ? (
+        <ErrorState
+          message={extractApiError(error).message}
+          onRetry={() => refetch()}
+        />
+      ) : !rule?.content ? (
+        <EmptyState
+          title="Belum ada peraturan"
+          description="Pengelola belum menerbitkan peraturan kos."
+        />
+      ) : (
+        <>
+          <p>
+            Versi {rule.version}
+            {sections.length >= 2
+              ? ' · ketuk satu catatan'
+              : ` · diperbarui ${formatDateTimeWIB(rule.createdAt)}`}
+          </p>
+
+          {sections.length >= 2 && activeSection ? (
+            <>
+              <Card variant="dark" style={{ minHeight: 150 }} aria-live="polite">
+                <h2 className="rk-h2">{activeSection.title}</h2>
+                <p style={{ whiteSpace: 'pre-line' }}>{activeSection.body}</p>
+              </Card>
+
+              <div className="rk-notes-grid" role="group" aria-label="Daftar bagian peraturan">
+                {sections.map((section, idx) => {
+                  const isActive = idx === safeIdx;
+                  const rotClass = idx % 2 === 0 ? 'rk-note-btn--left' : 'rk-note-btn--right';
+                  return (
+                    <button
+                      key={`${section.title}-${idx}`}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setSelectedIdx(idx)}
+                      className={`rk-note-btn ${rotClass} ${isActive ? 'is-active' : ''}`}
+                      style={{ background: NOTE_COLORS[idx % NOTE_COLORS.length] }}
+                    >
+                      <span className="rk-h2" style={{ fontSize: '1.15rem' }}>
+                        {section.title}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <Card variant="dark">
+              <h2 className="rk-h2">Peraturan Kos</h2>
+              <p style={{ whiteSpace: 'pre-line' }}>{rule.content}</p>
+            </Card>
+          )}
+        </>
+      )}
+    </>
   );
 }

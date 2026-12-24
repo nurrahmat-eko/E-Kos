@@ -14,10 +14,18 @@ import { formatIDR } from '@/utils/currency.util';
 import { formatDateWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Pagination } from '@/components/ui/Pagination';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Skeleton } from '@/components/feedback/Skeleton';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 
 export function AdminBillsPage() {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState('bills');
+  const [billStatusFilter, setBillStatusFilter] = useState('ALL');
+  const [page, setPage] = useState(1);
   const [feedback, setFeedback] = useState(null);
 
   // Form buat tagihan
@@ -44,9 +52,15 @@ export function AdminBillsPage() {
   const [editSvcCycle, setEditSvcCycle] = useState('');
   const [editSvcMandatory, setEditSvcMandatory] = useState(false);
 
+  const billQueryParams = {
+    page,
+    limit: 20,
+    ...(billStatusFilter !== 'ALL' ? { status: billStatusFilter } : {}),
+  };
+
   const billsQuery = useQuery({
-    queryKey: ['admin', 'bills'],
-    queryFn: () => listAdminBills({ page: 1, limit: 50 }),
+    queryKey: ['admin', 'bills', billQueryParams],
+    queryFn: () => listAdminBills(billQueryParams),
   });
 
   const servicesQuery = useQuery({
@@ -87,7 +101,10 @@ export function AdminBillsPage() {
       setPeriodLabel('');
       setAmount('');
       setDueDate('');
-      setFeedback({ type: 'success', text: 'Tagihan baru berhasil dibuat dan notifikasi dikirim ke penyewa.' });
+      setFeedback({
+        type: 'success',
+        text: 'Tagihan baru berhasil dibuat dan notifikasi dikirim ke penyewa.',
+      });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['admin', 'bills'] }),
         queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard'] }),
@@ -112,15 +129,31 @@ export function AdminBillsPage() {
 
   const bills = billsQuery.data?.items ?? [];
   const services = servicesQuery.data?.items ?? [];
+  const activeServices = services.filter((s) => s.isActive !== false);
   const activeTenants = (tenantsQuery.data?.items ?? []).filter((u) => u.hasActiveLease);
+
+  const handleSelectService = (nextServiceId) => {
+    const prevService = activeServices.find((s) => s.id === (serviceId || activeServices[0]?.id));
+    const nextService = activeServices.find((s) => s.id === nextServiceId);
+    setServiceId(nextServiceId);
+    if (
+      nextService?.defaultPrice &&
+      (!amount || Number(amount) === Number(prevService?.defaultPrice))
+    ) {
+      setAmount(String(nextService.defaultPrice));
+    }
+  };
 
   const handleCreateBill = (e) => {
     e.preventDefault();
     setFeedback(null);
     const chosenUser = billUserId || activeTenants[0]?.id;
-    const chosenService = serviceId || services[0]?.id;
+    const chosenService = serviceId || activeServices[0]?.id;
     if (!chosenUser || !chosenService) {
-      setFeedback({ type: 'danger', text: 'Pastikan ada penyewa aktif dan layanan tambahan tersedia.' });
+      setFeedback({
+        type: 'danger',
+        text: 'Pastikan ada penyewa aktif dan layanan tambahan aktif tersedia.',
+      });
       return;
     }
     createBillMutation.mutate({
@@ -133,49 +166,70 @@ export function AdminBillsPage() {
   };
 
   return (
-    <div className="stack-lg">
-      <div className="row-between">
-        <div className="stack-xs">
-          <h1 style={{ fontSize: '1.55rem' }}>Layanan Tambahan & Tagihan</h1>
-          <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Pembatalan tagihan hanya dari status Belum Dibayar atau Terlambat dengan alasan wajib (SRS-8.2).
-          </p>
-        </div>
-
-        <div className="segmented segmented-2" style={{ width: 250 }}>
-          <button type="button" className={`segmented-btn ${tab === 'bills' ? 'active' : ''}`} onClick={() => setTab('bills')}>
-            Tagihan ({bills.length})
-          </button>
-          <button type="button" className={`segmented-btn ${tab === 'services' ? 'active' : ''}`} onClick={() => setTab('services')}>
-            Layanan ({services.length})
-          </button>
-        </div>
+    <div className="rk-stack">
+      <div className="rk-grid-2" role="tablist" aria-label="Tab tagihan dan layanan">
+        <Button
+          type="button"
+          variant={tab === 'bills' ? 'selected' : 'secondary'}
+          size="sm"
+          block
+          aria-pressed={tab === 'bills'}
+          onClick={() => setTab('bills')}
+        >
+          Tagihan ({billsQuery.data?.meta?.total ?? bills.length})
+        </Button>
+        <Button
+          type="button"
+          variant={tab === 'services' ? 'selected' : 'secondary'}
+          size="sm"
+          block
+          aria-pressed={tab === 'services'}
+          onClick={() => setTab('services')}
+        >
+          Layanan ({services.length})
+        </Button>
       </div>
 
-      {feedback && <div className={`alert alert-${feedback.type}`}>{feedback.text}</div>}
+      {feedback && (
+        <div className={`rk-notice rk-notice--${feedback.type}`} role="status">
+          {feedback.text}
+        </div>
+      )}
 
       {tab === 'bills' ? (
         <>
-          <form className="card stack-sm" onSubmit={handleCreateBill}>
-            <h2 style={{ fontSize: '1.05rem' }}>Buat Tagihan Baru (Penyewa Aktif)</h2>
-            <div className="grid-3">
-              <label className="field">
-                <span className="field-label">Penyewa Aktif</span>
-                <select className="select" value={billUserId || activeTenants[0]?.id || ''} onChange={(e) => setBillUserId(e.target.value)}>
+          <Card as="form" className="rk-card--panel" onSubmit={handleCreateBill} style={{ gap: 12 }}>
+            <h2 className="rk-h2">Buat Tagihan Baru</h2>
+            <div className="rk-grid-auto">
+              <label className="rk-field">
+                <span className="rk-field-label">Penyewa aktif</span>
+                <select
+                  className="rk-select"
+                  value={billUserId || activeTenants[0]?.id || ''}
+                  onChange={(e) => setBillUserId(e.target.value)}
+                >
                   {activeTenants.length === 0 ? (
                     <option value="">Tidak ada penyewa aktif</option>
                   ) : (
-                    activeTenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)
+                    activeTenants.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))
                   )}
                 </select>
               </label>
-              <label className="field">
-                <span className="field-label">Layanan</span>
-                <select className="select" value={serviceId || services[0]?.id || ''} onChange={(e) => setServiceId(e.target.value)}>
-                  {services.length === 0 ? (
-                    <option value="">Belum ada layanan</option>
+              <label className="rk-field">
+                <span className="rk-field-label">Layanan</span>
+                <select
+                  className="rk-select"
+                  value={serviceId || activeServices[0]?.id || ''}
+                  onChange={(e) => handleSelectService(e.target.value)}
+                >
+                  {activeServices.length === 0 ? (
+                    <option value="">Belum ada layanan aktif</option>
                   ) : (
-                    services.map((s) => (
+                    activeServices.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name} ({formatIDR(s.defaultPrice)})
                       </option>
@@ -183,101 +237,147 @@ export function AdminBillsPage() {
                   )}
                 </select>
               </label>
-              <label className="field">
-                <span className="field-label">Periode</span>
-                <input className="input" required placeholder="Contoh: Desember 2026" value={periodLabel} onChange={(e) => setPeriodLabel(e.target.value)} />
+              <label className="rk-field">
+                <span className="rk-field-label">Periode</span>
+                <input
+                  className="rk-control"
+                  required
+                  placeholder="Contoh: Desember 2026"
+                  value={periodLabel}
+                  onChange={(e) => setPeriodLabel(e.target.value)}
+                />
               </label>
-              <label className="field">
-                <span className="field-label">Nominal (IDR)</span>
-                <input type="number" min={1} className="input tabular" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <label className="rk-field">
+                <span className="rk-field-label">Nominal (IDR)</span>
+                <input
+                  type="number"
+                  min={1}
+                  className="rk-control tabular"
+                  required
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                />
               </label>
-              <label className="field">
-                <span className="field-label">Jatuh Tempo</span>
-                <input type="date" className="input" required value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              <label className="rk-field">
+                <span className="rk-field-label">Jatuh tempo</span>
+                <input
+                  type="date"
+                  className="rk-control"
+                  required
+                  value={dueDate}
+                  onChange={(e) => setDueDate(e.target.value)}
+                />
               </label>
-              <div style={{ display: 'flex', alignItems: 'end' }}>
-                <button type="submit" className="btn btn-primary btn-block" disabled={createBillMutation.isPending}>
-                  {createBillMutation.isPending ? 'Membuat...' : '+ Buat Tagihan'}
-                </button>
-              </div>
             </div>
-          </form>
+            <Button type="submit" variant="primary" block loading={createBillMutation.isPending}>
+              {createBillMutation.isPending ? 'Membuat...' : '+ Buat Tagihan'}
+            </Button>
+          </Card>
+
+          <select
+            className="rk-select"
+            aria-label="Filter status tagihan"
+            value={billStatusFilter}
+            onChange={(e) => {
+              setBillStatusFilter(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="ALL">Semua Status</option>
+            <option value={BILL_STATUS.UNPAID}>Belum Dibayar</option>
+            <option value={BILL_STATUS.OVERDUE}>Terlambat</option>
+            <option value={BILL_STATUS.PENDING_VERIFICATION}>Menunggu Verifikasi</option>
+            <option value={BILL_STATUS.PAID}>Lunas</option>
+            <option value={BILL_STATUS.CANCELLED}>Dibatalkan</option>
+          </select>
 
           {cancelingId && (
-            <div className="card alert alert-warning stack-sm">
-              <strong>Konfirmasi Pembatalan Tagihan</strong>
+            <Card className="rk-card--panel" style={{ background: 'var(--color-accent)' }}>
+              <strong>Konfirmasi pembatalan tagihan</strong>
               <input
-                className="input"
+                className="rk-control"
                 placeholder="Alasan pembatalan wajib diisi..."
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
               />
-              <div className="row" style={{ gap: '0.5rem' }}>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-danger"
+              <div className="rk-grid-2">
+                <Button
+                  variant="danger"
+                  size="sm"
+                  block
                   disabled={!cancelReason.trim() || cancelMutation.isPending}
                   onClick={() => cancelMutation.mutate({ id: cancelingId, reason: cancelReason.trim() })}
                 >
                   Konfirmasi Batalkan
-                </button>
-                <button type="button" className="btn btn-sm btn-outline" onClick={() => setCancelingId(null)}>
+                </Button>
+                <Button variant="secondary" size="sm" block onClick={() => setCancelingId(null)}>
                   Batal
-                </button>
+                </Button>
               </div>
+            </Card>
+          )}
+
+          {billsQuery.isLoading ? (
+            <Skeleton rows={3} mediaHeight={80} />
+          ) : billsQuery.isError ? (
+            <ErrorState
+              message={extractApiError(billsQuery.error).message}
+              onRetry={() => billsQuery.refetch()}
+            />
+          ) : bills.length === 0 ? (
+            <EmptyState
+              title="Belum ada tagihan"
+              description="Tidak ada tagihan layanan pada filter status ini."
+            />
+          ) : (
+            <div className="rk-grid-auto">
+              {bills.map((b) => {
+                const canCancel =
+                  b.status === BILL_STATUS.UNPAID || b.status === BILL_STATUS.OVERDUE;
+                return (
+                  <Card key={b.id} className="rk-card--panel">
+                    <div className="rk-row">
+                      <strong>
+                        {b.service?.name || 'Layanan'} · {b.periodLabel}
+                      </strong>
+                      <StatusBadge status={b.status} />
+                    </div>
+                    <p className="text-muted">
+                      {b.user?.name} · jatuh tempo {formatDateWIB(b.dueDate)}
+                    </p>
+                    <div className="rk-row">
+                      <strong className="tabular text-primary">{formatIDR(b.amount)}</strong>
+                      {canCancel ? (
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          onClick={() => {
+                            setCancelingId(b.id);
+                            setCancelReason('');
+                          }}
+                        >
+                          Batalkan
+                        </Button>
+                      ) : b.status === BILL_STATUS.PENDING_VERIFICATION ? (
+                        <span className="text-muted" style={{ fontSize: '0.78rem' }}>
+                          Tolak pembayaran dulu
+                        </span>
+                      ) : null}
+                    </div>
+                  </Card>
+                );
+              })}
             </div>
           )}
 
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Penyewa</th>
-                  <th>Layanan & Periode</th>
-                  <th>Nominal</th>
-                  <th>Jatuh Tempo</th>
-                  <th>Status</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {bills.map((b) => {
-                  const canCancel =
-                    b.status === BILL_STATUS.UNPAID || b.status === BILL_STATUS.OVERDUE;
-                  return (
-                    <tr key={b.id}>
-                      <td><strong>{b.user?.name}</strong></td>
-                      <td>{b.service?.name || 'Layanan'} · {b.periodLabel}</td>
-                      <td className="tabular">{formatIDR(b.amount)}</td>
-                      <td>{formatDateWIB(b.dueDate)}</td>
-                      <td><StatusBadge status={b.status} /></td>
-                      <td>
-                        {canCancel ? (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-danger"
-                            onClick={() => {
-                              setCancelingId(b.id);
-                              setCancelReason('');
-                            }}
-                          >
-                            Batalkan
-                          </button>
-                        ) : (
-                          <span className="text-muted">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <Pagination meta={billsQuery.data?.meta} onPageChange={setPage} />
         </>
       ) : (
         <>
-          <form
-            className="card stack-sm"
+          <Card
+            as="form"
+            className="rk-card--panel"
+            style={{ gap: 12 }}
             onSubmit={(e) => {
               e.preventDefault();
               setFeedback(null);
@@ -290,133 +390,186 @@ export function AdminBillsPage() {
               });
             }}
           >
-            <div className="grid-4" style={{ alignItems: 'end' }}>
-              <label className="field">
-                <span className="field-label">Nama Layanan</span>
-                <input className="input" required placeholder="Contoh: Wi-Fi" value={svcName} onChange={(e) => setSvcName(e.target.value)} />
+            <h2 className="rk-h2">Tambah Layanan</h2>
+            <div className="rk-grid-auto">
+              <label className="rk-field">
+                <span className="rk-field-label">Nama layanan</span>
+                <input
+                  className="rk-control"
+                  required
+                  placeholder="Contoh: Wi-Fi"
+                  value={svcName}
+                  onChange={(e) => setSvcName(e.target.value)}
+                />
               </label>
-              <label className="field">
-                <span className="field-label">Tarif Default (IDR)</span>
-                <input type="number" min={1} className="input tabular" required value={svcPrice} onChange={(e) => setSvcPrice(e.target.value)} />
+              <label className="rk-field">
+                <span className="rk-field-label">Tarif default (IDR)</span>
+                <input
+                  type="number"
+                  min={1}
+                  className="rk-control tabular"
+                  required
+                  value={svcPrice}
+                  onChange={(e) => setSvcPrice(e.target.value)}
+                />
               </label>
-              <label className="field">
-                <span className="field-label">Siklus</span>
-                <input className="input" required value={svcCycle} onChange={(e) => setSvcCycle(e.target.value)} />
+              <label className="rk-field">
+                <span className="rk-field-label">Siklus</span>
+                <input
+                  className="rk-control"
+                  required
+                  value={svcCycle}
+                  onChange={(e) => setSvcCycle(e.target.value)}
+                />
               </label>
-              <button type="submit" className="btn btn-primary btn-block" disabled={createServiceMutation.isPending}>
-                + Tambah Layanan
-              </button>
             </div>
-            <label className="row" style={{ gap: '0.5rem', cursor: 'pointer', fontSize: '0.86rem' }}>
+            <label className="rk-checkbox-row">
               <input
                 type="checkbox"
                 checked={svcMandatory}
                 onChange={(e) => setSvcMandatory(e.target.checked)}
               />
-              <span>Layanan Wajib</span>
+              <span>Layanan wajib</span>
             </label>
-          </form>
+            <Button type="submit" variant="primary" block loading={createServiceMutation.isPending}>
+              + Tambah Layanan
+            </Button>
+          </Card>
 
-          <div className="grid-2">
-            {services.map((s) => (
-              <div key={s.id} className="card stack-sm">
-                {editingSvcId === s.id ? (
-                  <form
-                    className="stack-sm"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      setFeedback(null);
-                      updateServiceMutation.mutate({
-                        id: s.id,
-                        body: {
-                          name: editSvcName.trim(),
-                          defaultPrice: Math.round(Number(editSvcPrice)),
-                          billingCycle: editSvcCycle.trim(),
-                          isMandatory: editSvcMandatory,
-                        },
-                      });
-                    }}
-                  >
-                    <label className="field">
-                      <span className="field-label">Nama Layanan</span>
-                      <input className="input" required value={editSvcName} onChange={(e) => setEditSvcName(e.target.value)} />
-                    </label>
-                    <div className="grid-2">
-                      <label className="field">
-                        <span className="field-label">Tarif Default (IDR)</span>
-                        <input type="number" min={1} className="input tabular" required value={editSvcPrice} onChange={(e) => setEditSvcPrice(e.target.value)} />
+          {servicesQuery.isLoading ? (
+            <Skeleton rows={2} mediaHeight={60} />
+          ) : servicesQuery.isError ? (
+            <ErrorState
+              message={extractApiError(servicesQuery.error).message}
+              onRetry={() => servicesQuery.refetch()}
+            />
+          ) : services.length === 0 ? (
+            <EmptyState
+              title="Belum ada layanan"
+              description="Tambahkan master layanan tambahan menggunakan formulir di atas."
+            />
+          ) : (
+            <div className="rk-grid-auto">
+              {services.map((s) => (
+                <Card key={s.id} className="rk-card--panel">
+                  {editingSvcId === s.id ? (
+                    <form
+                      className="rk-stack-sm"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        setFeedback(null);
+                        updateServiceMutation.mutate({
+                          id: s.id,
+                          body: {
+                            name: editSvcName.trim(),
+                            defaultPrice: Math.round(Number(editSvcPrice)),
+                            billingCycle: editSvcCycle.trim(),
+                            isMandatory: editSvcMandatory,
+                          },
+                        });
+                      }}
+                    >
+                      <label className="rk-field">
+                        <span className="rk-field-label">Nama layanan</span>
+                        <input
+                          className="rk-control"
+                          required
+                          value={editSvcName}
+                          onChange={(e) => setEditSvcName(e.target.value)}
+                        />
                       </label>
-                      <label className="field">
-                        <span className="field-label">Siklus</span>
-                        <input className="input" required value={editSvcCycle} onChange={(e) => setEditSvcCycle(e.target.value)} />
-                      </label>
-                    </div>
-                    <label className="row" style={{ gap: '0.5rem', cursor: 'pointer', fontSize: '0.86rem' }}>
-                      <input
-                        type="checkbox"
-                        checked={editSvcMandatory}
-                        onChange={(e) => setEditSvcMandatory(e.target.checked)}
-                      />
-                      <span>Layanan Wajib</span>
-                    </label>
-                    <div className="row" style={{ gap: '0.5rem' }}>
-                      <button type="submit" className="btn btn-sm btn-primary" disabled={updateServiceMutation.isPending}>
-                        {updateServiceMutation.isPending ? 'Menyimpan...' : 'Simpan'}
-                      </button>
-                      <button type="button" className="btn btn-sm btn-outline" onClick={() => setEditingSvcId(null)}>
-                        Batal
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <>
-                    <div className="row-between">
-                      <div className="stack-xs">
-                        <div className="row" style={{ gap: '0.4rem', flexWrap: 'wrap' }}>
-                          <strong>{s.name}</strong>
-                          {s.isMandatory && <span className="badge badge-info">Wajib</span>}
-                        </div>
-                        <span className="text-muted" style={{ fontSize: '0.8rem' }}>
-                          {formatIDR(s.defaultPrice)} · Siklus {s.billingCycle}
-                        </span>
+                      <div className="rk-grid-2">
+                        <label className="rk-field">
+                          <span className="rk-field-label">Tarif default</span>
+                          <input
+                            type="number"
+                            min={1}
+                            className="rk-control tabular"
+                            required
+                            value={editSvcPrice}
+                            onChange={(e) => setEditSvcPrice(e.target.value)}
+                          />
+                        </label>
+                        <label className="rk-field">
+                          <span className="rk-field-label">Siklus</span>
+                          <input
+                            className="rk-control"
+                            required
+                            value={editSvcCycle}
+                            onChange={(e) => setEditSvcCycle(e.target.value)}
+                          />
+                        </label>
                       </div>
-                      <StatusBadge status={s.isActive ? 'ACTIVE' : 'INACTIVE'} />
-                    </div>
-                    <div className="row" style={{ gap: '0.5rem' }}>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline"
-                        onClick={() => {
-                          setFeedback(null);
-                          setEditingSvcId(s.id);
-                          setEditSvcName(s.name || '');
-                          setEditSvcPrice(String(s.defaultPrice || ''));
-                          setEditSvcCycle(s.billingCycle || '');
-                          setEditSvcMandatory(Boolean(s.isMandatory));
-                        }}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${s.isActive ? 'btn-danger' : 'btn-secondary'}`}
-                        disabled={updateServiceMutation.isPending}
-                        onClick={() => {
-                          setFeedback(null);
-                          updateServiceMutation.mutate({
-                            id: s.id,
-                            body: { isActive: !s.isActive },
-                          });
-                        }}
-                      >
-                        {s.isActive ? 'Nonaktifkan' : 'Aktifkan'}
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            ))}
-          </div>
+                      <label className="rk-checkbox-row">
+                        <input
+                          type="checkbox"
+                          checked={editSvcMandatory}
+                          onChange={(e) => setEditSvcMandatory(e.target.checked)}
+                        />
+                        <span>Layanan wajib</span>
+                      </label>
+                      <div className="rk-grid-2">
+                        <Button type="submit" variant="primary" size="sm" block loading={updateServiceMutation.isPending}>
+                          Simpan
+                        </Button>
+                        <Button variant="secondary" size="sm" block onClick={() => setEditingSvcId(null)}>
+                          Batal
+                        </Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <div className="rk-row">
+                        <div className="rk-inline" style={{ gap: 6 }}>
+                          <strong>{s.name}</strong>
+                          {s.isMandatory && <span className="rk-pill rk-pill--info">Wajib</span>}
+                        </div>
+                        <StatusBadge status={s.isActive ? 'ACTIVE' : 'INACTIVE'} />
+                      </div>
+                      <p className="text-muted">
+                        <strong className="tabular" style={{ color: 'var(--color-text)' }}>
+                          {formatIDR(s.defaultPrice)}
+                        </strong>{' '}
+                        · Siklus {s.billingCycle}
+                      </p>
+                      <div className="rk-grid-2">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          block
+                          onClick={() => {
+                            setFeedback(null);
+                            setEditingSvcId(s.id);
+                            setEditSvcName(s.name || '');
+                            setEditSvcPrice(String(s.defaultPrice || ''));
+                            setEditSvcCycle(s.billingCycle || '');
+                            setEditSvcMandatory(Boolean(s.isMandatory));
+                          }}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          variant={s.isActive ? 'danger' : 'selected'}
+                          size="sm"
+                          block
+                          disabled={updateServiceMutation.isPending}
+                          onClick={() => {
+                            setFeedback(null);
+                            updateServiceMutation.mutate({
+                              id: s.id,
+                              body: { isActive: !s.isActive },
+                            });
+                          }}
+                        >
+                          {s.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </Card>
+              ))}
+            </div>
+          )}
         </>
       )}
     </div>

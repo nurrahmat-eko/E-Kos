@@ -1,17 +1,29 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { cancelPayment, listMyPayments } from '@/features/payments/payments.api';
-import { PAYMENT_STATUS } from '@/constants/enums';
+import { PAYMENT_STATUS, STATUS_META } from '@/constants/enums';
+import { ROUTES } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
 import { formatIDR } from '@/utils/currency.util';
 import { formatDateTimeWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Pagination } from '@/components/ui/Pagination';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
 import { SimulationBanner } from '@/components/feedback/SimulationBanner';
 import { PrivateFileViewer } from '@/components/feedback/PrivateFileViewer';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
+import { Skeleton } from '@/components/feedback/Skeleton';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+
+const TYPE_FILTERS = [
+  { value: 'ALL', label: 'Semua' },
+  { value: 'INITIAL_RENT', label: 'Sewa awal' },
+  { value: 'RENEWAL', label: 'Perpanjangan' },
+  { value: 'SERVICE_BILL', label: 'Tagihan' },
+];
 
 export function MyPaymentsPage() {
   const queryClient = useQueryClient();
@@ -55,104 +67,128 @@ export function MyPaymentsPage() {
   const payments = data?.items ?? [];
 
   return (
-    <div className="stack-lg">
-      <div className="row-between">
-        <div className="stack-xs">
-          <h1 style={{ fontSize: '1.55rem' }}>Riwayat Transaksi & Bukti</h1>
-          <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Seluruh percobaan pembayaran tersimpan permanen. Transaksi Menunggu Verifikasi dapat dibatalkan mandiri (BR-12).
-          </p>
-        </div>
-
-        <select
-          className="select"
-          style={{ width: 190 }}
-          value={typeFilter}
-          onChange={(e) => {
-            setTypeFilter(e.target.value);
-            setPage(1);
-          }}
-          aria-label="Filter jenis transaksi"
-        >
-          <option value="ALL">Semua Jenis</option>
-          <option value="INITIAL_RENT">Sewa Awal</option>
-          <option value="RENEWAL">Perpanjangan</option>
-          <option value="SERVICE_BILL">Tagihan Layanan</option>
-        </select>
+    <div className="rk-stack">
+      <div className="rk-grid-2" role="tablist" aria-label="Tampilan tagihan dan riwayat">
+        <Button variant="secondary" size="sm" block to={ROUTES.PORTAL_BILLS}>
+          Tagihan
+        </Button>
+        <Button variant="selected" size="sm" block to={ROUTES.PORTAL_PAYMENTS}>
+          Riwayat
+        </Button>
       </div>
 
       <SimulationBanner compact />
-      {actionError && <div className="alert alert-danger">{actionError}</div>}
+
+      <div className="rk-tab-row" role="group" aria-label="Filter jenis transaksi">
+        {TYPE_FILTERS.map((item) => (
+          <Button
+            key={item.value}
+            type="button"
+            variant={typeFilter === item.value ? 'selected' : 'secondary'}
+            size="sm"
+            aria-pressed={typeFilter === item.value}
+            onClick={() => {
+              setTypeFilter(item.value);
+              setPage(1);
+            }}
+          >
+            {item.label}
+          </Button>
+        ))}
+      </div>
+
+      {actionError && (
+        <div className="rk-notice rk-notice--danger" role="alert">
+          {actionError}
+        </div>
+      )}
+
+      <h2 className="rk-h2">Riwayat pembayaran</h2>
 
       {isLoading ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Memuat riwayat pembayaran...</div>
+        <Skeleton rows={3} mediaHeight={80} />
       ) : isError ? (
-        <div className="alert alert-danger row-between">
-          <span>{extractApiError(error).message}</span>
-          <button type="button" className="btn btn-sm btn-outline" onClick={() => refetch()}>Coba Lagi</button>
-        </div>
+        <ErrorState message={extractApiError(error).message} onRetry={() => refetch()} />
       ) : payments.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
-          <p className="text-muted">Belum ada transaksi pembayaran.</p>
-        </div>
+        <EmptyState
+          title="Belum ada transaksi"
+          description="Riwayat pembayaran sewa dan tagihan layanan akan muncul di sini."
+        />
       ) : (
-        <div className="stack-sm">
-          {payments.map((tx) => (
-            <div key={tx.id} className="card stack-sm">
-              <div className="row-between">
-                <div className="stack-xs">
-                  <div className="row" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <strong className="font-mono">{tx.transactionCode}</strong>
-                    <StatusBadge status={tx.type} />
+        <div className="rk-stack">
+          {payments.map((tx) => {
+            const isPending = tx.status === PAYMENT_STATUS.PENDING_VERIFICATION;
+            return (
+              <Card key={tx.id} className="rk-card--panel">
+                <div className="rk-row">
+                  <strong>{STATUS_META[tx.type]?.label || tx.type}</strong>
+                  <StatusBadge status={tx.status} />
+                </div>
+
+                <p className="text-muted">
+                  <strong className="tabular" style={{ color: 'var(--color-text)' }}>
+                    {formatIDR(tx.amount)}
+                  </strong>{' '}
+                  · {formatDateTimeWIB(tx.submittedAt)}
+                </p>
+
+                <div className="text-muted font-mono" style={{ fontSize: '0.75rem' }}>
+                  {tx.transactionCode}
+                  {tx.roomNumber ? ` · Kamar ${tx.roomNumber}` : ''}
+                  {tx.durationMonths ? ` · ${tx.durationMonths} bln` : ''}
+                </div>
+
+                {tx.rejectionReason && (
+                  <div className="rk-notice rk-notice--danger" style={{ padding: '10px 12px' }}>
+                    <span>
+                      Alasan Penolakan: <strong>{tx.rejectionReason}</strong>
+                    </span>
                   </div>
-                  <span className="text-muted" style={{ fontSize: '0.8rem' }}>
-                    {tx.roomNumber ? `Kamar ${tx.roomNumber} · ` : ''}
-                    {tx.durationMonths ? `${tx.durationMonths} bln · ` : ''}
-                    {formatDateTimeWIB(tx.submittedAt)}
-                  </span>
-                </div>
-                <StatusBadge status={tx.status} />
-              </div>
+                )}
 
-              {tx.rejectionReason && (
-                <div className="alert alert-danger" style={{ padding: '0.6rem 0.85rem' }}>
-                  Alasan Penolakan: <strong>{tx.rejectionReason}</strong>
-                </div>
-              )}
-
-              <div className="row-between" style={{ paddingTop: '0.5rem', borderTop: '1px solid var(--color-bg-subtle)' }}>
-                <strong className="tabular text-primary" style={{ fontSize: '1rem' }}>
-                  {formatIDR(tx.amount)}
-                </strong>
-                <div className="row" style={{ gap: '0.45rem', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-ghost"
-                    onClick={() => setPreviewId(previewId === tx.id ? null : tx.id)}
-                  >
-                    {previewId === tx.id ? 'Tutup Bukti Bayar' : 'Berkas Bayar'}
-                  </button>
-                  <Link to={`/portal/payments/${tx.id}/receipt`} className="btn btn-sm btn-outline">
-                    Kwitansi
-                  </Link>
-                  {tx.status === PAYMENT_STATUS.PENDING_VERIFICATION && (
-                    <button
-                      type="button"
+                {isPending ? (
+                  <div className="rk-grid-2">
+                    <Button variant="primary" size="sm" block to={`/portal/payments/${tx.id}/receipt`}>
+                      Lihat bukti
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      block
                       disabled={cancelMutation.isPending}
                       onClick={() => setConfirmCancelId(tx.id)}
-                      className="btn btn-sm btn-danger"
                     >
-                      Batalkan Mandiri
-                    </button>
-                  )}
-                </div>
-              </div>
+                      Batalkan
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    block
+                    to={`/portal/payments/${tx.id}/receipt`}
+                  >
+                    Lihat bukti
+                  </Button>
+                )}
 
-              {previewId === tx.id && (
-                <PrivateFileViewer fileUrl={tx.proofFileUrl} fallbackLabel="Bukti Pembayaran" />
-              )}
-            </div>
-          ))}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  block
+                  aria-expanded={previewId === tx.id}
+                  onClick={() => setPreviewId(previewId === tx.id ? null : tx.id)}
+                >
+                  {previewId === tx.id ? 'Tutup berkas bayar' : 'Pratinjau berkas bayar'}
+                </Button>
+
+                {previewId === tx.id && (
+                  <PrivateFileViewer fileUrl={tx.proofFileUrl} fallbackLabel="Bukti Pembayaran" />
+                )}
+              </Card>
+            );
+          })}
         </div>
       )}
 
@@ -161,7 +197,7 @@ export function MyPaymentsPage() {
       <ConfirmDialog
         open={Boolean(confirmCancelId)}
         title="Batalkan Pembayaran Menunggu Verifikasi?"
-        message="Pembatalan mandiri (BR-12) akan mengembalikan status kamar menjadi Tersedia (sewa awal), tagihan kembali Belum Dibayar/Terlambat, atau mengakhiri sewa jika perpanjangan sudah melewati batas waktu."
+        message="Pembatalan mandiri akan mengembalikan status kamar menjadi Tersedia (untuk sewa awal), tagihan kembali Belum Dibayar/Terlambat, atau mengakhiri sewa jika perpanjangan sudah melewati batas waktu."
         confirmLabel="Ya, Batalkan"
         variant="danger"
         isPending={cancelMutation.isPending}

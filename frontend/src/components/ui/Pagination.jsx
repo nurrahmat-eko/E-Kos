@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/Button';
+
 export function Pagination({ meta, onPageChange }) {
   if (!meta) return null;
   const page = meta.page || 1;
@@ -8,27 +10,29 @@ export function Pagination({ meta, onPageChange }) {
   if (totalPages <= 1) return null;
 
   return (
-    <div className="row-between" style={{ paddingTop: '0.5rem' }}>
-      <span className="text-muted" style={{ fontSize: '0.84rem' }}>
+    <div className="rk-row" style={{ paddingTop: 4 }}>
+      <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
         Halaman {page} dari {totalPages} · {total} data
       </span>
-      <div className="row" style={{ gap: '0.5rem' }}>
-        <button
+      <div className="rk-inline">
+        <Button
           type="button"
-          className="btn btn-sm btn-outline"
+          variant="secondary"
+          size="sm"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
         >
           ← Sebelumnya
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="btn btn-sm btn-outline"
+          variant="secondary"
+          size="sm"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
         >
           Berikutnya →
-        </button>
+        </Button>
       </div>
     </div>
   );

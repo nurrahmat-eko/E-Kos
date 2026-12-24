@@ -1,5 +1,5 @@
 import { usePrivateFile } from '@/hooks/usePrivateFile';
-import { FileText, Download, Lock } from 'lucide-react';
+import { Download, FileText, Lock } from 'lucide-react';
 
 export function PrivateFileViewer({
   fileUrl,
@@ -12,27 +12,34 @@ export function PrivateFileViewer({
     fileUrl ? undefined : filename
   );
 
-  const displayTarget = fileUrl || (category && filename ? `/api/v1/files/${category}/${filename}` : null);
-  const downloadName =
-    filename || (fileUrl ? fileUrl.split('/').pop() : 'dokumen-ekos');
+  const displayTarget =
+    fileUrl || (category && filename ? `/api/v1/files/${category}/${filename}` : null);
+  const downloadName = filename || (fileUrl ? fileUrl.split('/').pop() : 'dokumen-ekos');
 
   if (!displayTarget) {
     return (
-      <div className="card-subtle" style={{ textAlign: 'center', fontSize: '0.82rem' }}>
-        <Lock size={16} style={{ margin: '0 auto 0.35rem' }} />
+      <div className="rk-subcard" style={{ textAlign: 'center', fontSize: '0.8125rem' }}>
+        <Lock size={16} style={{ margin: '0 auto 2px' }} aria-hidden="true" />
         <div>{fallbackLabel} belum tersedia.</div>
       </div>
     );
   }
 
   if (isLoading) {
-    return <div className="card-subtle" style={{ fontSize: '0.82rem' }}>Memuat berkas privat...</div>;
+    return (
+      <div className="rk-subcard" style={{ fontSize: '0.8125rem' }}>
+        Memuat berkas privat...
+      </div>
+    );
   }
 
   if (error || !url) {
     return (
-      <div className="card-subtle stack-xs" style={{ textAlign: 'center', fontSize: '0.8rem' }}>
-        <FileText size={18} style={{ margin: '0 auto' }} color="var(--color-secondary)" />
+      <div
+        className="rk-subcard"
+        style={{ textAlign: 'center', fontSize: '0.8125rem', alignItems: 'center' }}
+      >
+        <FileText size={18} color="var(--color-primary)" aria-hidden="true" />
         <strong>{downloadName}</strong>
         <span className="text-muted">{error || 'Berkas privat tidak tersedia.'}</span>
       </div>
@@ -41,7 +48,7 @@ export function PrivateFileViewer({
 
   const isPdf = contentType?.includes('pdf');
   return (
-    <div className="stack-sm">
+    <div className="rk-stack-sm">
       {isPdf ? (
         <iframe
           src={url}
@@ -49,7 +56,7 @@ export function PrivateFileViewer({
           style={{
             width: '100%',
             height: 280,
-            borderRadius: 'var(--radius-sm)',
+            borderRadius: 16,
             border: '1px solid var(--color-border)',
           }}
         />
@@ -58,7 +65,7 @@ export function PrivateFileViewer({
           src={url}
           alt={fallbackLabel}
           style={{
-            borderRadius: 'var(--radius-sm)',
+            borderRadius: 16,
             border: '1px solid var(--color-border)',
             maxHeight: 280,
             objectFit: 'contain',
@@ -66,8 +73,8 @@ export function PrivateFileViewer({
           }}
         />
       )}
-      <a href={url} download={downloadName} className="btn btn-sm btn-outline">
-        <Download size={14} /> Unduh Berkas
+      <a href={url} download={downloadName} className="rk-btn rk-btn--secondary rk-btn--sm">
+        <Download size={14} aria-hidden="true" /> Unduh Berkas
       </a>
     </div>
   );

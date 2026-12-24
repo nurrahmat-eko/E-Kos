@@ -61,9 +61,11 @@ export function AppRoutes() {
           <Route path={ROUTES.LOGIN} element={<LoginPage />} />
           <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
         </Route>
-        <Route element={<ProtectedRoute />}>
-          <Route path={ROUTES.CHANGE_PASSWORD} element={<ChangePasswordPage />} />
-        </Route>
+      </Route>
+
+      {/* Wajib ganti password dirender di luar PublicLayout agar navigasi publik tidak terbuka */}
+      <Route element={<ProtectedRoute />}>
+        <Route path={ROUTES.CHANGE_PASSWORD} element={<ChangePasswordPage />} />
       </Route>
 
       {/* Rute Terproteksi */}

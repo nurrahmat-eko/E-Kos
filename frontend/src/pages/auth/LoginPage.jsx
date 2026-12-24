@@ -1,27 +1,38 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/routePaths';
 import { USER_ROLE } from '@/constants/enums';
 import { extractApiError } from '@/utils/error.util';
-import { RoomIllustration } from '@/components/ui/RoomIllustration';
+import { applyFieldErrors, loginSchema } from '@/features/auth/auth.schema';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 export function LoginPage() {
-  const { login, enterPreviewSession, sessionNotice, clearSessionNotice } = useAuth();
+  const { login, sessionNotice, clearSessionNotice } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState(null);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError(null);
+  const registeredMessage = location.state?.registeredMessage || null;
+
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: '', password: '' },
+  });
+
+  const onSubmit = async (values) => {
+    setFormError(null);
     clearSessionNotice();
-    setSubmitting(true);
     try {
-      const payload = await login({ email, password });
+      const payload = await login(values);
       if (payload?.user?.mustChangePassword) {
         navigate(ROUTES.CHANGE_PASSWORD, { replace: true });
         return;
@@ -32,115 +43,75 @@ export function LoginPage() {
           : ROUTES.PORTAL_DASHBOARD;
       navigate(location.state?.from?.pathname || fallback, { replace: true });
     } catch (err) {
-      setError(extractApiError(err).message);
-    } finally {
-      setSubmitting(false);
+      const apiErr = extractApiError(err);
+      const mapped = applyFieldErrors(apiErr, setError, ['email', 'password']);
+      if (!mapped) {
+        setFormError(apiErr.message);
+      }
     }
   };
 
-  const handlePreview = (persona, target) => {
-    enterPreviewSession(persona);
-    navigate(target, { replace: true });
-  };
-
   return (
-    <div className="container page-section">
-      <div className="card-lg grid-2" style={{ maxWidth: 880, margin: '0 auto', padding: 0, overflow: 'hidden' }}>
-        <div className="only-desktop card-subtle stack-md" style={{ border: 'none', borderRadius: 0, padding: '2rem' }}>
-          <div className="stack-xs">
-            <span className="text-secondary" style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase' }}>
-              E-Kos Living
-            </span>
-            <h2 style={{ fontSize: '1.65rem' }}>Cari Kos, Pesan Mudah, Tinggal Nyaman.</h2>
-            <p className="text-muted" style={{ fontSize: '0.86rem' }}>
-              Masuk untuk memantau verifikasi KTP, masa sewa WIB, bukti transaksi otomatis, dan layanan penghuni.
-            </p>
-          </div>
-          <div style={{ borderRadius: 'var(--radius-md)', overflow: 'hidden', marginTop: '1.25rem' }}>
-            <RoomIllustration accent="#DCE6DE" label="Hunian Tenang & Rapi" />
-          </div>
-        </div>
-
-        <div className="stack-md" style={{ padding: '1.75rem' }}>
-          <div className="stack-xs">
-            <h1 style={{ fontSize: '1.5rem' }}>Selamat Datang Kembali</h1>
-            <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-              Belum punya akun?{' '}
-              <Link to={ROUTES.REGISTER} className="text-primary" style={{ fontWeight: 600 }}>
-                Daftar di sini
-              </Link>
-            </p>
-          </div>
-
-          {(error || sessionNotice) && (
-            <div className="alert alert-danger">{error || sessionNotice}</div>
-          )}
-
-          <form className="stack-sm" onSubmit={handleSubmit}>
-            <label className="field">
-              <span className="field-label">Email</span>
-              <input
-                type="email"
-                className="input"
-                required
-                placeholder="nama@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span className="field-label">Kata Sandi</span>
-              <input
-                type="password"
-                className="input"
-                required
-                maxLength={72}
-                placeholder="Masukkan kata sandi"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </label>
-            <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
-              {submitting ? 'Memproses...' : 'Masuk ke Portal'}
-            </button>
-          </form>
-
-          <p className="text-muted" style={{ fontSize: '0.76rem' }}>
-            Lupa kata sandi? Hubungi Admin kos untuk mendapatkan kata sandi sementara (SRS-1.2).
-          </p>
-
-          {import.meta.env.DEV && (
-            <div className="card-subtle stack-xs" style={{ marginTop: '0.25rem' }}>
-              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--color-secondary)' }}>
-                Mode Pratinjau UI Lokal (jika backend belum aktif)
-              </span>
-              <div className="segmented segmented-3">
-                <button
-                  type="button"
-                  className="segmented-btn"
-                  onClick={() => handlePreview('prospective', ROUTES.PORTAL_DASHBOARD)}
-                >
-                  Calon
-                </button>
-                <button
-                  type="button"
-                  className="segmented-btn"
-                  onClick={() => handlePreview('tenant', ROUTES.PORTAL_DASHBOARD)}
-                >
-                  Penyewa
-                </button>
-                <button
-                  type="button"
-                  className="segmented-btn"
-                  onClick={() => handlePreview('admin', ROUTES.ADMIN_DASHBOARD)}
-                >
-                  Admin
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+    <>
+      <div className="rk-auth-hero">
+        <h1 className="rk-h1">Sudah pulang?</h1>
+        <p>Lupa password? Hubungi pengelola.</p>
       </div>
-    </div>
+
+      <div className="row" style={{ justifyContent: 'center', gap: 10 }}>
+        <Button variant="selected" ariaPressed to={ROUTES.LOGIN}>
+          Masuk
+        </Button>
+        <Button variant="surface" ariaPressed={false} to={ROUTES.REGISTER}>
+          Daftar
+        </Button>
+      </div>
+
+      {registeredMessage && !formError && (
+        <div className="alert alert-success" role="status">
+          {registeredMessage}
+        </div>
+      )}
+
+      {(formError || sessionNotice) && (
+        <div className="alert alert-danger" role="alert">
+          {formError || sessionNotice}
+        </div>
+      )}
+
+      <form
+        className="stack-md"
+        noValidate
+        onSubmit={handleSubmit(onSubmit)}
+      >
+        <Input
+          label="Email"
+          hideLabel
+          type="email"
+          autoComplete="email"
+          placeholder="Email"
+          error={errors.email?.message}
+          {...register('email')}
+        />
+        <Input
+          label="Password"
+          hideLabel
+          type="password"
+          autoComplete="current-password"
+          placeholder="Password"
+          error={errors.password?.message}
+          {...register('password')}
+        />
+        <Button
+          type="submit"
+          variant="primary"
+          size="cta"
+          block
+          loading={isSubmitting}
+        >
+          {isSubmitting ? 'Memproses...' : 'Masuk'}
+        </Button>
+      </form>
+    </>
   );
 }

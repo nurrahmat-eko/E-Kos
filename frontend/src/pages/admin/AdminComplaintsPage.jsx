@@ -5,33 +5,40 @@ import { COMPLAINT_STATUS } from '@/constants/enums';
 import { formatDateTimeWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Pagination } from '@/components/ui/Pagination';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
 import { PrivateFileViewer } from '@/components/feedback/PrivateFileViewer';
+import { Skeleton } from '@/components/feedback/Skeleton';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 
 const NEXT_STATUS = {
   [COMPLAINT_STATUS.SUBMITTED]: {
     status: COMPLAINT_STATUS.IN_PROGRESS,
-    label: 'Mulai Proses (Diproses)',
+    label: 'Mulai proses',
   },
   [COMPLAINT_STATUS.IN_PROGRESS]: {
     status: COMPLAINT_STATUS.RESOLVED,
-    label: 'Tandai Selesai (Final)',
+    label: 'Tandai selesai',
   },
 };
 
 export function AdminComplaintsPage() {
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [page, setPage] = useState(1);
   const [noteInputs, setNoteInputs] = useState({});
   const [internalFlags, setInternalFlags] = useState({});
   const [feedback, setFeedback] = useState(null);
 
   const complaintsQuery = useQuery({
-    queryKey: ['admin', 'complaints', statusFilter],
+    queryKey: ['admin', 'complaints', statusFilter, page],
     queryFn: () =>
       listAdminComplaints({
         ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}),
-        page: 1,
-        limit: 50,
+        page,
+        limit: 20,
       }),
   });
 
@@ -51,72 +58,72 @@ export function AdminComplaintsPage() {
   const complaints = complaintsQuery.data?.items ?? [];
 
   return (
-    <div className="stack-lg">
-      <div className="row-between">
-        <div className="stack-xs">
-          <h1 style={{ fontSize: '1.55rem' }}>Tindak Lanjut Pengaduan</h1>
-          <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Transisi satu langkah maju (Diajukan → Diproses → Selesai, tanpa reopen). Catatan internal hanya terlihat oleh Admin (BR-17).
-          </p>
+    <div className="rk-stack">
+      <select
+        className="rk-select"
+        aria-label="Filter status pengaduan"
+        value={statusFilter}
+        onChange={(e) => {
+          setStatusFilter(e.target.value);
+          setPage(1);
+        }}
+      >
+        <option value="ALL">Semua Status</option>
+        <option value={COMPLAINT_STATUS.SUBMITTED}>Diajukan</option>
+        <option value={COMPLAINT_STATUS.IN_PROGRESS}>Diproses</option>
+        <option value={COMPLAINT_STATUS.RESOLVED}>Selesai</option>
+      </select>
+
+      {feedback && (
+        <div className={`rk-notice rk-notice--${feedback.type}`} role="status">
+          {feedback.text}
         </div>
-
-        <select
-          className="select"
-          style={{ width: 185 }}
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
-          <option value="ALL">Semua Status</option>
-          <option value={COMPLAINT_STATUS.SUBMITTED}>Diajukan</option>
-          <option value={COMPLAINT_STATUS.IN_PROGRESS}>Diproses</option>
-          <option value={COMPLAINT_STATUS.RESOLVED}>Selesai</option>
-        </select>
-      </div>
-
-      {feedback && <div className={`alert alert-${feedback.type}`}>{feedback.text}</div>}
+      )}
 
       {complaintsQuery.isLoading ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Memuat pengaduan...</div>
+        <Skeleton rows={3} mediaHeight={80} />
+      ) : complaintsQuery.isError ? (
+        <ErrorState
+          message={extractApiError(complaintsQuery.error).message}
+          onRetry={() => complaintsQuery.refetch()}
+        />
       ) : complaints.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
-          <p className="text-muted">Tidak ada pengaduan pada filter ini.</p>
-        </div>
+        <EmptyState
+          title="Tidak ada pengaduan"
+          description="Tidak ada pengaduan penghuni pada filter status ini."
+        />
       ) : (
-        <div className="stack-md">
+        <div className="rk-stack">
           {complaints.map((c) => {
             const nextStep = NEXT_STATUS[c.status];
             const noteVal = noteInputs[c.id] || '';
             const isInt = Boolean(internalFlags[c.id]);
 
             return (
-              <div key={c.id} className="card stack-sm">
-                <div className="row-between">
-                  <div>
-                    <strong>{c.title}</strong>
-                    <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-                      {c.user?.name} · Kamar {c.roomNumber || '-'} · {formatDateTimeWIB(c.createdAt)}
-                    </div>
-                  </div>
+              <Card key={c.id} className="rk-card--panel">
+                <div className="rk-row">
+                  <strong>{c.title}</strong>
                   <StatusBadge status={c.status} />
                 </div>
 
-                <p className="text-muted" style={{ fontSize: '0.86rem' }}>{c.description}</p>
+                <span className="text-muted" style={{ fontSize: '0.75rem' }}>
+                  {c.user?.name} · Kamar {c.roomNumber || '-'} · {formatDateTimeWIB(c.createdAt)}
+                </span>
+                <p className="text-muted">{c.description}</p>
 
                 {c.attachmentUrl && (
                   <PrivateFileViewer fileUrl={c.attachmentUrl} fallbackLabel="Lampiran Pengaduan" />
                 )}
 
                 {(c.notes || []).length > 0 && (
-                  <div className="stack-xs">
+                  <div className="rk-stack-xs">
                     {c.notes.map((n) => (
-                      <div key={n.id} className="card-subtle stack-xs" style={{ fontSize: '0.82rem' }}>
-                        <div className="row-between">
+                      <div key={n.id} className="rk-subcard" style={{ fontSize: '0.8125rem' }}>
+                        <div className="rk-row">
                           <strong>{formatDateTimeWIB(n.createdAt)}</strong>
-                          {n.isInternal ? (
-                            <span className="badge badge-neutral">Internal (Admin Saja)</span>
-                          ) : (
-                            <span className="badge badge-success">Terlihat Penyewa</span>
-                          )}
+                          <span className={`rk-pill ${n.isInternal ? '' : 'rk-pill--success'}`}>
+                            {n.isInternal ? 'Internal' : 'Terlihat penyewa'}
+                          </span>
                         </div>
                         <span>{n.note}</span>
                       </div>
@@ -125,32 +132,33 @@ export function AdminComplaintsPage() {
                 )}
 
                 {c.status !== COMPLAINT_STATUS.RESOLVED && (
-                  <div className="card-subtle stack-sm">
+                  <div className="rk-subcard rk-stack-sm">
                     <textarea
-                      className="textarea"
+                      className="rk-textarea"
                       rows={2}
                       placeholder="Tambah catatan tindak lanjut..."
+                      aria-label={`Catatan untuk ${c.title}`}
                       value={noteVal}
                       onChange={(e) =>
                         setNoteInputs((prev) => ({ ...prev, [c.id]: e.target.value }))
                       }
                     />
-                    <label className="row" style={{ fontSize: '0.82rem', cursor: 'pointer' }}>
+                    <label className="rk-checkbox-row">
                       <input
                         type="checkbox"
                         checked={isInt}
                         onChange={(e) =>
                           setInternalFlags((prev) => ({ ...prev, [c.id]: e.target.checked }))
                         }
-                        style={{ accentColor: 'var(--color-primary)' }}
                       />
-                      <span>Tandai sebagai Catatan Internal (tidak terlihat penyewa)</span>
+                      <span>Catatan internal (tidak terlihat penyewa)</span>
                     </label>
-                    <div className="grid-2">
-                      <button
-                        type="button"
+                    <div className="rk-grid-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        block
                         disabled={!noteVal.trim() || updateMutation.isPending}
-                        className="btn btn-sm btn-outline btn-block"
                         onClick={() =>
                           updateMutation.mutate({
                             id: c.id,
@@ -158,13 +166,14 @@ export function AdminComplaintsPage() {
                           })
                         }
                       >
-                        Tambah Catatan
-                      </button>
+                        Tambah catatan
+                      </Button>
                       {nextStep && (
-                        <button
-                          type="button"
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          block
                           disabled={updateMutation.isPending}
-                          className="btn btn-sm btn-secondary btn-block"
                           onClick={() =>
                             updateMutation.mutate({
                               id: c.id,
@@ -178,16 +187,18 @@ export function AdminComplaintsPage() {
                           }
                         >
                           {nextStep.label}
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>
                 )}
-              </div>
+              </Card>
             );
           })}
         </div>
       )}
+
+      <Pagination meta={complaintsQuery.data?.meta} onPageChange={setPage} />
     </div>
   );
 }

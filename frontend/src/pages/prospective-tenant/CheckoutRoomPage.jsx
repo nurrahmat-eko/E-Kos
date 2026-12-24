@@ -1,20 +1,26 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getLatestHouseRule, getPublicRoom } from '@/features/rooms/rooms.api';
 import { submitInitialRentPayment } from '@/features/payments/payments.api';
 import { PAYMENT_METHOD, RENTAL_DURATIONS } from '@/constants/enums';
 import { ROUTES } from '@/routes/routePaths';
+import { useAuth } from '@/hooks/useAuth';
 import { calculateTotalRent, formatIDR } from '@/utils/currency.util';
 import { extractApiError } from '@/utils/error.util';
 import { SimulationBanner } from '@/components/feedback/SimulationBanner';
+import { Skeleton } from '@/components/feedback/Skeleton';
+import { ErrorState } from '@/components/feedback/ErrorState';
 import { FileUpload } from '@/components/ui/FileUpload';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
 
 export function CheckoutRoomPage() {
   const { roomId } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { refreshSession } = useAuth();
 
   const initialDuration = Number(searchParams.get('duration')) || 6;
   const [duration, setDuration] = useState(
@@ -42,16 +48,41 @@ export function CheckoutRoomPage() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['public', 'rooms'] }),
         queryClient.invalidateQueries({ queryKey: ['payments', 'me'] }),
+        refreshSession(),
       ]);
       navigate(`/portal/payments/${created.id}/receipt`, { replace: true });
     },
     onError: (err) => {
-      setErrorInfo(extractApiError(err));
+      const apiErr = extractApiError(err);
+      setErrorInfo(apiErr);
+      if (apiErr.code === 'ROOM_UNAVAILABLE') {
+        queryClient.invalidateQueries({ queryKey: ['public', 'rooms'] });
+      }
     },
   });
 
   if (roomQuery.isLoading || ruleQuery.isLoading) {
-    return <div className="card" style={{ textAlign: 'center', padding: '2.5rem' }}>Menyiapkan halaman checkout...</div>;
+    return <Skeleton rows={3} mediaHeight={120} />;
+  }
+
+  if (roomQuery.isError) {
+    return (
+      <ErrorState
+        title="Detail kamar gagal dimuat"
+        message={extractApiError(roomQuery.error).message}
+        onRetry={() => roomQuery.refetch()}
+      />
+    );
+  }
+
+  if (ruleQuery.isError) {
+    return (
+      <ErrorState
+        title="Peraturan kos gagal dimuat"
+        message={extractApiError(ruleQuery.error).message}
+        onRetry={() => ruleQuery.refetch()}
+      />
+    );
   }
 
   const room = roomQuery.data;
@@ -59,10 +90,11 @@ export function CheckoutRoomPage() {
 
   if (!room) {
     return (
-      <div className="alert alert-danger row-between">
-        <span>Kamar tidak ditemukan.</span>
-        <Link to={ROUTES.ROOMS} className="btn btn-sm btn-outline">Kembali ke Katalog</Link>
-      </div>
+      <ErrorState
+        title="Kamar tidak ditemukan"
+        message="Periksa kembali pilihan kamar Anda di rak kunci."
+        roomUnavailable
+      />
     );
   }
 
@@ -79,11 +111,13 @@ export function CheckoutRoomPage() {
     e.preventDefault();
     setErrorInfo(null);
     if (!ruleAgreed) {
-      setErrorInfo({ message: 'Anda wajib menyetujui Peraturan Kos terlebih dahulu (BR-15).' });
+      setErrorInfo({ message: 'Anda wajib menyetujui Peraturan Kos terlebih dahulu.' });
       return;
     }
     if (!proofFile) {
-      setErrorInfo({ message: 'Bukti pembayaran simulasi wajib diunggah (JPG/PNG/PDF, maks. 5 MB).' });
+      setErrorInfo({
+        message: 'Bukti pembayaran simulasi wajib diunggah (JPG/PNG/PDF, maks. 5 MB).',
+      });
       return;
     }
     submitMutation.mutate({
@@ -96,125 +130,116 @@ export function CheckoutRoomPage() {
   };
 
   return (
-    <form className="stack-lg" onSubmit={handleSubmit}>
-      <div className="stack-xs">
-        <h1 style={{ fontSize: '1.55rem' }}>Checkout Sewa Langsung · Kamar {room.roomNumber}</h1>
-        <p className="text-muted" style={{ fontSize: '0.84rem' }}>{room.roomType?.name}</p>
-      </div>
+    <form className="rk-stack" onSubmit={handleSubmit}>
+      <Card className="rk-card--panel">
+        <div className="rk-row">
+          <h2 className="rk-h2">Kamar {room.roomNumber}</h2>
+          <span className="rk-pill">{room.roomType?.name || 'Kamar'}</span>
+        </div>
+        <p className="text-muted">
+          {formatIDR(room.monthlyPrice || 0)} / bulan · dikunci selama proses verifikasi.
+        </p>
+      </Card>
 
-      <SimulationBanner />
-
-      {errorInfo && (
-        <div className="alert alert-danger row-between">
+      {errorInfo?.code === 'ROOM_UNAVAILABLE' ? (
+        <ErrorState roomUnavailable message={errorInfo.message} />
+      ) : errorInfo ? (
+        <div className="rk-notice rk-notice--danger rk-row" role="alert">
           <span>{errorInfo.message}</span>
-          {errorInfo.code === 'ROOM_UNAVAILABLE' && (
-            <Link to={ROUTES.ROOMS} className="btn btn-sm btn-outline">Pilih Kamar Lain</Link>
-          )}
           {errorInfo.code === 'PENDING_PAYMENT_EXISTS' && (
-            <Link to={ROUTES.PORTAL_PAYMENTS} className="btn btn-sm btn-outline">Lihat Transaksi</Link>
+            <Button variant="secondary" size="sm" to={ROUTES.PORTAL_PAYMENTS}>
+              Lihat Transaksi
+            </Button>
           )}
         </div>
-      )}
+      ) : null}
 
-      <div className="grid-split">
-        <div className="stack-md">
-          <div className="card stack-sm">
-            <strong style={{ fontSize: '0.92rem' }}>1. Pilih Periode Sewa</strong>
-            <div className="segmented segmented-3">
-              {RENTAL_DURATIONS.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setDuration(m)}
-                  className={`segmented-btn ${duration === m ? 'active' : ''}`}
-                >
-                  <div>{m} Bln</div>
-                  <div style={{ fontSize: '0.7rem', fontWeight: 500 }}>
-                    {discountMap[m] ? `Diskon ${discountMap[m]}%` : 'Normal'}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="card stack-sm">
-            <div className="row-between">
-              <strong style={{ fontSize: '0.92rem' }}>
-                2. Persetujuan Peraturan Kos (Versi v{houseRule?.version ?? 1})
-              </strong>
-              <span className="badge badge-info">Wajib (BR-15)</span>
-            </div>
-            <div className="card-subtle" style={{ maxHeight: 160, overflowY: 'auto', fontSize: '0.8rem', whiteSpace: 'pre-line' }}>
-              {houseRule?.content || 'Memuat peraturan kos...'}
-            </div>
-            <label className="row" style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
-              <input
-                type="checkbox"
-                checked={ruleAgreed}
-                onChange={(e) => setRuleAgreed(e.target.checked)}
-                style={{ width: 17, height: 17, accentColor: 'var(--color-primary)' }}
-              />
-              <span>Saya telah membaca dan menyetujui Peraturan Kos versi v{houseRule?.version ?? 1}.</span>
-            </label>
-          </div>
-
-          <div className="card stack-sm">
-            <strong style={{ fontSize: '0.92rem' }}>3. Metode Simulasi & Bukti Pembayaran</strong>
-            <label className="field">
-              <span className="field-label">Metode Pembayaran Simulasi</span>
-              <select
-                className="select"
-                value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
-              >
-                <option value={PAYMENT_METHOD.TRANSFER_BANK}>Transfer Bank (Simulasi)</option>
-                <option value={PAYMENT_METHOD.EWALLET}>Dompet Digital (Simulasi)</option>
-              </select>
-            </label>
-            <FileUpload
-              label="Unggah Bukti Pembayaran Simulasi"
-              file={proofFile}
-              onChange={setProofFile}
-              allowPdf
-            />
-          </div>
-        </div>
-
-        <div className="card-lg stack-md">
-          <h2 style={{ fontSize: '1.15rem' }}>Ringkasan Pembayaran</h2>
-          <div className="stack-xs" style={{ fontSize: '0.86rem' }}>
-            <div className="row-between">
-              <span className="text-muted">Harga bulanan × {duration} bln</span>
-              <span className="tabular">{formatIDR(pricing.subtotal)}</span>
-            </div>
-            <div className="row-between text-secondary">
-              <span>Diskon ({pricing.discountPercent}%)</span>
-              <span className="tabular">− {formatIDR(pricing.discountAmount)}</span>
-            </div>
-            <hr className="divider-dashed" />
-            <div className="row-between" style={{ fontWeight: 700, fontSize: '1rem' }}>
-              <span>Total Tagihan (Terkunci)</span>
-              <span className="tabular text-primary">{formatIDR(pricing.total)}</span>
-            </div>
-          </div>
-
-          <p className="text-muted" style={{ fontSize: '0.78rem' }}>
-            Saat dikirim, kamar otomatis menjadi <strong>Terkunci</strong> dalam satu transaksi atomik hingga Admin memverifikasi atau Anda membatalkannya secara mandiri.
-          </p>
-
-          <button
-            type="submit"
-            className="btn btn-primary btn-block"
-            disabled={!ruleAgreed || submitMutation.isPending}
+      <h2 className="rk-h2">Durasi sewa</h2>
+      <div className="rk-tab-grid-3" role="group" aria-label="Pilih periode sewa">
+        {RENTAL_DURATIONS.map((m) => (
+          <Button
+            key={m}
+            type="button"
+            variant={duration === m ? 'selected' : 'secondary'}
+            aria-pressed={duration === m}
+            block
+            onClick={() => setDuration(m)}
           >
-            {submitMutation.isPending
-              ? 'Mengirim Pembayaran...'
-              : ruleAgreed
-                ? 'Kirim Pembayaran Simulasi'
-                : 'Centang Peraturan Kos Terlebih Dahulu'}
-          </button>
-        </div>
+            {m} bln
+          </Button>
+        ))}
       </div>
+
+      <Card className="rk-card--panel" style={{ gap: 12 }}>
+        <div className="rk-stack-xs">
+          <div className="rk-row">
+            <span>
+              {formatIDR(room.monthlyPrice || 0)} × {duration}
+            </span>
+            <span className="tabular">{formatIDR(pricing.subtotal)}</span>
+          </div>
+          {pricing.discountPercent > 0 && (
+            <div className="rk-row text-secondary">
+              <span>Diskon {pricing.discountPercent}%</span>
+              <span className="tabular">−{formatIDR(pricing.discountAmount)}</span>
+            </div>
+          )}
+          <hr className="rk-divider-dashed" />
+          <div className="rk-row">
+            <strong>Total</strong>
+            <h2 className="rk-h2 tabular">{formatIDR(pricing.total)}</h2>
+          </div>
+        </div>
+
+        <label className="rk-field">
+          <span className="rk-field-label">Metode</span>
+          <select
+            className="rk-select"
+            value={paymentMethod}
+            onChange={(e) => setPaymentMethod(e.target.value)}
+          >
+            <option value={PAYMENT_METHOD.TRANSFER_BANK}>Transfer bank</option>
+            <option value={PAYMENT_METHOD.EWALLET}>E-wallet</option>
+          </select>
+        </label>
+
+        <FileUpload label="Bukti bayar" file={proofFile} onChange={setProofFile} allowPdf />
+
+        <div className="rk-stack-xs">
+          <div className="rk-row">
+            <span className="rk-field-label">Peraturan Kos (Versi {houseRule?.version ?? 1})</span>
+            <span className="rk-pill">Wajib</span>
+          </div>
+          <div
+            className="rk-subcard"
+            style={{ maxHeight: 150, overflowY: 'auto', fontSize: '0.8125rem', whiteSpace: 'pre-line' }}
+          >
+            {houseRule?.content || 'Teks peraturan belum tersedia.'}
+          </div>
+          <label className="rk-checkbox-row">
+            <input
+              type="checkbox"
+              checked={ruleAgreed}
+              onChange={(e) => setRuleAgreed(e.target.checked)}
+            />
+            <span>
+              Saya telah membaca dan menyetujui Peraturan Kos versi {houseRule?.version ?? 1}.
+            </span>
+          </label>
+        </div>
+
+        <Button
+          type="submit"
+          variant="primary"
+          block
+          disabled={!ruleAgreed}
+          loading={submitMutation.isPending}
+        >
+          {submitMutation.isPending ? 'Mengirim Pembayaran...' : 'Kirim Pembayaran Simulasi'}
+        </Button>
+      </Card>
+
+      <SimulationBanner compact />
     </form>
   );
 }

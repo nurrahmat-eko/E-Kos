@@ -6,8 +6,8 @@ export function StatusBadge({ status, labelOverride, variantOverride }) {
   const variant = variantOverride || meta.variant;
 
   return (
-    <span className={`badge badge-${variant}`}>
-      <span className="badge-dot" />
+    <span className={`rk-pill rk-pill--${variant}`}>
+      <span className="rk-pill-dot" aria-hidden="true" />
       {label}
     </span>
   );
