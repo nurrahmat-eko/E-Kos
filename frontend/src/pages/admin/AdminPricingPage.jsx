@@ -8,6 +8,10 @@ import {
 } from '@/features/rooms/rooms.api';
 import { calculateTotalRent, formatIDR } from '@/utils/currency.util';
 import { extractApiError } from '@/utils/error.util';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Skeleton } from '@/components/feedback/Skeleton';
+import { ErrorState } from '@/components/feedback/ErrorState';
 
 export function AdminPricingPage() {
   const queryClient = useQueryClient();
@@ -76,26 +80,45 @@ export function AdminPricingPage() {
 
   const roomTypes = typesQuery.data?.items ?? [];
 
+  if (typesQuery.isLoading) {
+    return <Skeleton rows={3} mediaHeight={80} />;
+  }
+
+  if (typesQuery.isError) {
+    return (
+      <ErrorState
+        message={extractApiError(typesQuery.error).message}
+        onRetry={() => typesQuery.refetch()}
+      />
+    );
+  }
+
   return (
     <div className="stack-lg">
       <div className="stack-xs">
-        <h1 style={{ fontSize: '1.55rem' }}>Harga Bulanan & Diskon Periode</h1>
-        <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-          Nominal disimpan sebagai bilangan bulat Rupiah (BR-03). Perubahan hanya berlaku untuk transaksi baru dan tercatat di AuditLog.
+        <h1 className="rk-h2" style={{ fontSize: '1.55rem' }}>
+          Harga Bulanan & Diskon Periode
+        </h1>
+        <p className="text-muted">
+          Nominal disimpan sebagai bilangan bulat Rupiah. Perubahan hanya berlaku untuk transaksi baru dan tercatat di riwayat aktivitas.
         </p>
       </div>
 
-      {feedback && <div className={`alert alert-${feedback.type}`}>{feedback.text}</div>}
+      {feedback && (
+        <div className={`alert alert-${feedback.type}`} role="status">
+          {feedback.text}
+        </div>
+      )}
 
       <div className="grid-2">
-        <div className="card stack-sm">
-          <h2 style={{ fontSize: '1.1rem' }}>Harga Bulanan per Tipe</h2>
+        <Card compact style={{ gap: 12 }}>
+          <h2 className="rk-h2" style={{ fontSize: '1.1rem' }}>Harga Bulanan per Tipe</h2>
           {roomTypes.length === 0 ? (
             <p className="text-muted" style={{ fontSize: '0.84rem' }}>Belum ada tipe kamar.</p>
           ) : (
             roomTypes.map((t) => (
               <div key={t.id} className="row" style={{ alignItems: 'end' }}>
-                <label className="field" style={{ flex: 1 }}>
+                <label className="field" style={{ flex: 1, minWidth: 160 }}>
                   <span className="field-label">{t.name}</span>
                   <input
                     type="number"
@@ -108,9 +131,9 @@ export function AdminPricingPage() {
                     }
                   />
                 </label>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-primary"
+                <Button
+                  variant="primary"
+                  size="sm"
                   disabled={priceMutation.isPending || !priceInputs[t.id]}
                   onClick={() =>
                     priceMutation.mutate({
@@ -120,14 +143,14 @@ export function AdminPricingPage() {
                   }
                 >
                   Simpan
-                </button>
+                </Button>
               </div>
             ))
           )}
-        </div>
+        </Card>
 
-        <div className="card stack-sm">
-          <h2 style={{ fontSize: '1.1rem' }}>Diskon Sewa Jangka Panjang (%)</h2>
+        <Card compact style={{ gap: 12 }}>
+          <h2 className="rk-h2" style={{ fontSize: '1.1rem' }}>Diskon Sewa Jangka Panjang (%)</h2>
           <label className="field">
             <span className="field-label">Diskon Periode 6 Bulan (%)</span>
             <input
@@ -152,15 +175,15 @@ export function AdminPricingPage() {
               onChange={(e) => setDisc12(e.target.value)}
             />
           </label>
-          <button
-            type="button"
-            className="btn btn-primary btn-block"
-            disabled={discountMutation.isPending}
+          <Button
+            variant="primary"
+            block
+            loading={discountMutation.isPending}
             onClick={() => discountMutation.mutate()}
           >
             {discountMutation.isPending ? 'Menyimpan...' : 'Simpan Diskon 6 & 12 Bulan'}
-          </button>
-        </div>
+          </Button>
+        </Card>
       </div>
 
       {roomTypes.length > 0 && (
@@ -170,8 +193,8 @@ export function AdminPricingPage() {
               <tr>
                 <th>Tipe Kamar</th>
                 <th>1 Bulan</th>
-                <th>6 Bulan (-{disc6}%)</th>
-                <th>12 Bulan (-{disc12}%)</th>
+                <th>6 Bulan (−{disc6}%)</th>
+                <th>12 Bulan (−{disc12}%)</th>
               </tr>
             </thead>
             <tbody>
