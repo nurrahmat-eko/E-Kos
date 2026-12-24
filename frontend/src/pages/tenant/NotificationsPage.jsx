@@ -80,29 +80,25 @@ export function NotificationsPage() {
   };
 
   return (
-    <div className="stack-lg">
-      <div className="row-between">
-        <div className="stack-xs">
-          <h1 className="rk-h1" style={{ fontSize: 'clamp(1.5rem, 5.5vw, 2rem)' }}>
-            Notifikasi Portal
-          </h1>
-          <p className="text-muted">
-            Pengingat masa sewa, tagihan layanan, serta pembaruan status transaksi Anda.
-          </p>
-        </div>
+    <div className="rk-stack">
+      <div className="rk-grid-2">
         <Button
+          type="button"
           variant="secondary"
-          size="sm"
+          block
           disabled={items.every((i) => i.isRead)}
           loading={readAllMutation.isPending}
           onClick={() => readAllMutation.mutate()}
         >
-          Tandai Semua Dibaca
+          Tandai semua dibaca
+        </Button>
+        <Button variant="secondary" block to={ROUTES.PORTAL_REFUNDS}>
+          Pengajuan Refund
         </Button>
       </div>
 
       {mutationError && (
-        <div className="alert alert-danger" role="alert">
+        <div className="rk-notice rk-notice--danger" role="alert">
           {mutationError}
         </div>
       )}
@@ -110,38 +106,33 @@ export function NotificationsPage() {
       {isLoading ? (
         <Skeleton rows={3} mediaHeight={60} />
       ) : isError ? (
-        <ErrorState
-          message={extractApiError(error).message}
-          onRetry={() => refetch()}
-        />
+        <ErrorState message={extractApiError(error).message} onRetry={() => refetch()} />
       ) : items.length === 0 ? (
         <EmptyState
           title="Belum ada notifikasi"
           description="Pemberitahuan penting mengenai akun dan sewa Anda akan muncul di sini."
         />
       ) : (
-        <div className="stack-sm">
+        <div className="rk-stack-sm">
           {items.map((n) => (
             <button
               key={n.id}
               type="button"
               onClick={() => handleOpenNotification(n)}
-              className="rk-card stack-xs"
+              className="rk-card rk-card--panel rk-card-link"
               style={{
                 width: '100%',
-                textAlign: 'left',
+                border: n.isRead ? 0 : '1.5px solid var(--color-primary)',
                 cursor: 'pointer',
-                border: n.isRead
-                  ? '1px solid var(--color-border-subtle)'
-                  : '1.5px solid var(--color-primary)',
-                background: n.isRead ? 'var(--color-surface)' : 'var(--color-primary-soft)',
               }}
             >
-              <div className="row-between" style={{ width: '100%' }}>
+              <div className="rk-row" style={{ width: '100%' }}>
                 <strong>{n.title}</strong>
-                {!n.isRead && <span className="badge badge-warning">Baru</span>}
+                <span className={`rk-pill ${n.isRead ? '' : 'rk-pill--accent'}`}>
+                  {n.isRead ? 'Dibaca' : 'Baru'}
+                </span>
               </div>
-              <p className="text-muted" style={{ fontSize: '0.86rem' }}>{n.message}</p>
+              <p className="text-muted">{n.message}</p>
               <span className="text-muted" style={{ fontSize: '0.75rem' }}>
                 {formatDateTimeWIB(n.createdAt)}
               </span>

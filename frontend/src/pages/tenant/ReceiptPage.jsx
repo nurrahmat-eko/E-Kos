@@ -45,9 +45,9 @@ export function ReceiptPage() {
 
   if (isError || !receipt) {
     return (
-      <div className="stack-md">
-        <Button variant="surface" size="sm" to={backRoute}>
-          <ArrowLeft size={16} /> Kembali ke Transaksi
+      <div className="rk-stack">
+        <Button variant="secondary" size="sm" to={backRoute}>
+          <ArrowLeft size={16} aria-hidden="true" /> Kembali
         </Button>
         <ErrorState
           message={error ? extractApiError(error).message : 'Bukti transaksi tidak ditemukan.'}
@@ -63,36 +63,31 @@ export function ReceiptPage() {
   const periodLabel = summary.service?.periodLabel ?? summary.periodLabel;
 
   return (
-    <div className="stack-md">
-      <div className="row-between no-print">
-        <Button variant="surface" size="sm" to={backRoute}>
-          <ArrowLeft size={16} /> Kembali ke Transaksi
+    <div className="rk-stack">
+      <div className="rk-row no-print">
+        <Button variant="secondary" size="sm" to={backRoute}>
+          <ArrowLeft size={16} aria-hidden="true" /> Kembali
         </Button>
-        <div className="row" style={{ gap: 8 }}>
-          <Button
-            variant="secondary"
-            size="sm"
-            loading={downloading}
-            onClick={handleDownloadPdf}
-          >
-            <Download size={15} /> {downloading ? 'Mengunduh...' : 'Unduh PDF'}
+        <div className="rk-inline">
+          <Button variant="secondary" size="sm" loading={downloading} onClick={handleDownloadPdf}>
+            <Download size={15} aria-hidden="true" /> {downloading ? 'Mengunduh...' : 'Unduh PDF'}
           </Button>
           <Button variant="primary" size="sm" onClick={() => window.print()}>
-            <Printer size={15} /> Cetak
+            <Printer size={15} aria-hidden="true" /> Cetak / Simpan PDF
           </Button>
         </div>
       </div>
 
       {pdfError && (
-        <div className="alert alert-danger no-print" role="alert">
+        <div className="rk-notice rk-notice--danger no-print" role="alert">
           {pdfError}
         </div>
       )}
 
-      <article className="receipt-paper stack-md">
-        <div className="row-between">
+      <article className="rk-receipt-card">
+        <div className="rk-row">
           <div>
-            <h1 className="rk-h2" style={{ fontSize: '1.4rem' }}>E-Kos — Bukti Transaksi</h1>
+            <h2 className="rk-h2">E-Kos — Bukti Transaksi</h2>
             <div className="text-muted font-mono" style={{ fontSize: '0.8rem' }}>
               {receipt.receiptNumber}
             </div>
@@ -102,44 +97,36 @@ export function ReceiptPage() {
 
         {receipt.isSimulation && (
           <div
-            style={{
-              textAlign: 'center',
-              padding: '0.55rem',
-              borderRadius: 'var(--radius-sm)',
-              background: 'var(--color-warning-bg)',
-              color: 'var(--color-warning)',
-              fontWeight: 700,
-              fontSize: '0.78rem',
-              letterSpacing: '0.04em',
-            }}
+            className="rk-notice rk-notice--info"
+            style={{ justifyContent: 'center', textAlign: 'center', fontWeight: 600 }}
           >
             {receipt.label || 'TRANSAKSI SIMULASI (MVP)'} — BUKAN TRANSAKSI UANG SUNGGUHAN
           </div>
         )}
 
-        <hr className="divider-dashed" />
+        <hr className="rk-divider-dashed" />
 
-        <div className="stack-xs" style={{ fontSize: '0.88rem' }}>
-          <div className="row-between">
+        <div className="rk-stack-sm" style={{ fontSize: '0.875rem' }}>
+          <div className="rk-row">
             <span className="text-muted">Kode Transaksi</span>
             <strong className="font-mono">{receipt.transactionCode}</strong>
           </div>
           {summary.user?.name && (
-            <div className="row-between">
+            <div className="rk-row">
               <span className="text-muted">Nama Pengguna</span>
               <strong>{summary.user.name}</strong>
             </div>
           )}
-          <div className="row-between">
+          <div className="rk-row">
             <span className="text-muted">Waktu Pencatatan</span>
             <span>{receipt.recordedAtWIB} WIB</span>
           </div>
-          <div className="row-between">
+          <div className="rk-row">
             <span className="text-muted">Jenis Transaksi</span>
             <span>{summary.typeLabel || STATUS_META[receipt.type]?.label || receipt.type}</span>
           </div>
           {roomNumber && (
-            <div className="row-between">
+            <div className="rk-row">
               <span className="text-muted">Kamar & Durasi</span>
               <span>
                 Kamar {roomNumber}
@@ -148,7 +135,7 @@ export function ReceiptPage() {
             </div>
           )}
           {serviceName && (
-            <div className="row-between">
+            <div className="rk-row">
               <span className="text-muted">Layanan</span>
               <span>
                 {serviceName} {periodLabel ? `(${periodLabel})` : ''}
@@ -156,24 +143,24 @@ export function ReceiptPage() {
             </div>
           )}
           {summary.paymentMethod && (
-            <div className="row-between">
+            <div className="rk-row">
               <span className="text-muted">Metode Pembayaran</span>
               <span>{STATUS_META[summary.paymentMethod]?.label || summary.paymentMethod}</span>
             </div>
           )}
           {summary.rejectionReason && (
-            <div className="row-between text-danger">
+            <div className="rk-row text-danger">
               <span>Alasan Penolakan</span>
               <strong>{summary.rejectionReason}</strong>
             </div>
           )}
         </div>
 
-        <hr className="divider-dashed" />
+        <hr className="rk-divider-dashed" />
 
-        <div className="row-between" style={{ fontSize: '1.1rem', fontWeight: 700 }}>
-          <span>Nominal Total (IDR)</span>
-          <span className="tabular text-primary">{formatIDR(receipt.amount)}</span>
+        <div className="rk-row">
+          <strong>Nominal Total (IDR)</strong>
+          <h2 className="rk-h2 tabular text-primary">{formatIDR(receipt.amount)}</h2>
         </div>
       </article>
     </div>

@@ -23,9 +23,9 @@ export function MyComplaintsPage() {
   const queryClient = useQueryClient();
   const { isActiveTenant } = useAuth();
   const [page, setPage] = useState(1);
-  const [showForm, setShowForm] = useState(false);
   const [attachment, setAttachment] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
+  const [successMsg, setSuccessMsg] = useState(null);
 
   const {
     register,
@@ -46,10 +46,10 @@ export function MyComplaintsPage() {
   const createMutation = useMutation({
     mutationFn: createComplaint,
     onSuccess: async () => {
-      setShowForm(false);
       reset();
       setAttachment(null);
       setErrorMsg(null);
+      setSuccessMsg('Pengaduan berhasil dikirim. Pengelola akan segera menindaklanjuti.');
       await queryClient.invalidateQueries({ queryKey: ['complaints', 'me'] });
     },
     onError: (err) => {
@@ -65,45 +65,43 @@ export function MyComplaintsPage() {
 
   const onSubmit = (values) => {
     setErrorMsg(null);
+    setSuccessMsg(null);
     createMutation.mutate({ ...values, attachment });
   };
 
   return (
-    <div className="stack-lg">
-      <div className="row-between">
-        <div className="stack-xs">
-          <h1 className="rk-h1" style={{ fontSize: 'clamp(1.5rem, 5.5vw, 2rem)' }}>
-            Pengaduan Penghuni
-          </h1>
-          <p className="text-muted">
-            Laporkan kendala fasilitas kamar dan pantau catatan tindak lanjut dari pengelola.
-          </p>
-        </div>
-        {isActiveTenant && (
-          <Button variant="primary" size="sm" onClick={() => setShowForm((v) => !v)}>
-            {showForm ? 'Tutup' : '+ Buat Pengaduan'}
-          </Button>
-        )}
-      </div>
-
-      {showForm && isActiveTenant && (
-        <Card as="form" noValidate onSubmit={handleSubmit(onSubmit)} style={{ gap: 12 }}>
+    <div className="rk-stack">
+      {isActiveTenant ? (
+        <Card
+          as="form"
+          className="rk-card--panel"
+          noValidate
+          onSubmit={handleSubmit(onSubmit)}
+          style={{ gap: 12 }}
+        >
           {errorMsg && (
-            <div className="alert alert-danger" role="alert">
+            <div className="rk-notice rk-notice--danger" role="alert">
               {errorMsg}
+            </div>
+          )}
+          {successMsg && (
+            <div className="rk-notice rk-notice--success" role="status">
+              {successMsg}
             </div>
           )}
           <Input
             compact
-            label="Judul Pengaduan (5–120 karakter)"
+            label="Judul"
+            placeholder="Mis. keran bocor"
             error={errors.title?.message}
             {...register('title')}
           />
-          <label className="field">
-            <span className="field-label">Deskripsi Masalah</span>
+          <label className="rk-field">
+            <span className="rk-field-label">Ceritakan</span>
             <textarea
-              className={`textarea ${errors.description ? 'rk-input--invalid' : ''}`}
+              className={`rk-textarea ${errors.description ? 'rk-control--invalid' : ''}`}
               rows={3}
+              placeholder="Jelaskan lokasi dan detail kendala yang terjadi..."
               {...register('description')}
             />
             {errors.description && (
@@ -113,62 +111,56 @@ export function MyComplaintsPage() {
             )}
           </label>
           <FileUpload
-            label="Lampiran Foto (Opsional)"
+            label="Foto (opsional)"
             hint="JPG atau PNG · Maksimal 5 MB"
             allowPdf={false}
             file={attachment}
             onChange={setAttachment}
           />
-          <Button
-            type="submit"
-            variant="primary"
-            size="cta"
-            block
-            loading={createMutation.isPending}
-          >
-            {createMutation.isPending ? 'Mengirim...' : 'Kirim Pengaduan'}
+          <Button type="submit" variant="primary" block loading={createMutation.isPending}>
+            {createMutation.isPending ? 'Mengirim...' : 'Kirim pengaduan'}
           </Button>
         </Card>
+      ) : (
+        <div className="rk-notice rk-notice--info" role="status">
+          Pengiriman pengaduan baru hanya tersedia bagi penyewa dengan masa sewa aktif.
+        </div>
       )}
+
+      <h2 className="rk-h2">Pengaduanku</h2>
 
       {isLoading ? (
         <Skeleton rows={3} mediaHeight={80} />
       ) : isError ? (
-        <ErrorState
-          message={extractApiError(error).message}
-          onRetry={() => refetch()}
-        />
+        <ErrorState message={extractApiError(error).message} onRetry={() => refetch()} />
       ) : complaints.length === 0 ? (
         <EmptyState
           title="Belum ada pengaduan"
           description="Pengaduan fasilitas kamar yang Anda kirim akan tercatat di sini."
         />
       ) : (
-        <div className="stack-sm">
+        <div className="rk-stack">
           {complaints.map((c) => (
-            <Card key={c.id} style={{ gap: 10 }}>
-              <div className="row-between">
-                <div>
-                  <strong>{c.title}</strong>
-                  <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-                    {formatDateTimeWIB(c.createdAt)}
-                  </div>
-                </div>
+            <Card key={c.id} className="rk-card--panel">
+              <div className="rk-row">
+                <strong>{c.title}</strong>
                 <StatusBadge status={c.status} />
               </div>
-              <p className="text-muted" style={{ fontSize: '0.88rem' }}>{c.description}</p>
+              <p className="text-muted">
+                Dikirim {formatDateTimeWIB(c.createdAt)}. {c.description}
+              </p>
 
               {c.attachmentUrl && (
                 <PrivateFileViewer fileUrl={c.attachmentUrl} fallbackLabel="Lampiran Pengaduan" />
               )}
 
               {(c.notes || []).length > 0 && (
-                <div className="stack-xs">
+                <div className="rk-stack-xs">
                   {c.notes.map((note) => (
-                    <div key={note.id} className="card-subtle stack-xs" style={{ fontSize: '0.82rem' }}>
-                      <span className="text-primary" style={{ fontWeight: 700, fontSize: '0.75rem' }}>
-                        Tindak Lanjut Pengelola · {formatDateTimeWIB(note.createdAt)}
-                      </span>
+                    <div key={note.id} className="rk-subcard" style={{ fontSize: '0.8125rem' }}>
+                      <strong className="text-primary" style={{ fontSize: '0.75rem' }}>
+                        Catatan pengelola · {formatDateTimeWIB(note.createdAt)}
+                      </strong>
                       <span>{note.note}</span>
                     </div>
                   ))}

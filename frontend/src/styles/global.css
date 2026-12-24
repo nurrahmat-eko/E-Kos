@@ -1185,6 +1185,310 @@ p {
   }
 }
 
+/* Utilitas Rak Kunci untuk Portal & Admin */
+.rk-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.rk-stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rk-stack-xs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rk-stack-lg {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.rk-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rk-control,
+.rk-select,
+.rk-textarea {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 16px;
+  border: 1px solid var(--color-border);
+  padding: 10px 14px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: 1.45;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.rk-control::placeholder,
+.rk-textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
+.rk-textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.rk-control--invalid {
+  border-color: var(--color-danger);
+  border-width: 1.5px;
+}
+
+.rk-subcard {
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rk-upload-box {
+  border: 1.5px dashed var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  padding: 14px;
+  text-align: center;
+  cursor: pointer;
+  min-height: 52px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.rk-upload-box:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.rk-upload-box.has-file {
+  border-color: var(--color-primary);
+  background: var(--color-success-bg);
+}
+
+.rk-pill--success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.rk-pill--warning {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.rk-pill--danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.rk-pill--info {
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+}
+
+.rk-pill--neutral {
+  background: var(--color-muted);
+  color: var(--color-text);
+}
+
+.rk-card--dark .rk-pill--success,
+.rk-card--dark .rk-pill--warning,
+.rk-card--dark .rk-pill--danger,
+.rk-card--dark .rk-pill--info,
+.rk-card--dark .rk-pill--neutral {
+  background: var(--color-muted);
+  color: var(--color-text);
+}
+
+.rk-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.rk-notice {
+  border-radius: 18px;
+  padding: 12px 14px;
+  font-size: 0.875rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--color-text);
+}
+
+.rk-notice--info {
+  background: var(--color-info);
+  color: var(--color-text);
+}
+
+.rk-notice--accent {
+  background: var(--color-accent);
+  color: var(--color-text);
+}
+
+.rk-notice--danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.rk-notice--success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.rk-tab-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rk-tab-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rk-grid-auto {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.rk-grid-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rk-grid-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.rk-receipt-card {
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+  border-radius: 26px;
+  padding: 20px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rk-divider-dashed {
+  border: 0;
+  border-top: 1px dashed var(--color-border);
+  margin: 4px 0;
+}
+
+.rk-checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+
+.rk-checkbox-row input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  accent-color: var(--color-primary);
+}
+
+.rk-table-desktop {
+  display: none;
+}
+
+.rk-list-mobile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rk-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 18px;
+  background: var(--color-surface);
+}
+
+.rk-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.rk-table th {
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+  font-weight: 600;
+  padding: 12px 14px;
+  white-space: nowrap;
+}
+
+.rk-table td {
+  padding: 12px 14px;
+  border-top: 1px solid var(--color-bg);
+  vertical-align: middle;
+}
+
+@media (min-width: 768px) {
+  .rk-grid-auto {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rk-grid-split {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .rk-grid-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .rk-table-desktop {
+    display: block;
+  }
+
+  .rk-list-mobile {
+    display: none;
+  }
+}
+
 /* ==========================================================================
    Utilitas Layout Portal & Admin
    ========================================================================== */

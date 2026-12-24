@@ -25,9 +25,11 @@
     max-width: none !important;
   }
 
-  .receipt-paper {
+  .receipt-paper,
+  .rk-receipt-card {
     box-shadow: none !important;
     border: 1px solid #cccccc !important;
     max-width: 100% !important;
+    border-radius: 0 !important;
   }
 }

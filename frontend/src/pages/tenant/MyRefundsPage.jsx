@@ -39,7 +39,6 @@ export function MyRefundsPage() {
   const queryClient = useQueryClient();
   const { isActiveTenant } = useAuth();
   const [page, setPage] = useState(1);
-  const [showForm, setShowForm] = useState(false);
   const [serverError, setServerError] = useState(null);
   const [successMsg, setSuccessMsg] = useState(null);
 
@@ -75,7 +74,6 @@ export function MyRefundsPage() {
   const createMutation = useMutation({
     mutationFn: createRefund,
     onSuccess: async () => {
-      setShowForm(false);
       reset();
       setServerError(null);
       setSuccessMsg('Pengajuan refund berhasil dikirim dan berstatus Menunggu Tinjauan.');
@@ -102,80 +100,63 @@ export function MyRefundsPage() {
   const refundablePayments = (paymentsQuery.data?.items ?? []).filter(
     (p) => p.type === PAYMENT_TYPE.INITIAL_RENT || p.type === PAYMENT_TYPE.RENEWAL
   );
-
   const refunds = refundsQuery.data?.items ?? [];
 
-  const openResubmitFor = (paymentTransactionId) => {
+  const fillRetryFor = (paymentTransactionId) => {
     setServerError(null);
     setSuccessMsg(null);
     setValue('paymentTransactionId', paymentTransactionId, { shouldValidate: true });
-    setShowForm(true);
+    window.scrollTo?.({ top: 0, behavior: 'smooth' });
   };
 
   const onSubmit = (values) => {
     setServerError(null);
+    setSuccessMsg(null);
     createMutation.mutate(values);
   };
 
   return (
-    <div className="stack-lg">
-      <div className="row-between">
-        <div className="stack-xs">
-          <h1 className="rk-h1" style={{ fontSize: 'clamp(1.5rem, 5.5vw, 2rem)' }}>
-            Pengajuan Refund Sewa
-          </h1>
-          <p className="text-muted">
-            Berlaku maksimal 24 jam sejak pembayaran sewa disetujui; pengajuan ulang maksimal 1 kali dalam 24 jam jika ditolak karena data tujuan tidak valid.
-          </p>
-        </div>
-        {isActiveTenant && (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => {
-              if (!showForm && refundablePayments[0]?.id) {
-                setValue('paymentTransactionId', refundablePayments[0].id);
-              }
-              setShowForm((v) => !v);
-            }}
-          >
-            {showForm ? 'Tutup Formulir' : '+ Ajukan Refund'}
-          </Button>
-        )}
-      </div>
+    <div className="rk-stack">
+      <SimulationBanner compact />
 
-      <SimulationBanner />
       {successMsg && (
-        <div className="alert alert-success" role="status">
+        <div className="rk-notice rk-notice--success" role="status">
           {successMsg}
         </div>
       )}
 
-      {showForm && isActiveTenant && (
-        <Card as="form" noValidate onSubmit={handleSubmit(onSubmit)} style={{ gap: 12 }}>
-          <h2 className="rk-h2">Formulir Pengajuan Refund</h2>
+      {isActiveTenant && (
+        <Card
+          as="form"
+          className="rk-card--panel"
+          noValidate
+          onSubmit={handleSubmit(onSubmit)}
+          style={{ gap: 12 }}
+        >
+          <p className="text-muted">
+            Ajukan pengembalian dana sesuai ketentuan (maksimal 24 jam sejak pembayaran sewa
+            disetujui; pengajuan ulang maksimal 1 kali jika data tujuan perlu diperbaiki).
+          </p>
+
           {serverError && (
-            <div className="alert alert-danger" role="alert">
+            <div className="rk-notice rk-notice--danger" role="alert">
               {serverError}
             </div>
           )}
 
-          <label className="field">
-            <span className="field-label">Transaksi Sewa yang Disetujui</span>
-            <select className="select" {...register('paymentTransactionId')}>
-              {refundablePayments.length === 0 ? (
-                <option value="">Tidak ada transaksi sewa yang disetujui</option>
-              ) : (
-                refundablePayments.map((p) => {
-                  const hoursLeft = getRemainingHours24(p.decidedAt || p.submittedAt);
-                  return (
-                    <option key={p.id} value={p.id}>
-                      {p.transactionCode} · {formatIDR(p.amount)}
-                      {hoursLeft > 0 ? ` (sisa ±${hoursLeft} jam)` : ' (lewat 24 jam)'}
-                    </option>
-                  );
-                })
-              )}
+          <label className="rk-field">
+            <span className="rk-field-label">Transaksi sewa</span>
+            <select className="rk-select" {...register('paymentTransactionId')}>
+              <option value="">Pilih transaksi sewa yang disetujui</option>
+              {refundablePayments.map((p) => {
+                const hoursLeft = getRemainingHours24(p.decidedAt || p.submittedAt);
+                return (
+                  <option key={p.id} value={p.id}>
+                    {p.transactionCode} · {formatIDR(p.amount)}
+                    {hoursLeft > 0 ? ` (sisa ±${hoursLeft} jam)` : ' (lewat 24 jam)'}
+                  </option>
+                );
+              })}
             </select>
             {errors.paymentTransactionId && (
               <span className="rk-field-error" role="alert">
@@ -184,11 +165,35 @@ export function MyRefundsPage() {
             )}
           </label>
 
-          <label className="field">
-            <span className="field-label">Alasan Refund (minimal 10 karakter)</span>
+          <label className="rk-field">
+            <span className="rk-field-label">Metode tujuan</span>
+            <select className="rk-select" {...register('destinationType')}>
+              <option value={REFUND_DESTINATION_TYPE.BANK}>Transfer bank</option>
+              <option value={REFUND_DESTINATION_TYPE.EWALLET}>E-wallet</option>
+            </select>
+          </label>
+
+          <Input
+            compact
+            label="Nomor tujuan"
+            placeholder="Contoh: 8820194821"
+            error={errors.destinationNumber?.message}
+            {...register('destinationNumber')}
+          />
+
+          <Input
+            compact
+            label="Nama pemilik rekening"
+            error={errors.destinationAccountName?.message}
+            {...register('destinationAccountName')}
+          />
+
+          <label className="rk-field">
+            <span className="rk-field-label">Alasan</span>
             <textarea
-              className={`textarea ${errors.reason ? 'rk-input--invalid' : ''}`}
-              rows={3}
+              className={`rk-textarea ${errors.reason ? 'rk-control--invalid' : ''}`}
+              rows={2}
+              placeholder="Minimal 10 karakter"
               {...register('reason')}
             />
             {errors.reason && (
@@ -198,41 +203,13 @@ export function MyRefundsPage() {
             )}
           </label>
 
-          <div className="grid-2">
-            <label className="field">
-              <span className="field-label">Metode Tujuan</span>
-              <select className="select" {...register('destinationType')}>
-                <option value={REFUND_DESTINATION_TYPE.BANK}>Transfer Bank</option>
-                <option value={REFUND_DESTINATION_TYPE.EWALLET}>Dompet Digital (E-Wallet)</option>
-              </select>
-            </label>
-            <Input
-              compact
-              label="Nomor Rekening / E-Wallet (6–30 digit)"
-              placeholder="Contoh: 8820194821"
-              error={errors.destinationNumber?.message}
-              {...register('destinationNumber')}
-            />
-          </div>
-
-          <Input
-            compact
-            label="Nama Pemilik Rekening"
-            error={errors.destinationAccountName?.message}
-            {...register('destinationAccountName')}
-          />
-
-          <Button
-            type="submit"
-            variant="primary"
-            size="cta"
-            block
-            loading={createMutation.isPending}
-          >
-            {createMutation.isPending ? 'Mengirim Pengajuan...' : 'Kirim Pengajuan Refund'}
+          <Button type="submit" variant="primary" block loading={createMutation.isPending}>
+            {createMutation.isPending ? 'Mengirim...' : 'Ajukan refund'}
           </Button>
         </Card>
       )}
+
+      <h2 className="rk-h2">Riwayat refund</h2>
 
       {refundsQuery.isLoading ? (
         <Skeleton rows={3} mediaHeight={80} />
@@ -247,7 +224,7 @@ export function MyRefundsPage() {
           description="Riwayat pengajuan pengembalian dana sewa akan ditampilkan di sini."
         />
       ) : (
-        <div className="stack-sm">
+        <div className="rk-stack">
           {refunds.map((ref) => {
             const hasSecondAttempt = refunds.some(
               (other) =>
@@ -262,45 +239,48 @@ export function MyRefundsPage() {
                 : 0;
 
             return (
-              <Card key={ref.id} style={{ gap: 10 }}>
-                <div className="row-between">
-                  <div className="stack-xs">
-                    <strong>
-                      {ref.transactionCode || ref.paymentTransactionId} · Percobaan ke-{ref.attemptNumber}
-                    </strong>
-                    <span className="text-muted" style={{ fontSize: '0.8rem' }}>
-                      Diajukan: {formatDateTimeWIB(ref.submittedAt)}
-                    </span>
-                  </div>
+              <Card key={ref.id} className="rk-card--panel">
+                <div className="rk-row">
+                  <strong>
+                    {ref.transactionCode || 'Refund'} · #{ref.attemptNumber}
+                  </strong>
                   <StatusBadge status={ref.status} />
                 </div>
 
-                <p className="text-muted" style={{ fontSize: '0.86rem' }}>{ref.reason}</p>
+                <p className="text-muted">
+                  Tujuan {ref.destinationType} · <span className="font-mono">{ref.destinationNumber}</span>{' '}
+                  ({ref.destinationAccountName})
+                </p>
+
+                <div className="rk-row">
+                  <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
+                    {formatDateTimeWIB(ref.submittedAt)}
+                  </span>
+                  <strong className="tabular">{formatIDR(ref.amount)}</strong>
+                </div>
+
+                <p className="text-muted" style={{ fontSize: '0.8125rem' }}>
+                  {ref.reason}
+                </p>
 
                 {ref.decisionReason && (
-                  <div className="alert alert-warning" style={{ padding: '0.55rem 0.85rem' }}>
-                    Catatan Keputusan Pengelola: <strong>{ref.decisionReason}</strong>
+                  <div className="rk-notice rk-notice--accent" style={{ padding: '10px 12px' }}>
+                    <span>
+                      Catatan pengelola: <strong>{ref.decisionReason}</strong>
+                    </span>
                   </div>
                 )}
 
-                <div className="row-between" style={{ fontSize: '0.84rem' }}>
-                  <span>
-                    Tujuan: <strong>{ref.destinationType}</strong> ·{' '}
-                    <span className="font-mono">{ref.destinationNumber}</span> ({ref.destinationAccountName})
-                  </span>
-                  <strong className="tabular text-primary">{formatIDR(ref.amount)}</strong>
-                </div>
-
                 {isActiveTenant && retryHours > 0 && (
-                  <div>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => openResubmitFor(ref.paymentTransactionId)}
-                    >
-                      Ajukan Ulang Refund (1x · sisa ±{retryHours} jam)
-                    </Button>
-                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    block
+                    onClick={() => fillRetryFor(ref.paymentTransactionId)}
+                  >
+                    Ajukan Ulang Refund (1x · sisa ±{retryHours} jam)
+                  </Button>
                 )}
               </Card>
             );

@@ -4,7 +4,7 @@ import { listMyPayments } from '@/features/payments/payments.api';
 import { listMyRefunds } from '@/features/refunds/refunds.api';
 import { PAYMENT_STATUS, PAYMENT_TYPE, REFUND_STATUS } from '@/constants/enums';
 import { ROUTES } from '@/routes/routePaths';
-import { formatDateWIB, getDaysRemaining } from '@/utils/date.util';
+import { formatDateWIB, getDaysRemaining, getLeaseProgressPercent } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Card } from '@/components/ui/Card';
@@ -49,20 +49,14 @@ export function MyLeasePage() {
   }
 
   if (isError) {
-    return (
-      <ErrorState
-        message={extractApiError(error).message}
-        onRetry={() => refetch()}
-      />
-    );
+    return <ErrorState message={extractApiError(error).message} onRetry={() => refetch()} />;
   }
 
   const daysRemaining = active ? getDaysRemaining(active.endDate) : 0;
+  const progressPercent = active ? getLeaseProgressPercent(active.startDate, active.endDate) : 0;
   const hasPendingRenewal = (pendingRenewalsQuery.data?.items ?? []).length > 0;
   const hasActiveRefund = (refundsQuery.data?.items ?? []).some(
-    (r) =>
-      r.status === REFUND_STATUS.PENDING_REVIEW ||
-      r.status === REFUND_STATUS.UNDER_REVIEW
+    (r) => r.status === REFUND_STATUS.PENDING_REVIEW || r.status === REFUND_STATUS.UNDER_REVIEW
   );
 
   let renewBlockedReason = null;
@@ -77,117 +71,113 @@ export function MyLeasePage() {
   }
 
   return (
-    <div className="stack-lg">
-      <div className="row-between">
-        <div className="stack-xs">
-          <h1 className="rk-h1" style={{ fontSize: 'clamp(1.5rem, 5.5vw, 2rem)' }}>
-            Masa Sewa Saya
-          </h1>
-          <p className="text-muted">
-            Perhitungan masa sewa menggunakan bulan kalender penuh pada zona waktu WIB.
-          </p>
-        </div>
-        {active && (
-          <Button
-            variant={renewBlockedReason ? 'muted' : 'primary'}
-            size="sm"
-            to={renewBlockedReason ? undefined : ROUTES.PORTAL_RENEWAL}
-            disabled={Boolean(renewBlockedReason)}
-          >
-            Perpanjang Sewa
-          </Button>
-        )}
-      </div>
-
+    <div className="rk-stack">
       {renewBlockedReason && (
-        <div className="alert alert-warning" role="status">
-          Perpanjangan sementara belum tersedia: {renewBlockedReason}
+        <div className="rk-notice rk-notice--accent" role="status">
+          <span>Perpanjangan sementara belum tersedia: {renewBlockedReason}</span>
         </div>
       )}
 
       {active ? (
-        <Card variant="dark" style={{ gap: 14 }}>
-          <div className="row-between">
-            <div>
-              <div style={{ fontSize: '0.78rem', opacity: 0.85 }}>
-                {active.room?.roomType?.name || 'Kamar Huni'}
-              </div>
-              <h2 className="rk-h2" style={{ fontSize: '1.55rem' }}>
-                Kamar {active.room?.roomNumber}
-              </h2>
-            </div>
-            <div className="row" style={{ gap: 6 }}>
+        <Card className="rk-card--panel">
+          <div className="rk-row">
+            <h2 className="rk-h2">Kamar {active.room?.roomNumber}</h2>
+            <div className="rk-inline" style={{ gap: 6 }}>
               {active.isManual && (
-                <StatusBadge status="MANUAL" labelOverride="Dibuat Manual" variantOverride="info" />
+                <StatusBadge status="MANUAL" labelOverride="Manual" variantOverride="info" />
               )}
               <StatusBadge status={active.status} />
             </div>
           </div>
 
-          <div className="grid-3">
-            <div className="rk-card" style={{ padding: 14 }}>
-              <span className="text-muted" style={{ fontSize: '0.75rem' }}>Tanggal Mulai</span>
-              <strong>{formatDateWIB(active.startDate)}</strong>
-            </div>
-            <div className="rk-card" style={{ padding: 14 }}>
-              <span className="text-muted" style={{ fontSize: '0.75rem' }}>Tanggal Akhir (23:59 WIB)</span>
-              <strong>{formatDateWIB(active.endDate)}</strong>
-            </div>
-            <div className="rk-card" style={{ padding: 14 }}>
-              <span className="text-muted" style={{ fontSize: '0.75rem' }}>Akumulasi Durasi</span>
-              <strong>
-                {active.accumulatedMonths} Bulan ({daysRemaining} hari tersisa)
-              </strong>
-            </div>
+          <p className="text-muted">
+            {formatDateWIB(active.startDate)} – {formatDateWIB(active.endDate)} ·{' '}
+            {active.accumulatedMonths} bulan
+          </p>
+
+          <div
+            className="rk-progress"
+            role="progressbar"
+            aria-valuenow={progressPercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Progres masa sewa"
+          >
+            <div className="rk-progress-bar" style={{ width: `${progressPercent}%` }} />
           </div>
 
-          {active.renewals?.length > 0 && (
-            <div className="stack-xs">
-              <strong style={{ fontSize: '0.88rem' }}>Riwayat Perpanjangan</strong>
-              {active.renewals.map((r) => (
-                <div
-                  key={r.id}
-                  className="rk-card row-between"
-                  style={{ flexDirection: 'row', padding: 12, fontSize: '0.84rem' }}
-                >
-                  <span>
-                    +{r.durationMonths} bln ({formatDateWIB(r.previousEndDate)} → {formatDateWIB(r.newEndDate)})
-                  </span>
-                  {r.isRefunded && <span className="badge badge-danger">Di-refund</span>}
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="rk-row" style={{ fontSize: '0.8125rem' }}>
+            <span className="text-muted">
+              {active.room?.roomType?.name ? `Tipe ${active.room.roomType.name}` : 'Kamar huni'}
+            </span>
+            <strong>{daysRemaining >= 0 ? `Sisa ${daysRemaining} hari` : 'Berakhir'}</strong>
+          </div>
 
-          <p style={{ fontSize: '0.82rem', opacity: 0.9 }}>
-            Perpanjangan tetap diizinkan meskipun dokumen identitas Anda sedang diminta pembaruan oleh pengelola, selama tidak ada transaksi perpanjangan pending atau refund yang sedang diproses.
-          </p>
+          <Button
+            variant={renewBlockedReason ? 'muted' : 'primary'}
+            block
+            to={renewBlockedReason ? undefined : ROUTES.PORTAL_RENEWAL}
+            disabled={Boolean(renewBlockedReason)}
+          >
+            Perpanjang sewa
+          </Button>
         </Card>
       ) : (
         <EmptyState
           title="Belum ada sewa aktif"
-          description="Anda saat ini tidak memiliki masa sewa aktif. Pilih kamar tersedia untuk mulai menyewa."
+          description="Anda saat ini tidak memiliki masa sewa aktif. Pilih kamar tersedia di rak kunci."
           actionLabel="Lihat Rak Kunci"
           actionTo={ROUTES.ROOMS}
           actionVariant="primary"
         />
       )}
 
-      {history.length > 0 && (
-        <div className="stack-sm">
-          <h2 className="rk-h2">Riwayat Sewa Terdahulu</h2>
-          {history.map((item) => (
-            <Card key={item.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div className="stack-xs">
-                <strong>Kamar {item.room?.roomNumber} · {item.room?.roomType?.name}</strong>
-                <span className="text-muted" style={{ fontSize: '0.8rem' }}>
-                  {formatDateWIB(item.startDate)} – {formatDateWIB(item.endDate)}
-                </span>
+      {active?.renewals?.length > 0 && (
+        <section className="rk-stack-sm" aria-label="Riwayat perpanjangan">
+          <h2 className="rk-h2">Riwayat perpanjangan</h2>
+          {active.renewals.map((r) => (
+            <Card key={r.id} className="rk-card--panel">
+              <div className="rk-row">
+                <strong>+{r.durationMonths} bulan</strong>
+                {r.isRefunded ? (
+                  <span className="rk-pill rk-pill--danger">Di-refund</span>
+                ) : (
+                  <span className="rk-pill rk-pill--success">Tercatat</span>
+                )}
               </div>
-              <StatusBadge status={item.status} />
+              <p className="text-muted">
+                {formatDateWIB(r.previousEndDate)} → {formatDateWIB(r.newEndDate)}
+              </p>
             </Card>
           ))}
-        </div>
+        </section>
+      )}
+
+      {active && (
+        <p className="text-muted" style={{ fontSize: '0.8125rem' }}>
+          Perpanjangan tetap diizinkan meskipun dokumen identitas Anda sedang diminta pembaruan,
+          selama tidak ada transaksi perpanjangan pending atau refund yang sedang diproses.
+        </p>
+      )}
+
+      {history.length > 0 && (
+        <section className="rk-stack-sm" aria-label="Riwayat sewa">
+          <h2 className="rk-h2">Riwayat sewa</h2>
+          {history.map((item) => (
+            <Card key={item.id} className="rk-card--panel">
+              <div className="rk-row">
+                <strong>
+                  Kamar {item.room?.roomNumber}
+                  {item.room?.roomType?.name ? ` · ${item.room.roomType.name}` : ''}
+                </strong>
+                <StatusBadge status={item.status} />
+              </div>
+              <p className="text-muted">
+                {formatDateWIB(item.startDate)} – {formatDateWIB(item.endDate)}
+              </p>
+            </Card>
+          ))}
+        </section>
       )}
     </div>
   );

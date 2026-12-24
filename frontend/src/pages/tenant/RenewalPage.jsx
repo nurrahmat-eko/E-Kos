@@ -6,7 +6,7 @@ import { getLatestHouseRule, getPublicRoom } from '@/features/rooms/rooms.api';
 import { submitRenewalPayment } from '@/features/payments/payments.api';
 import { PAYMENT_METHOD, RENTAL_DURATIONS } from '@/constants/enums';
 import { calculateTotalRent, formatIDR } from '@/utils/currency.util';
-import { addCalendarMonths, formatDateWIB } from '@/utils/date.util';
+import { addCalendarMonths, formatDateWIB, getLeaseProgressPercent } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { SimulationBanner } from '@/components/feedback/SimulationBanner';
 import { Skeleton } from '@/components/feedback/Skeleton';
@@ -20,7 +20,7 @@ import { ROUTES } from '@/routes/routePaths';
 export function RenewalPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [duration, setDuration] = useState(1);
+  const [duration, setDuration] = useState(6);
   const [ruleAgreed, setRuleAgreed] = useState(false);
   const [method, setMethod] = useState(PAYMENT_METHOD.TRANSFER_BANK);
   const [proofFile, setProofFile] = useState(null);
@@ -95,7 +95,7 @@ export function RenewalPage() {
       <EmptyState
         title="Tidak ada sewa aktif"
         description="Anda tidak memiliki sewa aktif untuk diperpanjang."
-        actionLabel="Kembali ke Masa Sewa"
+        actionLabel="Kembali ke Sewa"
         actionTo={ROUTES.PORTAL_LEASE}
       />
     );
@@ -112,6 +112,7 @@ export function RenewalPage() {
     discountMap[duration] || 0
   );
   const estimatedNewEndDate = addCalendarMonths(activeLease.endDate, duration);
+  const progressPercent = getLeaseProgressPercent(activeLease.startDate, activeLease.endDate);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -133,121 +134,117 @@ export function RenewalPage() {
   };
 
   return (
-    <form className="stack-lg" onSubmit={handleSubmit}>
-      <div className="stack-xs">
-        <h1 className="rk-h1" style={{ fontSize: 'clamp(1.5rem, 5.5vw, 2rem)' }}>
-          Perpanjangan Sewa · Kamar {activeLease.room?.roomNumber}
-        </h1>
+    <form className="rk-stack" onSubmit={handleSubmit}>
+      <Card className="rk-card--panel">
+        <div className="rk-row">
+          <h2 className="rk-h2">Kamar {activeLease.room?.roomNumber}</h2>
+          <span className="rk-pill rk-pill--success">Aktif</span>
+        </div>
         <p className="text-muted">
-          Tanggal akhir saat ini: <strong>{formatDateWIB(activeLease.endDate)}</strong> · Tarif mengikuti harga dan diskon yang berlaku saat ini.
+          {formatDateWIB(activeLease.startDate)} – {formatDateWIB(activeLease.endDate)} ·{' '}
+          {activeLease.accumulatedMonths} bulan
         </p>
+        <div className="rk-progress">
+          <div className="rk-progress-bar" style={{ width: `${progressPercent}%` }} />
+        </div>
+      </Card>
+
+      <h2 className="rk-h2">Perpanjang</h2>
+      <div className="rk-tab-grid-3" role="group" aria-label="Pilih durasi perpanjangan">
+        {RENTAL_DURATIONS.map((m) => (
+          <Button
+            key={m}
+            type="button"
+            variant={duration === m ? 'selected' : 'secondary'}
+            aria-pressed={duration === m}
+            block
+            onClick={() => setDuration(m)}
+          >
+            {m} bln
+          </Button>
+        ))}
       </div>
 
-      <SimulationBanner />
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <div className="rk-notice rk-notice--danger" role="alert">
           {error}
         </div>
       )}
 
-      <div className="grid-split">
-        <Card style={{ gap: 14 }}>
-          <div className="stack-xs">
-            <span className="field-label">Durasi Perpanjangan</span>
-            <div className="segmented segmented-3" role="group" aria-label="Pilih durasi perpanjangan">
-              {RENTAL_DURATIONS.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={duration === m}
-                  onClick={() => setDuration(m)}
-                  className={`segmented-btn ${duration === m ? 'active' : ''}`}
-                >
-                  <div>{m} Bulan</div>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 500 }}>
-                    {discountMap[m] ? `Diskon ${discountMap[m]}%` : 'Normal'}
-                  </div>
-                </button>
-              ))}
-            </div>
+      <Card className="rk-card--panel" style={{ gap: 12 }}>
+        <div className="rk-stack-xs">
+          <div className="rk-row">
+            <span>
+              {formatIDR(room?.monthlyPrice || 0)} × {duration}
+            </span>
+            <span className="tabular">{formatIDR(pricing.subtotal)}</span>
           </div>
-
-          <div className="stack-xs">
-            <div className="row-between">
-              <strong style={{ fontSize: '0.88rem' }}>
-                Peraturan Kos (Versi {houseRule?.version ?? 1})
-              </strong>
-              <span className="badge badge-info">Wajib</span>
+          {pricing.discountPercent > 0 && (
+            <div className="rk-row text-secondary">
+              <span>Diskon {pricing.discountPercent}%</span>
+              <span className="tabular">−{formatIDR(pricing.discountAmount)}</span>
             </div>
-            <div
-              className="card-subtle"
-              style={{ maxHeight: 150, overflowY: 'auto', fontSize: '0.82rem', whiteSpace: 'pre-line' }}
-            >
-              {houseRule?.content || 'Teks peraturan belum tersedia.'}
-            </div>
-            <label
-              className="row"
-              style={{ cursor: 'pointer', fontSize: '0.85rem', minHeight: 44, flexWrap: 'nowrap' }}
-            >
-              <input
-                type="checkbox"
-                checked={ruleAgreed}
-                onChange={(e) => setRuleAgreed(e.target.checked)}
-                style={{ width: 20, height: 20, flexShrink: 0, accentColor: 'var(--color-primary)' }}
-              />
-              <span>Saya telah membaca dan menyetujui Peraturan Kos versi {houseRule?.version ?? 1}.</span>
-            </label>
+          )}
+          <div className="rk-row" style={{ fontSize: '0.8125rem' }}>
+            <span className="text-muted">Berakhir baru (estimasi)</span>
+            <strong>{estimatedNewEndDate ? `${formatDateWIB(estimatedNewEndDate)} WIB` : '-'}</strong>
           </div>
-
-          <label className="field">
-            <span className="field-label">Metode Pembayaran Simulasi</span>
-            <select className="select" value={method} onChange={(e) => setMethod(e.target.value)}>
-              <option value={PAYMENT_METHOD.TRANSFER_BANK}>Transfer Bank (Simulasi)</option>
-              <option value={PAYMENT_METHOD.EWALLET}>Dompet Digital (Simulasi)</option>
-            </select>
-          </label>
-
-          <FileUpload
-            label="Unggah Bukti Bayar Perpanjangan"
-            file={proofFile}
-            onChange={setProofFile}
-            allowPdf
-          />
-        </Card>
-
-        <Card style={{ gap: 14 }}>
-          <h2 className="rk-h2">Rincian Perpanjangan</h2>
-          <div className="stack-xs" style={{ fontSize: '0.88rem' }}>
-            <div className="row-between">
-              <span className="text-muted">Estimasi Tanggal Akhir Baru</span>
-              <strong>{estimatedNewEndDate ? `${formatDateWIB(estimatedNewEndDate)} WIB` : '-'}</strong>
-            </div>
-            <div className="row-between">
-              <span className="text-muted">Subtotal ({duration} bln)</span>
-              <span className="tabular">{formatIDR(pricing.subtotal)}</span>
-            </div>
-            <div className="row-between text-secondary">
-              <span>Diskon ({pricing.discountPercent}%)</span>
-              <span className="tabular">− {formatIDR(pricing.discountAmount)}</span>
-            </div>
-            <hr className="divider-dashed" />
-            <div className="row-between" style={{ fontWeight: 700, fontSize: '1.05rem' }}>
-              <span>Total Perpanjangan</span>
-              <span className="tabular text-primary">{formatIDR(pricing.total)}</span>
-            </div>
+          <hr className="rk-divider-dashed" />
+          <div className="rk-row">
+            <strong>Total</strong>
+            <h2 className="rk-h2 tabular">{formatIDR(pricing.total)}</h2>
           </div>
-          <Button
-            type="submit"
-            variant="primary"
-            size="cta"
-            block
-            disabled={!ruleAgreed}
-            loading={renewalMutation.isPending}
+        </div>
+
+        <label className="rk-field">
+          <span className="rk-field-label">Metode</span>
+          <select
+            className="rk-select"
+            value={method}
+            onChange={(e) => setMethod(e.target.value)}
           >
-            {renewalMutation.isPending ? 'Mengirim...' : 'Kirim Pembayaran Perpanjangan'}
-          </Button>
-        </Card>
-      </div>
+            <option value={PAYMENT_METHOD.TRANSFER_BANK}>Transfer bank</option>
+            <option value={PAYMENT_METHOD.EWALLET}>E-wallet</option>
+          </select>
+        </label>
+
+        <FileUpload label="Bukti bayar" file={proofFile} onChange={setProofFile} allowPdf />
+
+        <div className="rk-stack-xs">
+          <div className="rk-row">
+            <span className="rk-field-label">Peraturan Kos (Versi {houseRule?.version ?? 1})</span>
+            <span className="rk-pill">Wajib</span>
+          </div>
+          <div
+            className="rk-subcard"
+            style={{ maxHeight: 130, overflowY: 'auto', fontSize: '0.8125rem', whiteSpace: 'pre-line' }}
+          >
+            {houseRule?.content || 'Teks peraturan belum tersedia.'}
+          </div>
+          <label className="rk-checkbox-row">
+            <input
+              type="checkbox"
+              checked={ruleAgreed}
+              onChange={(e) => setRuleAgreed(e.target.checked)}
+            />
+            <span>
+              Saya telah membaca dan menyetujui Peraturan Kos versi {houseRule?.version ?? 1}.
+            </span>
+          </label>
+        </div>
+
+        <Button
+          type="submit"
+          variant="primary"
+          block
+          disabled={!ruleAgreed}
+          loading={renewalMutation.isPending}
+        >
+          {renewalMutation.isPending ? 'Mengirim...' : 'Kirim perpanjangan'}
+        </Button>
+      </Card>
+
+      <SimulationBanner compact />
     </form>
   );
 }
