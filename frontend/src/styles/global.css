@@ -829,7 +829,7 @@ p {
 }
 
 /* ==========================================================================
-   Utilitas Layout Eksisting (Portal & Admin — dirapikan bertahap di Tahap 3–5)
+   Utilitas Layout Portal & Admin
    ========================================================================== */
 
 .container {
@@ -999,24 +999,6 @@ p {
   width: 100%;
 }
 
-.btn-primary {
-  background: var(--color-accent);
-  color: var(--color-text);
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--color-accent-hover);
-}
-
-.btn-secondary {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-.btn-secondary:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-}
-
 .btn-outline {
   background: var(--color-surface);
   border-color: var(--color-primary);
@@ -1025,18 +1007,6 @@ p {
 
 .btn-outline:hover:not(:disabled) {
   background: var(--color-primary-soft);
-}
-
-.btn-danger {
-  background: var(--color-danger-bg);
-  border-color: var(--color-danger-border);
-  color: var(--color-danger);
-}
-
-.btn-warning {
-  background: var(--color-warning-bg);
-  border-color: var(--color-warning-border);
-  color: var(--color-warning);
 }
 
 .btn-ghost {
@@ -1200,24 +1170,7 @@ p {
   vertical-align: middle;
 }
 
-/* Public Header Legacy (akan diganti PublicLayout Rak Kunci pada Tahap 2) */
-.pub-header {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  background: rgba(228, 239, 234, 0.94);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--color-border-subtle);
-}
-
-.pub-header-inner {
-  height: var(--topbar-height);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
+/* Brand & Mobile Navigation (Portal & Admin) */
 .brand {
   display: inline-flex;
   align-items: center;
@@ -1240,11 +1193,6 @@ p {
 
 .brand-mark.admin {
   background: var(--color-primary);
-}
-
-.pub-nav-desktop,
-.pub-actions-desktop {
-  display: none;
 }
 
 .mobile-menu-btn {
@@ -1282,44 +1230,6 @@ p {
 }
 
 .mobile-drawer-link.active {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-weight: 600;
-}
-
-@media (min-width: 768px) {
-  .pub-nav-desktop {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-  }
-
-  .pub-actions-desktop {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  /* Scope khusus pub-header agar navigasi Portal & Admin tablet (768-1023px) tidak hilang */
-  .pub-header .mobile-menu-btn,
-  .pub-header .mobile-drawer {
-    display: none;
-  }
-}
-
-.nav-pill {
-  padding: 0.45rem 0.9rem;
-  border-radius: var(--radius-pill);
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-text-muted);
-}
-
-.nav-pill:hover {
-  color: var(--color-text);
-}
-
-.nav-pill.active {
   background: var(--color-primary);
   color: var(--color-on-primary);
   font-weight: 600;
@@ -1493,16 +1403,6 @@ p {
   background: var(--color-success-bg);
 }
 
-/* Public Footer Legacy */
-.pub-footer {
-  margin-top: 3rem;
-  border-top: 1px solid var(--color-border-subtle);
-  background: var(--color-bg-subtle);
-  padding: 2rem 0;
-  font-size: 0.84rem;
-  color: var(--color-text-muted);
-}
-
 /* Receipt Paper Card */
 .receipt-paper {
   max-width: 560px;
@@ -1518,23 +1418,4 @@ p {
   border: none;
   border-top: 1px dashed var(--color-border);
   margin: 1rem 0;
-}
-
-/* Mobile-only & Desktop-only helpers */
-.only-mobile {
-  display: block;
-}
-
-.only-desktop {
-  display: none;
-}
-
-@media (min-width: 768px) {
-  .only-mobile {
-    display: none;
-  }
-
-  .only-desktop {
-    display: block;
-  }
 }
