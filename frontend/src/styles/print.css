@@ -1,8 +1,5 @@
 @media print {
   .no-print,
-  .app-sidebar,
-  .app-mobile-bar,
-  .app-bottom-nav,
   .rk-sidebar,
   .rk-page-header,
   .rk-app-nav-wrap,
@@ -14,7 +11,6 @@
   }
 
   body,
-  .app-main,
   .rk-app-shell,
   .rk-app-main {
     background: #ffffff !important;
@@ -25,7 +21,6 @@
     max-width: none !important;
   }
 
-  .receipt-paper,
   .rk-receipt-card {
     box-shadow: none !important;
     border: 1px solid #cccccc !important;
