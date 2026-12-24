@@ -3,9 +3,15 @@ import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { getAdminReports } from '@/features/dashboard/dashboard.api';
 import { downloadReportExport } from '@/services/fileService';
+import { STATUS_META } from '@/constants/enums';
 import { formatIDR } from '@/utils/currency.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Skeleton } from '@/components/feedback/Skeleton';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 
 const STATUS_OPTIONS_BY_REPORT = {
   transactions: ['PENDING_VERIFICATION', 'APPROVED', 'REJECTED', 'CANCELLED'],
@@ -65,87 +71,101 @@ export function AdminReportsPage() {
     <div className="stack-lg">
       <div className="row-between">
         <div className="stack-xs">
-          <h1 style={{ fontSize: '1.55rem' }}>Laporan & Ekspor</h1>
-          <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Filter lengkap dan ekspor format CSV serta PDF sesuai K-14 (membedakan sewa aplikasi vs dibuat manual).
+          <h1 className="rk-h2" style={{ fontSize: '1.55rem' }}>
+            Laporan & Ekspor
+          </h1>
+          <p className="text-muted">
+            Saring data dan ekspor ke format CSV atau PDF (membedakan sewa dari aplikasi dan sewa manual).
           </p>
         </div>
-        <div className="row" style={{ gap: '0.5rem' }}>
-          <button
-            type="button"
+        <div className="row" style={{ gap: 8 }}>
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={exporting}
-            className="btn btn-sm btn-outline"
             onClick={() => handleExport('csv')}
           >
             <Download size={14} /> CSV
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
             disabled={exporting}
-            className="btn btn-sm btn-primary"
             onClick={() => handleExport('pdf')}
           >
             <Download size={14} /> PDF
-          </button>
+          </Button>
         </div>
       </div>
 
-      {exportError && <div className="alert alert-danger">{exportError}</div>}
+      {exportError && (
+        <div className="alert alert-danger" role="alert">
+          {exportError}
+        </div>
+      )}
 
-      <div className="card grid-4">
-        <label className="field">
-          <span className="field-label">Jenis Laporan</span>
-          <select
-            className="select"
-            value={reportType}
-            onChange={(e) => handleReportTypeChange(e.target.value)}
-          >
-            <option value="leases">Rekap Sewa</option>
-            <option value="transactions">Transaksi</option>
-            <option value="payments">Pembayaran</option>
-            <option value="refunds">Refund</option>
-            <option value="bills">Tagihan Layanan</option>
-            <option value="complaints">Pengaduan</option>
-          </select>
-        </label>
-        <label className="field">
-          <span className="field-label">Dari Tanggal</span>
-          <input type="date" className="input" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-        </label>
-        <label className="field">
-          <span className="field-label">Sampai Tanggal</span>
-          <input type="date" className="input" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
-        </label>
-        <label className="field">
-          <span className="field-label">Status</span>
-          <select className="select" value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="ALL">Semua Status</option>
-            {statusOptions.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        {supportsType && (
+      <Card compact>
+        <div className="grid-4">
           <label className="field">
-            <span className="field-label">Jenis Transaksi</span>
-            <select className="select" value={txType} onChange={(e) => setTxType(e.target.value)}>
-              <option value="ALL">Semua Jenis</option>
-              <option value="INITIAL_RENT">Sewa Awal</option>
-              <option value="RENEWAL">Perpanjangan</option>
-              <option value="SERVICE_BILL">Tagihan Layanan</option>
+            <span className="field-label">Jenis Laporan</span>
+            <select
+              className="select"
+              value={reportType}
+              onChange={(e) => handleReportTypeChange(e.target.value)}
+            >
+              <option value="leases">Rekap Sewa</option>
+              <option value="transactions">Transaksi</option>
+              <option value="payments">Pembayaran</option>
+              <option value="refunds">Refund</option>
+              <option value="bills">Tagihan Layanan</option>
+              <option value="complaints">Pengaduan</option>
             </select>
           </label>
-        )}
-      </div>
+          <label className="field">
+            <span className="field-label">Dari Tanggal</span>
+            <input type="date" className="input" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+          </label>
+          <label className="field">
+            <span className="field-label">Sampai Tanggal</span>
+            <input type="date" className="input" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+          </label>
+          <label className="field">
+            <span className="field-label">Status</span>
+            <select className="select" value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option value="ALL">Semua Status</option>
+              {statusOptions.map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_META[s]?.label || s}
+                </option>
+              ))}
+            </select>
+          </label>
+          {supportsType && (
+            <label className="field">
+              <span className="field-label">Jenis Transaksi</span>
+              <select className="select" value={txType} onChange={(e) => setTxType(e.target.value)}>
+                <option value="ALL">Semua Jenis</option>
+                <option value="INITIAL_RENT">Sewa Awal</option>
+                <option value="RENEWAL">Perpanjangan</option>
+                <option value="SERVICE_BILL">Tagihan Layanan</option>
+              </select>
+            </label>
+          )}
+        </div>
+      </Card>
 
       {reportQuery.isLoading ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Memuat data laporan...</div>
+        <Skeleton rows={3} mediaHeight={80} />
       ) : reportQuery.isError ? (
-        <div className="alert alert-danger">{extractApiError(reportQuery.error).message}</div>
+        <ErrorState
+          message={extractApiError(reportQuery.error).message}
+          onRetry={() => reportQuery.refetch()}
+        />
       ) : rows.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
-          <p className="text-muted">Tidak ada data laporan untuk rentang filter ini.</p>
-        </div>
+        <EmptyState
+          title="Tidak ada data laporan"
+          description="Tidak ada data laporan untuk rentang filter ini."
+        />
       ) : (
         <div className="table-wrap">
           <table className="table">

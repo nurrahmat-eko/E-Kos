@@ -5,16 +5,24 @@ import {
   resetUserPassword,
   updateUserStatus,
 } from '@/features/users/users.api';
-import { ACCOUNT_STATUS } from '@/constants/enums';
+import { ACCOUNT_STATUS, USER_ROLE } from '@/constants/enums';
+import { useDebounce } from '@/hooks/useDebounce';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Pagination } from '@/components/ui/Pagination';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
+import { Skeleton } from '@/components/feedback/Skeleton';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 
 export function AdminUsersPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 300);
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [roleFilter, setRoleFilter] = useState('ALL');
   const [page, setPage] = useState(1);
   const [tempPasswordInfo, setTempPasswordInfo] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -24,8 +32,9 @@ export function AdminUsersPage() {
   const queryParams = {
     page,
     limit: 20,
-    ...(search.trim() ? { search: search.trim() } : {}),
+    ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
     ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}),
+    ...(roleFilter !== 'ALL' ? { role: roleFilter } : {}),
   };
 
   const usersQuery = useQuery({
@@ -77,16 +86,20 @@ export function AdminUsersPage() {
     <div className="stack-lg">
       <div className="row-between">
         <div className="stack-xs">
-          <h1 style={{ fontSize: '1.55rem' }}>Kelola Akun Pengguna</h1>
-          <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Reset kata sandi menghasilkan sandi sementara tampil satu kali dan memaksa pengguna menggantinya saat login (SRS-1.2).
+          <h1 className="rk-h2" style={{ fontSize: '1.55rem' }}>
+            Kelola Akun Pengguna
+          </h1>
+          <p className="text-muted">
+            Reset kata sandi menghasilkan sandi sementara yang hanya tampil satu kali dan wajib diganti saat login berikutnya.
           </p>
         </div>
 
-        <div className="row" style={{ width: '100%', maxWidth: 380 }}>
+        <div className="row" style={{ width: '100%', maxWidth: 480, gap: 8 }}>
           <input
             type="search"
             className="input"
+            style={{ flex: 2, minWidth: 160 }}
+            aria-label="Cari pengguna"
             placeholder="Cari nama atau email..."
             value={search}
             onChange={(e) => {
@@ -96,47 +109,58 @@ export function AdminUsersPage() {
           />
           <select
             className="select"
-            style={{ width: 145, flexShrink: 0 }}
+            style={{ flex: 1, minWidth: 115 }}
+            aria-label="Filter peran"
+            value={roleFilter}
+            onChange={(e) => {
+              setRoleFilter(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="ALL">Semua Peran</option>
+            <option value={USER_ROLE.USER}>Pengguna</option>
+            <option value={USER_ROLE.ADMIN}>Admin</option>
+          </select>
+          <select
+            className="select"
+            style={{ flex: 1, minWidth: 115 }}
+            aria-label="Filter status akun"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
               setPage(1);
             }}
           >
-            <option value="ALL">Semua</option>
+            <option value="ALL">Semua Status</option>
             <option value={ACCOUNT_STATUS.ACTIVE}>Aktif</option>
             <option value={ACCOUNT_STATUS.INACTIVE}>Nonaktif</option>
           </select>
         </div>
       </div>
 
-      {errorMsg && <div className="alert alert-danger">{errorMsg}</div>}
+      {errorMsg && (
+        <div className="alert alert-danger" role="alert">
+          {errorMsg}
+        </div>
+      )}
 
       {tempPasswordInfo && (
-        <div className="alert alert-warning">
+        <div className="alert alert-warning" role="status">
           <div className="stack-xs" style={{ width: '100%' }}>
             <strong>Kata Sandi Sementara untuk {tempPasswordInfo.userName} (Tampil Satu Kali!)</strong>
-            <div className="row-between card" style={{ padding: '0.65rem 0.9rem' }}>
+            <Card compact style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <span className="font-mono" style={{ fontWeight: 700, fontSize: '1rem' }}>
                 {tempPasswordInfo.password}
               </span>
-              <div className="row" style={{ gap: '0.4rem' }}>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-primary"
-                  onClick={handleCopyPassword}
-                >
-                  {copied ? 'Tersalin ✓' : 'Salin Sandi'}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline"
-                  onClick={() => setTempPasswordInfo(null)}
-                >
+              <div className="row" style={{ gap: 6 }}>
+                <Button variant="primary" size="sm" onClick={handleCopyPassword}>
+                  {copied ? 'Tersalin' : 'Salin Sandi'}
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => setTempPasswordInfo(null)}>
                   Tutup
-                </button>
+                </Button>
               </div>
-            </div>
+            </Card>
             <span style={{ fontSize: '0.78rem' }}>
               Simpan atau berikan kata sandi ini sekarang. Setelah ditutup, sandi tidak dapat dilihat kembali.
             </span>
@@ -145,7 +169,17 @@ export function AdminUsersPage() {
       )}
 
       {usersQuery.isLoading ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Memuat daftar pengguna...</div>
+        <Skeleton rows={3} mediaHeight={80} />
+      ) : usersQuery.isError ? (
+        <ErrorState
+          message={extractApiError(usersQuery.error).message}
+          onRetry={() => usersQuery.refetch()}
+        />
+      ) : users.length === 0 ? (
+        <EmptyState
+          title="Pengguna tidak ditemukan"
+          description="Coba ubah kata kunci pencarian atau filter status."
+        />
       ) : (
         <div className="table-wrap">
           <table className="table">
@@ -166,7 +200,7 @@ export function AdminUsersPage() {
                     <div className="text-muted" style={{ fontSize: '0.75rem' }}>{u.email}</div>
                   </td>
                   <td>
-                    {u.role === 'ADMIN'
+                    {u.role === USER_ROLE.ADMIN
                       ? 'Admin'
                       : u.hasActiveLease
                         ? 'Penyewa Aktif'
@@ -175,11 +209,11 @@ export function AdminUsersPage() {
                   <td><StatusBadge status={u.identityStatus} /></td>
                   <td><StatusBadge status={u.status} /></td>
                   <td>
-                    <div className="row" style={{ gap: '0.4rem' }}>
-                      <button
-                        type="button"
+                    <div className="row" style={{ gap: 6 }}>
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         disabled={resetMutation.isPending}
-                        className="btn btn-sm btn-outline"
                         onClick={() =>
                           setConfirmState({
                             type: 'reset',
@@ -192,18 +226,18 @@ export function AdminUsersPage() {
                         }
                       >
                         Reset Sandi
-                      </button>
-                      <button
-                        type="button"
+                      </Button>
+                      <Button
+                        variant={u.status === ACCOUNT_STATUS.ACTIVE ? 'danger' : 'selected'}
+                        size="sm"
                         disabled={statusMutation.isPending}
-                        className={`btn btn-sm ${u.status === ACCOUNT_STATUS.ACTIVE ? 'btn-danger' : 'btn-secondary'}`}
                         onClick={() => {
                           if (u.status === ACCOUNT_STATUS.ACTIVE) {
                             setConfirmState({
                               type: 'deactivate',
                               user: u,
                               title: 'Nonaktifkan Akun Pengguna?',
-                              message: `Akun ${u.name} tidak akan bisa masuk ke sistem sampai diaktifkan kembali oleh Admin.`,
+                              message: `Akun ${u.name} tidak akan bisa masuk ke sistem sampai diaktifkan kembali oleh pengelola.`,
                               confirmLabel: 'Nonaktifkan',
                               variant: 'danger',
                             });
@@ -213,7 +247,7 @@ export function AdminUsersPage() {
                         }}
                       >
                         {u.status === ACCOUNT_STATUS.ACTIVE ? 'Nonaktifkan' : 'Aktifkan'}
-                      </button>
+                      </Button>
                     </div>
                   </td>
                 </tr>

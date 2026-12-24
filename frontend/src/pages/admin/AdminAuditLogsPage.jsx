@@ -1,13 +1,20 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { listAdminAuditLogs } from '@/features/audit/audit.api';
+import { useDebounce } from '@/hooks/useDebounce';
 import { formatDateTimeWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { Pagination } from '@/components/ui/Pagination';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Skeleton } from '@/components/feedback/Skeleton';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 
 export function AdminAuditLogsPage() {
   const [entityType, setEntityType] = useState('ALL');
   const [action, setAction] = useState('');
+  const debouncedAction = useDebounce(action, 300);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [page, setPage] = useState(1);
@@ -16,7 +23,7 @@ export function AdminAuditLogsPage() {
     page,
     limit: 20,
     ...(entityType !== 'ALL' ? { entityType } : {}),
-    ...(action.trim() ? { action: action.trim() } : {}),
+    ...(debouncedAction.trim() ? { action: debouncedAction.trim() } : {}),
     ...(dateFrom ? { dateFrom } : {}),
     ...(dateTo ? { dateTo } : {}),
   };
@@ -39,90 +46,97 @@ export function AdminAuditLogsPage() {
   return (
     <div className="stack-lg">
       <div className="stack-xs">
-        <h1 style={{ fontSize: '1.55rem' }}>Catatan Aktivitas (Audit Log)</h1>
-        <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-          Bersifat append-only (tidak pernah diubah/dihapus) dengan stempel waktu WIB dan pelaku aksi (BR-21).
+        <h1 className="rk-h2" style={{ fontSize: '1.55rem' }}>
+          Catatan Aktivitas (Audit Log)
+        </h1>
+        <p className="text-muted">
+          Catatan tersimpan permanen tanpa dapat diubah atau dihapus, lengkap dengan waktu WIB dan pelaku aksi.
         </p>
       </div>
 
-      <div className="card grid-4" style={{ alignItems: 'end' }}>
-        <label className="field">
-          <span className="field-label">Entitas</span>
-          <select
-            className="select"
-            value={entityType}
-            onChange={(e) => {
-              setEntityType(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="ALL">Semua Entitas</option>
-            <option value="User">User</option>
-            <option value="Room">Room</option>
-            <option value="RentalPrice">RentalPrice</option>
-            <option value="IdentityDocument">IdentityDocument</option>
-            <option value="PaymentTransaction">PaymentTransaction</option>
-            <option value="Lease">Lease</option>
-            <option value="RefundRequest">RefundRequest</option>
-            <option value="ServiceBill">ServiceBill</option>
-            <option value="Complaint">Complaint</option>
-          </select>
-        </label>
-        <label className="field">
-          <span className="field-label">Aksi</span>
-          <input
-            type="search"
-            className="input"
-            placeholder="Contoh: PAYMENT_APPROVED"
-            value={action}
-            onChange={(e) => {
-              setAction(e.target.value);
-              setPage(1);
-            }}
-          />
-        </label>
-        <label className="field">
-          <span className="field-label">Dari Tanggal</span>
-          <input
-            type="date"
-            className="input"
-            value={dateFrom}
-            onChange={(e) => {
-              setDateFrom(e.target.value);
-              setPage(1);
-            }}
-          />
-        </label>
-        <label className="field">
-          <span className="field-label">Sampai Tanggal</span>
-          <input
-            type="date"
-            className="input"
-            value={dateTo}
-            onChange={(e) => {
-              setDateTo(e.target.value);
-              setPage(1);
-            }}
-          />
-        </label>
-        <div>
-          <button type="button" className="btn btn-sm btn-outline" onClick={handleResetFilters}>
-            Reset Filter
-          </button>
+      <Card compact>
+        <div className="grid-4" style={{ alignItems: 'end' }}>
+          <label className="field">
+            <span className="field-label">Entitas</span>
+            <select
+              className="select"
+              value={entityType}
+              onChange={(e) => {
+                setEntityType(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="ALL">Semua Entitas</option>
+              <option value="User">User</option>
+              <option value="Room">Room</option>
+              <option value="RentalPrice">RentalPrice</option>
+              <option value="Discount">Discount</option>
+              <option value="HouseRule">HouseRule</option>
+              <option value="IdentityDocument">IdentityDocument</option>
+              <option value="PaymentTransaction">PaymentTransaction</option>
+              <option value="Lease">Lease</option>
+              <option value="RefundRequest">RefundRequest</option>
+              <option value="ServiceBill">ServiceBill</option>
+              <option value="Complaint">Complaint</option>
+            </select>
+          </label>
+          <label className="field">
+            <span className="field-label">Aksi</span>
+            <input
+              type="search"
+              className="input"
+              placeholder="Contoh: PAYMENT_APPROVED"
+              value={action}
+              onChange={(e) => {
+                setAction(e.target.value);
+                setPage(1);
+              }}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Dari Tanggal</span>
+            <input
+              type="date"
+              className="input"
+              value={dateFrom}
+              onChange={(e) => {
+                setDateFrom(e.target.value);
+                setPage(1);
+              }}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Sampai Tanggal</span>
+            <input
+              type="date"
+              className="input"
+              value={dateTo}
+              onChange={(e) => {
+                setDateTo(e.target.value);
+                setPage(1);
+              }}
+            />
+          </label>
+          <div>
+            <Button variant="secondary" size="sm" onClick={handleResetFilters}>
+              Reset Filter
+            </Button>
+          </div>
         </div>
-      </div>
+      </Card>
 
       {isLoading ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Memuat catatan audit...</div>
+        <Skeleton rows={3} mediaHeight={80} />
       ) : isError ? (
-        <div className="alert alert-danger row-between">
-          <span>{extractApiError(error).message}</span>
-          <button type="button" className="btn btn-sm btn-outline" onClick={() => refetch()}>Coba Lagi</button>
-        </div>
+        <ErrorState
+          message={extractApiError(error).message}
+          onRetry={() => refetch()}
+        />
       ) : logs.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
-          <p className="text-muted">Belum ada catatan audit pada filter ini.</p>
-        </div>
+        <EmptyState
+          title="Belum ada catatan audit"
+          description="Tidak ada aktivitas tercatat pada filter ini."
+        />
       ) : (
         <div className="table-wrap">
           <table className="table">
@@ -148,7 +162,10 @@ export function AdminAuditLogsPage() {
                   </td>
                   <td className="font-mono" style={{ fontSize: '0.78rem' }}>{log.action}</td>
                   <td>{log.entityType}</td>
-                  <td className="font-mono text-muted" style={{ fontSize: '0.75rem', maxWidth: 320, overflowWrap: 'anywhere' }}>
+                  <td
+                    className="font-mono text-muted"
+                    style={{ fontSize: '0.75rem', maxWidth: 320, overflowWrap: 'anywhere' }}
+                  >
                     {log.metadata ? JSON.stringify(log.metadata) : '—'}
                   </td>
                 </tr>
