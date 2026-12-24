@@ -2,11 +2,10 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getAdminDashboard } from '@/features/dashboard/dashboard.api';
 import { ROUTES } from '@/routes/routePaths';
-import { ROOM_STATUS, STATUS_META } from '@/constants/enums';
+import { STATUS_META } from '@/constants/enums';
 import { formatIDR } from '@/utils/currency.util';
 import { formatDateWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
-import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { OverdueReviewBadge } from '@/components/feedback/OverdueReviewBadge';
@@ -40,183 +39,178 @@ export function AdminDashboardPage() {
   const leasesEndingSoon = data.leasesEndingSoon || [];
   const byType = data.transactionSummary?.byType || null;
 
+  const pendingIdentities = data.identityQueue?.pendingVerification ?? 0;
+  const pendingPayments = data.paymentQueue?.total ?? 0;
+  const pendingRefunds = data.refundQueue?.total ?? 0;
+  const totalPendingQueue = pendingIdentities + pendingPayments + pendingRefunds;
+  const totalOverdue =
+    (data.identityQueue?.overdueReview ?? 0) +
+    (data.paymentQueue?.overdueReview ?? 0) +
+    (data.refundQueue?.overdueReview ?? 0);
+
   return (
-    <div className="stack-lg">
-      <div className="row-between">
-        <div className="stack-xs">
-          <h1 className="rk-h2" style={{ fontSize: '1.6rem' }}>
-            Dashboard Operasional
-          </h1>
-          <p className="text-muted">
-            Penyewa aktif: <strong>{data.activeTenants ?? 0}</strong> · Transaksi disetujui{' '}
-            <strong>{data.transactionSummary?.period || '-'}</strong>:{' '}
-            <strong className="tabular">{formatIDR(data.transactionSummary?.approvedAmount || 0)}</strong>
-          </p>
-        </div>
-        <Button variant="primary" size="sm" to={ROUTES.ADMIN_LEASES}>
-          + Buat Sewa Manual
+    <div className="rk-stack">
+      {/* Kartu Hero Gelap Antrean */}
+      <Card variant="dark" className="rk-card--panel">
+        <p style={{ opacity: 0.92 }}>Menunggu verifikasi</p>
+        <div className="rk-hero-num tabular">{totalPendingQueue}</div>
+        <p style={{ opacity: 0.92 }}>
+          {totalOverdue > 0
+            ? `${totalOverdue} sudah lewat batas waktu tinjauan`
+            : `${pendingIdentities} identitas · ${pendingPayments} bayar · ${pendingRefunds} refund`}
+        </p>
+        <Button variant="primary" block to={ROUTES.ADMIN_IDENTITIES}>
+          Buka antrean
         </Button>
+      </Card>
+
+      {/* Grid Metrik 2x2 (4 kolom di desktop) */}
+      <div className="rk-grid-metrics">
+        <Link to={ROUTES.ADMIN_ROOMS} className="rk-card rk-card--panel rk-card-link">
+          <h2 className="rk-h2 tabular" style={{ fontSize: '2rem' }}>
+            {rooms.AVAILABLE ?? 0}
+          </h2>
+          <p className="text-muted">kamar tersedia</p>
+        </Link>
+        <Link to={ROUTES.ADMIN_ROOMS} className="rk-card rk-card--panel rk-card-link">
+          <h2 className="rk-h2 tabular" style={{ fontSize: '2rem' }}>
+            {rooms.OCCUPIED ?? 0}
+          </h2>
+          <p className="text-muted">kamar terisi</p>
+        </Link>
+        <Link to={ROUTES.ADMIN_COMPLAINTS} className="rk-card rk-card--panel rk-card-link">
+          <h2 className="rk-h2 tabular" style={{ fontSize: '2rem' }}>
+            {data.complaints?.unresolved ?? 0}
+          </h2>
+          <p className="text-muted">pengaduan terbuka</p>
+        </Link>
+        <Link to={ROUTES.ADMIN_REFUNDS} className="rk-card rk-card--panel rk-card-link">
+          <h2 className="rk-h2 tabular" style={{ fontSize: '2rem' }}>
+            {pendingRefunds}
+          </h2>
+          <p className="text-muted">refund menunggu</p>
+        </Link>
       </div>
 
-      {/* 4 Kartu Status Kamar */}
-      <div className="grid-4">
-        <Card compact style={{ gap: 6 }}>
-          <StatusBadge status={ROOM_STATUS.AVAILABLE} />
-          <strong className="tabular" style={{ fontSize: '1.5rem' }}>{rooms.AVAILABLE ?? 0}</strong>
-          <span className="text-muted" style={{ fontSize: '0.78rem' }}>Siap disewa langsung</span>
-        </Card>
-        <Card compact style={{ gap: 6 }}>
-          <StatusBadge status={ROOM_STATUS.LOCKED} />
-          <strong className="tabular" style={{ fontSize: '1.5rem' }}>{rooms.LOCKED ?? 0}</strong>
-          {lockedRooms.length > 0 ? (
-            <div className="stack-xs" style={{ fontSize: '0.76rem' }}>
-              {lockedRooms.map((lr) => (
-                <span key={lr.id || lr.roomNumber} className="text-muted">
-                  {lr.roomNumber} · {lr.lockedHours} jam
-                </span>
-              ))}
-            </div>
-          ) : (
-            <span className="text-muted" style={{ fontSize: '0.78rem' }}>Tidak ada kamar terkunci</span>
-          )}
-        </Card>
-        <Card compact style={{ gap: 6 }}>
-          <StatusBadge status={ROOM_STATUS.OCCUPIED} />
-          <strong className="tabular" style={{ fontSize: '1.5rem' }}>{rooms.OCCUPIED ?? 0}</strong>
-          <span className="text-muted" style={{ fontSize: '0.78rem' }}>
-            {roomsAwaitingAction.length} sewa berakhir perlu aksi
-          </span>
-        </Card>
-        <Card compact style={{ gap: 6 }}>
-          <StatusBadge status={ROOM_STATUS.MAINTENANCE} />
-          <strong className="tabular" style={{ fontSize: '1.5rem' }}>{rooms.MAINTENANCE ?? 0}</strong>
-          <span className="text-muted" style={{ fontSize: '0.78rem' }}>Dalam perawatan</span>
-        </Card>
-      </div>
+      {/* Kartu Pemasukan Kuning */}
+      <Card variant="accent" className="rk-card--panel">
+        <p>Pemasukan bulan ini (simulasi)</p>
+        <h2 className="rk-h2 tabular">
+          {formatIDR(data.transactionSummary?.approvedAmount || 0)}
+        </h2>
+        <span style={{ fontSize: '0.8125rem' }}>
+          Periode {data.transactionSummary?.period || '-'} · Penyewa aktif:{' '}
+          <strong>{data.activeTenants ?? 0}</strong>
+        </span>
+      </Card>
 
       {byType && Object.keys(byType).length > 0 && (
-        <Card compact style={{ gap: 8 }}>
-          <strong>Rincian Transaksi Disetujui per Jenis</strong>
-          <div className="row" style={{ gap: 12 }}>
-            {Object.entries(byType).map(([type, info]) => {
-              const amount = typeof info === 'number' ? info : info?.amount ?? 0;
-              return (
-                <div key={type} className="card-subtle" style={{ padding: '0.5rem 0.85rem', fontSize: '0.82rem' }}>
-                  <span className="text-muted">{STATUS_META[type]?.label || type}: </span>
-                  <strong className="tabular">{formatIDR(amount)}</strong>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
+        <div className="rk-inline">
+          {Object.entries(byType).map(([type, info]) => {
+            const amount = typeof info === 'number' ? info : info?.amount ?? 0;
+            return (
+              <span key={type} className="rk-pill">
+                {STATUS_META[type]?.label || type}: <strong className="tabular">{formatIDR(amount)}</strong>
+              </span>
+            );
+          })}
+        </div>
       )}
 
-      {/* Antrean Prioritas */}
-      <div className="grid-2">
-        <Card compact style={{ gap: 10 }}>
-          <strong>Antrean Prioritas</strong>
-
-          <Link to={ROUTES.ADMIN_IDENTITIES} className="card-subtle row-between">
-            <div className="stack-xs">
-              <strong style={{ fontSize: '0.86rem' }}>Verifikasi Identitas</strong>
-              <span className="text-muted" style={{ fontSize: '0.78rem' }}>
-                {data.identityQueue?.pendingVerification ?? 0} menunggu · {data.identityQueue?.needsRevision ?? 0} perlu perbaikan
-              </span>
+      {/* Ringkasan Antrean & Pantauan */}
+      <div className="rk-grid-auto">
+        <Card className="rk-card--panel">
+          <div className="rk-row">
+            <strong>Antrean prioritas</strong>
+            <Button variant="secondary" size="sm" to={ROUTES.ADMIN_LEASES}>
+              + Sewa manual
+            </Button>
+          </div>
+          <Link to={ROUTES.ADMIN_IDENTITIES} className="rk-subcard rk-card-link">
+            <div className="rk-row">
+              <strong>Verifikasi Identitas</strong>
+              <span className="rk-pill">{pendingIdentities}</span>
             </div>
-            <div className="row" style={{ gap: 6 }}>
-              <OverdueReviewBadge show={(data.identityQueue?.overdueReview ?? 0) > 0} />
-              <span className="badge badge-info">{data.identityQueue?.pendingVerification ?? 0}</span>
-            </div>
+            <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
+              {data.identityQueue?.needsRevision ?? 0} perlu perbaikan
+            </span>
           </Link>
-
-          <Link to={ROUTES.ADMIN_PAYMENTS} className="card-subtle row-between">
-            <div className="stack-xs">
-              <strong style={{ fontSize: '0.86rem' }}>Verifikasi Pembayaran</strong>
-              <span className="text-muted" style={{ fontSize: '0.78rem' }}>
-                {data.paymentQueue?.total ?? 0} menunggu verifikasi (target 24 jam)
-              </span>
+          <Link to={ROUTES.ADMIN_PAYMENTS} className="rk-subcard rk-card-link">
+            <div className="rk-row">
+              <strong>Verifikasi Pembayaran</strong>
+              <div className="rk-inline" style={{ gap: 6 }}>
+                <OverdueReviewBadge show={(data.paymentQueue?.overdueReview ?? 0) > 0} />
+                <span className="rk-pill rk-pill--accent">{pendingPayments}</span>
+              </div>
             </div>
-            <div className="row" style={{ gap: 6 }}>
-              <OverdueReviewBadge show={(data.paymentQueue?.overdueReview ?? 0) > 0} />
-              <span className="badge badge-warning">{data.paymentQueue?.total ?? 0}</span>
-            </div>
+            <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
+              Target tinjauan 24 jam
+            </span>
           </Link>
-
-          <Link to={ROUTES.ADMIN_REFUNDS} className="card-subtle row-between">
-            <div className="stack-xs">
-              <strong style={{ fontSize: '0.86rem' }}>Antrean Refund</strong>
-              <span className="text-muted" style={{ fontSize: '0.78rem' }}>
-                {data.refundQueue?.total ?? 0} menunggu/ditinjau (batas 48 jam)
-              </span>
+          <Link to={ROUTES.ADMIN_BILLS} className="rk-subcard rk-card-link">
+            <div className="rk-row">
+              <strong>Tagihan Layanan</strong>
+              <span className="rk-pill rk-pill--danger">{data.bills?.overdue ?? 0} terlambat</span>
             </div>
-            <div className="row" style={{ gap: 6 }}>
-              <OverdueReviewBadge show={(data.refundQueue?.overdueReview ?? 0) > 0} />
-              <span className="badge badge-warning">{data.refundQueue?.total ?? 0}</span>
-            </div>
-          </Link>
-
-          <Link to={ROUTES.ADMIN_BILLS} className="card-subtle row-between">
-            <div className="stack-xs">
-              <strong style={{ fontSize: '0.86rem' }}>Tagihan Layanan</strong>
-              <span className="text-muted" style={{ fontSize: '0.78rem' }}>
-                {data.bills?.unpaid ?? 0} belum dibayar · {data.bills?.overdue ?? 0} terlambat
-              </span>
-            </div>
-            <span className="badge badge-danger">{data.bills?.overdue ?? 0}</span>
-          </Link>
-
-          <Link to={ROUTES.ADMIN_COMPLAINTS} className="card-subtle row-between">
-            <div className="stack-xs">
-              <strong style={{ fontSize: '0.86rem' }}>Pengaduan Belum Selesai</strong>
-              <span className="text-muted" style={{ fontSize: '0.78rem' }}>
-                {data.complaints?.submitted ?? 0} diajukan · {data.complaints?.inProgress ?? 0} diproses
-              </span>
-            </div>
-            <span className="badge badge-info">{data.complaints?.unresolved ?? 0}</span>
+            <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
+              {data.bills?.unpaid ?? 0} belum dibayar
+            </span>
           </Link>
         </Card>
 
-        <div className="stack-md">
-          <Card compact style={{ gap: 10 }}>
-            <strong>Kamar dari Sewa Berakhir (Perlu Aksi)</strong>
-            {roomsAwaitingAction.length === 0 ? (
-              <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-                Semua kamar dari sewa berakhir sudah diperbarui.
-              </p>
+        <div className="rk-stack">
+          <Card className="rk-card--panel">
+            <div className="rk-row">
+              <strong>Sewa segera berakhir</strong>
+              <span className="rk-pill">Pantau</span>
+            </div>
+            {leasesEndingSoon.length === 0 ? (
+              <p className="text-muted">Tidak ada sewa yang akan berakhir dalam waktu dekat.</p>
             ) : (
-              roomsAwaitingAction.map((r) => (
-                <div key={r.id} className="alert alert-warning row-between">
-                  <div className="stack-xs">
-                    <strong>Kamar {r.roomNumber}</strong>
-                    <span style={{ fontSize: '0.78rem' }}>
-                      Sewa berakhir {formatDateWIB(r.lastLeaseEndDate)} · Status kamar masih Terisi.
-                    </span>
+              leasesEndingSoon.map((l) => (
+                <div key={l.id} className="rk-subcard">
+                  <div className="rk-row">
+                    <strong>
+                      Kamar {l.room?.roomNumber} · {l.daysLeft} hari lagi
+                    </strong>
+                    <span className="rk-pill rk-pill--warning">{formatDateWIB(l.endDate)}</span>
                   </div>
-                  <Button variant="selected" size="sm" to={ROUTES.ADMIN_ROOMS}>
-                    Perbarui
-                  </Button>
+                  <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
+                    {l.user?.name}
+                  </span>
                 </div>
               ))
             )}
           </Card>
 
-          <Card compact style={{ gap: 10 }}>
-            <strong>Sewa Mendekati Berakhir</strong>
-            {leasesEndingSoon.length === 0 ? (
-              <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-                Tidak ada sewa yang akan berakhir dalam waktu dekat.
-              </p>
-            ) : (
-              leasesEndingSoon.map((l) => (
-                <div key={l.id} className="card-subtle row-between" style={{ fontSize: '0.82rem' }}>
-                  <span>
-                    <strong>Kamar {l.room?.roomNumber}</strong> · {l.user?.name}
-                  </span>
-                  <span className="badge badge-warning">
-                    Sisa {l.daysLeft} hari ({formatDateWIB(l.endDate)})
-                  </span>
+          <Card className="rk-card--panel">
+            <div className="rk-row">
+              <strong>Kamar terkunci & perlu aksi</strong>
+              <span className="rk-pill">{rooms.LOCKED ?? 0} terkunci</span>
+            </div>
+            {lockedRooms.map((lr) => (
+              <div key={lr.id || lr.roomNumber} className="rk-subcard">
+                <strong>Kamar {lr.roomNumber}</strong>
+                <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
+                  Terkunci {lr.lockedHours} jam (menunggu verifikasi bayar)
+                </span>
+              </div>
+            ))}
+            {roomsAwaitingAction.map((r) => (
+              <div key={r.id} className="rk-notice rk-notice--accent rk-row">
+                <div>
+                  <strong>Kamar {r.roomNumber}</strong>
+                  <div style={{ fontSize: '0.8125rem' }}>
+                    Sewa berakhir {formatDateWIB(r.lastLeaseEndDate)}.
+                  </div>
                 </div>
-              ))
+                <Button variant="selected" size="sm" to={ROUTES.ADMIN_ROOMS}>
+                  Perbarui
+                </Button>
+              </div>
+            ))}
+            {lockedRooms.length === 0 && roomsAwaitingAction.length === 0 && (
+              <p className="text-muted">Semua kamar terkendali dan tidak ada tindakan tertunda.</p>
             )}
           </Card>
         </div>

@@ -4,6 +4,7 @@ import { decideIdentity, listAdminIdentities } from '@/features/identities/ident
 import { IDENTITY_STATUS } from '@/constants/enums';
 import { formatDateTimeWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
+import { AdminQueueTabs } from '@/components/layout/AdminQueueTabs';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Pagination } from '@/components/ui/Pagination';
 import { Card } from '@/components/ui/Card';
@@ -85,37 +86,27 @@ export function AdminIdentitiesPage() {
   };
 
   return (
-    <div className="stack-lg">
-      <div className="row-between">
-        <div className="stack-xs">
-          <h1 className="rk-h2" style={{ fontSize: '1.55rem' }}>
-            Antrean Verifikasi Identitas
-          </h1>
-          <p className="text-muted">
-            Peringatan risiko muncul otomatis bila nomor identitas sedang aktif pada sewa lain atau akun bermasalah.
-          </p>
-        </div>
+    <div className="rk-stack">
+      <AdminQueueTabs active="identities" />
 
-        <select
-          className="select"
-          style={{ width: '100%', maxWidth: 220 }}
-          aria-label="Filter status identitas"
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
-            setPage(1);
-            setActiveId(null);
-          }}
-        >
-          <option value={IDENTITY_STATUS.PENDING_VERIFICATION}>Menunggu Verifikasi</option>
-          <option value={IDENTITY_STATUS.NEEDS_REVISION}>Perlu Perbaikan</option>
-          <option value={IDENTITY_STATUS.APPROVED}>Disetujui</option>
-          <option value={IDENTITY_STATUS.REJECTED_FINAL}>Ditolak Final</option>
-        </select>
-      </div>
+      <select
+        className="rk-select"
+        aria-label="Filter status identitas"
+        value={statusFilter}
+        onChange={(e) => {
+          setStatusFilter(e.target.value);
+          setPage(1);
+          setActiveId(null);
+        }}
+      >
+        <option value={IDENTITY_STATUS.PENDING_VERIFICATION}>Menunggu Verifikasi</option>
+        <option value={IDENTITY_STATUS.NEEDS_REVISION}>Perlu Perbaikan</option>
+        <option value={IDENTITY_STATUS.APPROVED}>Disetujui</option>
+        <option value={IDENTITY_STATUS.REJECTED_FINAL}>Ditolak Final</option>
+      </select>
 
       {feedback && (
-        <div className={`alert alert-${feedback.type}`} role="status">
+        <div className={`rk-notice rk-notice--${feedback.type}`} role="status">
           {feedback.text}
         </div>
       )}
@@ -123,17 +114,14 @@ export function AdminIdentitiesPage() {
       {isLoading ? (
         <Skeleton rows={3} mediaHeight={80} />
       ) : isError ? (
-        <ErrorState
-          message={extractApiError(error).message}
-          onRetry={() => refetch()}
-        />
+        <ErrorState message={extractApiError(error).message} onRetry={() => refetch()} />
       ) : items.length === 0 ? (
         <EmptyState
           title="Antrean kosong"
           description="Tidak ada dokumen identitas pada status ini."
         />
       ) : (
-        <div className="stack-md">
+        <div className="rk-stack">
           {items.map((item) => {
             const isOpen = activeId === item.id;
             const canDecide =
@@ -145,114 +133,116 @@ export function AdminIdentitiesPage() {
               item.status === IDENTITY_STATUS.PENDING_VERIFICATION && waitingMs > ONE_DAY_MS;
 
             return (
-              <Card compact key={item.id} style={{ gap: 10 }}>
-                <div className="row-between">
-                  <div className="stack-xs">
-                    <strong>
-                      {item.user?.fullName || item.user?.name} · Versi {item.version}
-                    </strong>
-                    <span className="text-muted" style={{ fontSize: '0.8rem' }}>
-                      {item.user?.email} · {item.user?.phoneNumber || '-'} · NIK:{' '}
-                      <span className="font-mono">{item.idNumber}</span> · {formatDateTimeWIB(item.createdAt)}
-                      {item.status === IDENTITY_STATUS.PENDING_VERIFICATION &&
-                        ` · Menunggu ${waitingHours} jam`}
-                    </span>
-                  </div>
-                  <div className="row" style={{ gap: 6 }}>
+              <Card key={item.id} className="rk-card--panel">
+                <div className="rk-row">
+                  <strong>{item.user?.fullName || item.user?.name}</strong>
+                  <div className="rk-inline" style={{ gap: 6 }}>
                     <OverdueReviewBadge show={isOverdue} />
                     <StatusBadge status={item.status} />
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      aria-expanded={isOpen}
-                      onClick={() => toggleReview(item.id)}
-                    >
-                      {isOpen ? 'Tutup' : 'Tinjau'}
-                    </Button>
                   </div>
                 </div>
 
+                <p className="text-muted">
+                  No. identitas <span className="font-mono">{item.idNumber}</span> · v{item.version}
+                  {item.status === IDENTITY_STATUS.PENDING_VERIFICATION &&
+                    ` · menunggu ${waitingHours} jam`}
+                </p>
+                <span className="text-muted" style={{ fontSize: '0.75rem' }}>
+                  {item.user?.email} · {item.user?.phoneNumber || '-'} ·{' '}
+                  {formatDateTimeWIB(item.createdAt)}
+                </span>
+
                 {item.isIdNumberInActiveLease && (
-                  <div className="alert alert-danger">
-                    <strong>Risiko identitas ganda:</strong> Nomor identitas ini sedang dipakai pada sewa aktif akun lain.
+                  <div className="rk-notice rk-notice--accent">
+                    <strong>Penanda risiko: periksa data ganda (dipakai di sewa aktif lain).</strong>
                   </div>
                 )}
 
                 {item.isIdNumberFromRiskyAccount && (
-                  <div className="alert alert-warning">
-                    <strong>Peringatan:</strong> Nomor identitas pernah tercatat pada akun Ditolak Final atau Nonaktif.
+                  <div className="rk-notice rk-notice--accent">
+                    <strong>Peringatan: pernah tercatat di akun ditolak final/nonaktif.</strong>
                   </div>
                 )}
 
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  block
+                  aria-expanded={isOpen}
+                  onClick={() => toggleReview(item.id)}
+                >
+                  {isOpen ? 'Tutup dokumen' : 'Lihat dokumen'}
+                </Button>
+
                 {isOpen && (
-                  <div className="grid-split" style={{ paddingTop: '0.5rem' }}>
+                  <div className="rk-grid-split" style={{ paddingTop: 6 }}>
                     <PrivateFileViewer fileUrl={item.fileUrl} fallbackLabel="Dokumen KTP" />
 
                     {canDecide && (
-                      <div className="card-subtle stack-sm">
-                        <label className="field">
-                          <span className="field-label">Alasan (wajib untuk Perlu Perbaikan / Tolak Final)</span>
-                          <input
-                            className="input"
+                      <div className="rk-subcard rk-stack-sm">
+                        <label className="rk-field">
+                          <span className="rk-field-label">Alasan / catatan</span>
+                          <textarea
+                            className="rk-textarea"
+                            rows={2}
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
-                            placeholder="Contoh: Foto buram / data tidak terbaca"
+                            placeholder="Wajib untuk perlu perbaikan / tolak final"
                           />
                         </label>
-                        <label className="field">
-                          <span className="field-label">Instruksi Perbaikan (wajib untuk Perlu Perbaikan)</span>
+                        <label className="rk-field">
+                          <span className="rk-field-label">Instruksi perbaikan</span>
                           <input
-                            className="input"
+                            className="rk-control"
                             value={fixInstruction}
                             onChange={(e) => setFixInstruction(e.target.value)}
-                            placeholder="Contoh: Unggah ulang foto KTP dengan cahaya terang"
+                            placeholder="Mis. unggah ulang lebih terang"
                           />
                         </label>
-                        <div className="stack-xs">
+                        {item.status === IDENTITY_STATUS.PENDING_VERIFICATION && (
+                          <Button
+                            variant="primary"
+                            block
+                            loading={decideMutation.isPending}
+                            onClick={() => handleDecision(item.id, IDENTITY_STATUS.APPROVED)}
+                          >
+                            Setujui
+                          </Button>
+                        )}
+                        <div className="rk-grid-2">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            block
+                            disabled={decideMutation.isPending}
+                            onClick={() => handleDecision(item.id, IDENTITY_STATUS.NEEDS_REVISION)}
+                          >
+                            {item.status === IDENTITY_STATUS.APPROVED
+                              ? 'Minta pembaruan'
+                              : 'Perlu perbaikan'}
+                          </Button>
                           {item.status === IDENTITY_STATUS.PENDING_VERIFICATION && (
                             <Button
-                              variant="selected"
-                              block
-                              loading={decideMutation.isPending}
-                              onClick={() => handleDecision(item.id, IDENTITY_STATUS.APPROVED)}
-                            >
-                              Setujui Identitas
-                            </Button>
-                          )}
-                          <div className="grid-2">
-                            <Button
-                              variant="primary"
+                              variant="danger"
                               size="sm"
                               block
                               disabled={decideMutation.isPending}
-                              onClick={() => handleDecision(item.id, IDENTITY_STATUS.NEEDS_REVISION)}
+                              onClick={() => {
+                                setFeedback(null);
+                                if (!reason.trim()) {
+                                  setFeedback({
+                                    type: 'danger',
+                                    text: 'Alasan wajib diisi untuk status Ditolak Final.',
+                                  });
+                                  return;
+                                }
+                                setConfirmRejectId(item.id);
+                              }}
                             >
-                              {item.status === IDENTITY_STATUS.APPROVED
-                                ? 'Minta Pembaruan'
-                                : 'Perlu Perbaikan'}
+                              Tolak final
                             </Button>
-                            {item.status === IDENTITY_STATUS.PENDING_VERIFICATION && (
-                              <Button
-                                variant="danger"
-                                size="sm"
-                                block
-                                disabled={decideMutation.isPending}
-                                onClick={() => {
-                                  setFeedback(null);
-                                  if (!reason.trim()) {
-                                    setFeedback({
-                                      type: 'danger',
-                                      text: 'Alasan wajib diisi untuk status Ditolak Final.',
-                                    });
-                                    return;
-                                  }
-                                  setConfirmRejectId(item.id);
-                                }}
-                              >
-                                Tolak Final
-                              </Button>
-                            )}
-                          </div>
+                          )}
                         </div>
                       </div>
                     )}

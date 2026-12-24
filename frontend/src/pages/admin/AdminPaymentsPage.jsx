@@ -2,10 +2,16 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { decidePayment, listAdminPayments } from '@/features/payments/payments.api';
 import { downloadReceiptPdf } from '@/services/fileService';
-import { PAYMENT_REJECTION_REASONS, PAYMENT_STATUS, PAYMENT_TYPE } from '@/constants/enums';
+import {
+  PAYMENT_REJECTION_REASONS,
+  PAYMENT_STATUS,
+  PAYMENT_TYPE,
+  STATUS_META,
+} from '@/constants/enums';
 import { formatIDR } from '@/utils/currency.util';
 import { formatDateTimeWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
+import { AdminQueueTabs } from '@/components/layout/AdminQueueTabs';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Pagination } from '@/components/ui/Pagination';
 import { Card } from '@/components/ui/Card';
@@ -81,55 +87,44 @@ export function AdminPaymentsPage() {
   };
 
   return (
-    <div className="stack-lg">
-      <div className="row-between">
-        <div className="stack-xs">
-          <h1 className="rk-h2" style={{ fontSize: '1.55rem' }}>
-            Verifikasi Pembayaran
-          </h1>
-          <p className="text-muted">
-            Target tinjauan 24 jam. Penolakan wajib memilih salah satu dari tiga alasan resmi.
-          </p>
-        </div>
+    <div className="rk-stack">
+      <AdminQueueTabs active="payments" />
 
-        <div className="row" style={{ gap: 8, width: '100%', maxWidth: 420 }}>
-          <select
-            className="select"
-            style={{ flex: 1, minWidth: 150 }}
-            aria-label="Filter jenis pembayaran"
-            value={typeFilter}
-            onChange={(e) => {
-              setTypeFilter(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="ALL">Semua Jenis</option>
-            <option value={PAYMENT_TYPE.INITIAL_RENT}>Sewa Awal</option>
-            <option value={PAYMENT_TYPE.RENEWAL}>Perpanjangan</option>
-            <option value={PAYMENT_TYPE.SERVICE_BILL}>Tagihan Layanan</option>
-          </select>
-          <select
-            className="select"
-            style={{ flex: 1, minWidth: 165 }}
-            aria-label="Filter status pembayaran"
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value={PAYMENT_STATUS.PENDING_VERIFICATION}>Menunggu Verifikasi</option>
-            <option value={PAYMENT_STATUS.APPROVED}>Disetujui</option>
-            <option value={PAYMENT_STATUS.REJECTED}>Ditolak</option>
-            <option value={PAYMENT_STATUS.CANCELLED}>Dibatalkan</option>
-            <option value="ALL">Semua Status</option>
-          </select>
-        </div>
+      <div className="rk-grid-2">
+        <select
+          className="rk-select"
+          aria-label="Filter jenis pembayaran"
+          value={typeFilter}
+          onChange={(e) => {
+            setTypeFilter(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="ALL">Semua Jenis</option>
+          <option value={PAYMENT_TYPE.INITIAL_RENT}>Sewa Awal</option>
+          <option value={PAYMENT_TYPE.RENEWAL}>Perpanjangan</option>
+          <option value={PAYMENT_TYPE.SERVICE_BILL}>Tagihan Layanan</option>
+        </select>
+        <select
+          className="rk-select"
+          aria-label="Filter status pembayaran"
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value={PAYMENT_STATUS.PENDING_VERIFICATION}>Menunggu Verifikasi</option>
+          <option value={PAYMENT_STATUS.APPROVED}>Disetujui</option>
+          <option value={PAYMENT_STATUS.REJECTED}>Ditolak</option>
+          <option value={PAYMENT_STATUS.CANCELLED}>Dibatalkan</option>
+          <option value="ALL">Semua Status</option>
+        </select>
       </div>
 
       <SimulationBanner compact />
       {feedback && (
-        <div className={`alert alert-${feedback.type}`} role="status">
+        <div className={`rk-notice rk-notice--${feedback.type}`} role="status">
           {feedback.text}
         </div>
       )}
@@ -137,88 +132,88 @@ export function AdminPaymentsPage() {
       {isLoading ? (
         <Skeleton rows={3} mediaHeight={80} />
       ) : isError ? (
-        <ErrorState
-          message={extractApiError(error).message}
-          onRetry={() => refetch()}
-        />
+        <ErrorState message={extractApiError(error).message} onRetry={() => refetch()} />
       ) : payments.length === 0 ? (
         <EmptyState
           title="Tidak ada transaksi"
           description="Tidak ada pembayaran pada filter status dan jenis ini."
         />
       ) : (
-        <div className="stack-md">
+        <div className="rk-stack">
           {payments.map((tx) => {
             const isOpen = activeId === tx.id;
             return (
-              <Card compact key={tx.id} style={{ gap: 10 }}>
-                <div className="row-between">
-                  <div className="stack-xs">
-                    <div className="row" style={{ gap: 6 }}>
-                      <strong className="font-mono">{tx.transactionCode}</strong>
-                      <StatusBadge status={tx.type} />
-                    </div>
-                    <span className="text-muted" style={{ fontSize: '0.8rem' }}>
-                      {tx.user?.name} ({tx.user?.email}) ·{' '}
-                      {tx.roomNumber ? `Kamar ${tx.roomNumber} · ` : ''}
-                      {formatDateTimeWIB(tx.submittedAt)}
-                    </span>
-                  </div>
-                  <div className="row" style={{ gap: 6 }}>
+              <Card key={tx.id} className="rk-card--panel">
+                <div className="rk-row">
+                  <strong>
+                    {STATUS_META[tx.type]?.label || tx.type}
+                    {tx.roomNumber ? ` · Kamar ${tx.roomNumber}` : ''}
+                  </strong>
+                  <div className="rk-inline" style={{ gap: 6 }}>
                     <OverdueReviewBadge show={tx.isOverdueReview} />
                     <StatusBadge status={tx.status} />
                   </div>
                 </div>
 
-                <div className="row-between">
-                  <strong className="tabular text-primary" style={{ fontSize: '1.05rem' }}>
+                <p className="text-muted">
+                  <strong className="tabular" style={{ color: 'var(--color-text)' }}>
                     {formatIDR(tx.amount)}
-                  </strong>
-                  <div className="row" style={{ gap: 6 }}>
-                    <StatusBadge status={tx.paymentMethod} />
-                    <Button variant="secondary" size="sm" to={`/admin/payments/${tx.id}/receipt`}>
-                      Kwitansi
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      loading={downloadingId === tx.id}
-                      onClick={() => handleDownloadPdf(tx)}
-                    >
-                      {downloadingId === tx.id ? 'Mengunduh...' : 'Unduh PDF'}
-                    </Button>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      aria-expanded={isOpen}
-                      onClick={() => toggleInspect(tx.id)}
-                    >
-                      {isOpen ? 'Tutup' : 'Periksa Bukti'}
-                    </Button>
-                  </div>
+                  </strong>{' '}
+                  · {tx.user?.name} · {formatDateTimeWIB(tx.submittedAt)}
+                </p>
+
+                <span className="text-muted font-mono" style={{ fontSize: '0.75rem' }}>
+                  {tx.transactionCode} · {STATUS_META[tx.paymentMethod]?.label || tx.paymentMethod}
+                </span>
+
+                <div className="rk-grid-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    block
+                    aria-expanded={isOpen}
+                    onClick={() => toggleInspect(tx.id)}
+                  >
+                    {isOpen ? 'Tutup bukti' : 'Periksa bukti'}
+                  </Button>
+                  <Button variant="secondary" size="sm" block to={`/admin/payments/${tx.id}/receipt`}>
+                    Kwitansi
+                  </Button>
                 </div>
 
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  block
+                  loading={downloadingId === tx.id}
+                  onClick={() => handleDownloadPdf(tx)}
+                >
+                  {downloadingId === tx.id ? 'Mengunduh...' : 'Unduh PDF'}
+                </Button>
+
                 {isOpen && (
-                  <div className="grid-split" style={{ paddingTop: '0.5rem' }}>
+                  <div className="rk-grid-split" style={{ paddingTop: 6 }}>
                     <PrivateFileViewer fileUrl={tx.proofFileUrl} fallbackLabel="Bukti Pembayaran" />
 
                     {tx.status === PAYMENT_STATUS.PENDING_VERIFICATION && (
-                      <div className="card-subtle stack-sm">
-                        <label className="field">
-                          <span className="field-label">Alasan Penolakan (wajib jika menolak)</span>
+                      <div className="rk-subcard rk-stack-sm">
+                        <label className="rk-field">
+                          <span className="rk-field-label">Alasan penolakan</span>
                           <select
-                            className="select"
+                            className="rk-select"
                             value={rejectReason}
                             onChange={(e) => setRejectReason(e.target.value)}
                           >
                             {PAYMENT_REJECTION_REASONS.map((r) => (
-                              <option key={r} value={r}>{r}</option>
+                              <option key={r} value={r}>
+                                {r}
+                              </option>
                             ))}
                           </select>
                         </label>
-                        <div className="grid-2">
+                        <div className="rk-grid-2">
                           <Button
-                            variant="selected"
+                            variant="primary"
                             block
                             loading={decideMutation.isPending}
                             onClick={() =>
@@ -231,11 +226,15 @@ export function AdminPaymentsPage() {
                             Setujui
                           </Button>
                           <Button
-                            variant="danger"
+                            variant="secondary"
                             block
                             disabled={decideMutation.isPending}
                             onClick={() =>
-                              setConfirmRejectTx({ id: tx.id, code: tx.transactionCode, reason: rejectReason })
+                              setConfirmRejectTx({
+                                id: tx.id,
+                                code: tx.transactionCode,
+                                reason: rejectReason,
+                              })
                             }
                           >
                             Tolak

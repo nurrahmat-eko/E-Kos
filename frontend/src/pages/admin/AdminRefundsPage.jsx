@@ -9,6 +9,7 @@ import { REFUND_STATUS } from '@/constants/enums';
 import { formatIDR } from '@/utils/currency.util';
 import { formatDateTimeWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
+import { AdminQueueTabs } from '@/components/layout/AdminQueueTabs';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Pagination } from '@/components/ui/Pagination';
 import { Card } from '@/components/ui/Card';
@@ -47,27 +48,31 @@ function RefundDetailPanel({ refundId, onTransition, onRequestApprove, isPending
   if (!detail) return null;
 
   return (
-    <div className="card-subtle stack-sm" style={{ fontSize: '0.85rem' }}>
-      <div><strong>Alasan Penyewa:</strong> {detail.reason}</div>
+    <div className="rk-subcard rk-stack-sm" style={{ fontSize: '0.875rem' }}>
       <div>
-        <strong>Nomor Tujuan Lengkap (Khusus Admin):</strong>{' '}
-        <span className="font-mono" style={{ fontWeight: 700 }}>{detail.destinationNumber}</span>{' '}
+        <strong>Alasan Penyewa:</strong> {detail.reason}
+      </div>
+      <div>
+        <strong>Tujuan Lengkap (Admin):</strong>{' '}
+        <span className="font-mono" style={{ fontWeight: 700 }}>
+          {detail.destinationNumber}
+        </span>{' '}
         ({detail.destinationType}) a.n. <strong>{detail.destinationAccountName}</strong>
       </div>
 
       {(detail.status === REFUND_STATUS.PENDING_REVIEW ||
         detail.status === REFUND_STATUS.UNDER_REVIEW) && (
-        <label className="field">
-          <span className="field-label">Alasan Penolakan (wajib jika menolak — data tujuan tidak valid)</span>
+        <label className="rk-field">
+          <span className="rk-field-label">Alasan penolakan (wajib jika menolak)</span>
           <input
-            className="input"
+            className="rk-control"
             value={rejectReason}
             onChange={(e) => setRejectReason(e.target.value)}
           />
         </label>
       )}
 
-      <div className="grid-3">
+      <div className="rk-stack-xs">
         {detail.status === REFUND_STATUS.PENDING_REVIEW && (
           <Button
             variant="secondary"
@@ -81,9 +86,9 @@ function RefundDetailPanel({ refundId, onTransition, onRequestApprove, isPending
         )}
         {(detail.status === REFUND_STATUS.PENDING_REVIEW ||
           detail.status === REFUND_STATUS.UNDER_REVIEW) && (
-          <>
+          <div className="rk-grid-2">
             <Button
-              variant="selected"
+              variant="primary"
               size="sm"
               block
               disabled={isPending}
@@ -92,7 +97,7 @@ function RefundDetailPanel({ refundId, onTransition, onRequestApprove, isPending
               Setujui Refund
             </Button>
             <Button
-              variant="danger"
+              variant="secondary"
               size="sm"
               block
               disabled={isPending || !rejectReason.trim()}
@@ -103,9 +108,9 @@ function RefundDetailPanel({ refundId, onTransition, onRequestApprove, isPending
                 })
               }
             >
-              Tolak (Tujuan Tidak Valid)
+              Tolak
             </Button>
-          </>
+          </div>
         )}
         {detail.status === REFUND_STATUS.APPROVED && (
           <Button
@@ -163,39 +168,29 @@ export function AdminRefundsPage() {
   const refunds = refundsQuery.data?.items ?? [];
 
   return (
-    <div className="stack-lg">
-      <div className="row-between">
-        <div className="stack-xs">
-          <h1 className="rk-h2" style={{ fontSize: '1.55rem' }}>
-            Pemrosesan Refund Sewa
-          </h1>
-          <p className="text-muted">
-            Batas tinjauan 48 jam. Nomor tujuan pada daftar disamarkan dan hanya tampil penuh saat detail dibuka.
-          </p>
-        </div>
+    <div className="rk-stack">
+      <AdminQueueTabs active="refunds" />
 
-        <select
-          className="select"
-          style={{ width: '100%', maxWidth: 210 }}
-          aria-label="Filter status refund"
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="ALL">Semua Status</option>
-          <option value={REFUND_STATUS.PENDING_REVIEW}>Menunggu Tinjauan</option>
-          <option value={REFUND_STATUS.UNDER_REVIEW}>Sedang Ditinjau</option>
-          <option value={REFUND_STATUS.APPROVED}>Disetujui</option>
-          <option value={REFUND_STATUS.REJECTED}>Ditolak</option>
-          <option value={REFUND_STATUS.COMPLETED}>Selesai</option>
-        </select>
-      </div>
+      <select
+        className="rk-select"
+        aria-label="Filter status refund"
+        value={statusFilter}
+        onChange={(e) => {
+          setStatusFilter(e.target.value);
+          setPage(1);
+        }}
+      >
+        <option value="ALL">Semua Status</option>
+        <option value={REFUND_STATUS.PENDING_REVIEW}>Menunggu Tinjauan</option>
+        <option value={REFUND_STATUS.UNDER_REVIEW}>Sedang Ditinjau</option>
+        <option value={REFUND_STATUS.APPROVED}>Disetujui</option>
+        <option value={REFUND_STATUS.REJECTED}>Ditolak</option>
+        <option value={REFUND_STATUS.COMPLETED}>Selesai</option>
+      </select>
 
       <SimulationBanner compact />
       {feedback && (
-        <div className={`alert alert-${feedback.type}`} role="status">
+        <div className={`rk-notice rk-notice--${feedback.type}`} role="status">
           {feedback.text}
         </div>
       )}
@@ -213,38 +208,42 @@ export function AdminRefundsPage() {
           description="Belum ada pengajuan refund pada filter status ini."
         />
       ) : (
-        <div className="stack-md">
+        <div className="rk-stack">
           {refunds.map((ref) => {
             const isOpen = expandedId === ref.id;
             return (
-              <Card compact key={ref.id} style={{ gap: 10 }}>
-                <div className="row-between">
-                  <div className="stack-xs">
-                    <strong>
-                      {ref.transactionCode || ref.paymentTransactionId} · {ref.user?.name} (Percobaan ke-{ref.attemptNumber})
-                    </strong>
-                    <span className="text-muted" style={{ fontSize: '0.8rem' }}>
-                      Diajukan: {formatDateTimeWIB(ref.submittedAt)} · Tujuan: {ref.destinationType}{' '}
-                      <span className="font-mono">{ref.destinationNumber}</span>
-                    </span>
-                  </div>
-                  <div className="row" style={{ gap: 6 }}>
+              <Card key={ref.id} className="rk-card--panel">
+                <div className="rk-row">
+                  <strong>
+                    {ref.user?.name} · #{ref.attemptNumber}
+                  </strong>
+                  <div className="rk-inline" style={{ gap: 6 }}>
                     <OverdueReviewBadge show={ref.isOverdueReview} />
                     <StatusBadge status={ref.status} />
                   </div>
                 </div>
 
-                <div className="row-between">
-                  <strong className="tabular text-primary">{formatIDR(ref.amount)}</strong>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    aria-expanded={isOpen}
-                    onClick={() => setExpandedId(isOpen ? null : ref.id)}
-                  >
-                    {isOpen ? 'Tutup Detail' : 'Proses Refund'}
-                  </Button>
+                <p className="text-muted">
+                  {ref.transactionCode || ref.paymentTransactionId} · Tujuan {ref.destinationType}{' '}
+                  <span className="font-mono">{ref.destinationNumber}</span>
+                </p>
+
+                <div className="rk-row">
+                  <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
+                    {formatDateTimeWIB(ref.submittedAt)}
+                  </span>
+                  <strong className="tabular">{formatIDR(ref.amount)}</strong>
                 </div>
+
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  block
+                  aria-expanded={isOpen}
+                  onClick={() => setExpandedId(isOpen ? null : ref.id)}
+                >
+                  {isOpen ? 'Tutup Detail' : 'Proses Refund'}
+                </Button>
 
                 {isOpen && (
                   <RefundDetailPanel
