@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { ROUTES } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
+import { Button } from '@/components/ui/Button';
 
 const ADMIN_GROUPS = [
   {
@@ -59,21 +60,21 @@ export function AdminLayout() {
 
   return (
     <div className="app-shell">
-      {/* Desktop Sidebar */}
+      {/* Desktop Sidebar (>=1024px) */}
       <aside className="app-sidebar no-print">
         <Link to={ROUTES.ADMIN_DASHBOARD} className="brand" style={{ marginBottom: '0.75rem' }}>
-          <div className="brand-mark admin">AD</div>
+          <div className="brand-mark admin">ek</div>
           <div>
-            <div className="font-display" style={{ fontWeight: 700, fontSize: '0.95rem' }}>
-              Admin E-Kos
+            <div className="rk-brand-title" style={{ fontSize: '1.1rem' }}>
+              e·kos
             </div>
-            <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+            <div className="text-muted" style={{ fontSize: '0.74rem' }}>
               Pengelola · WIB (UTC+7)
             </div>
           </div>
         </Link>
 
-        <nav style={{ flex: 1 }}>
+        <nav style={{ flex: 1 }} aria-label="Menu Admin">
           {ADMIN_GROUPS.map((group) => (
             <div key={group.title}>
               <div className="sidebar-group-title">{group.title}</div>
@@ -85,11 +86,11 @@ export function AdminLayout() {
                       key={item.to}
                       to={item.to}
                       end={item.end}
-                      className={({ isActive }) => `sidebar-link admin ${isActive ? 'active' : ''}`}
+                      className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
                     >
-                      <span className="row" style={{ gap: '0.55rem' }}>
+                      <span className="row" style={{ gap: '0.55rem', flexWrap: 'nowrap' }}>
                         <Icon size={15} />
-                        {item.label}
+                        <span>{item.label}</span>
                       </span>
                     </NavLink>
                   );
@@ -99,33 +100,38 @@ export function AdminLayout() {
           ))}
         </nav>
 
-        <div className="stack-xs" style={{ paddingTop: '0.9rem', borderTop: '1px solid var(--color-border)' }}>
-          <div style={{ fontSize: '0.8rem', fontWeight: 600 }}>{user?.name}</div>
-          <Link to={ROUTES.HOME} className="btn btn-sm btn-outline btn-block">
+        <div
+          className="stack-xs"
+          style={{ paddingTop: '0.9rem', borderTop: '1px solid var(--color-border-subtle)' }}
+        >
+          <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>{user?.name}</div>
+          <Button variant="secondary" size="sm" block to={ROUTES.HOME}>
             Lihat Situs Publik
-          </Link>
-          <button type="button" onClick={logout} className="btn btn-sm btn-ghost btn-block">
+          </Button>
+          <Button variant="ghost" size="sm" block onClick={logout}>
             <LogOut size={14} /> Keluar
-          </button>
+          </Button>
         </div>
       </aside>
 
-      {/* Mobile 1-Row Topbar */}
+      {/* Mobile & Tablet 1-Row Topbar (<1024px) */}
       <header className="app-mobile-bar no-print">
-        <div className="row" style={{ gap: '0.6rem' }}>
+        <div className="row" style={{ gap: '0.6rem', flexWrap: 'nowrap' }}>
           <button
             type="button"
             className="mobile-menu-btn"
-            aria-label="Menu Admin"
+            aria-label={drawerOpen ? 'Tutup menu admin' : 'Buka menu admin'}
+            aria-expanded={drawerOpen}
+            aria-controls="admin-mobile-drawer"
             onClick={() => setDrawerOpen((prev) => !prev)}
           >
-            {drawerOpen ? <X size={17} /> : <Menu size={17} />}
+            {drawerOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
           <div>
-            <div className="font-display" style={{ fontWeight: 700, fontSize: '0.92rem', lineHeight: 1.1 }}>
-              Admin E-Kos
+            <div className="rk-brand-title" style={{ fontSize: '1.05rem', lineHeight: 1.05 }}>
+              e·kos · Admin
             </div>
-            <div className="text-muted" style={{ fontSize: '0.7rem' }}>
+            <div className="text-muted" style={{ fontSize: '0.72rem' }}>
               Operasional · WIB
             </div>
           </div>
@@ -136,9 +142,13 @@ export function AdminLayout() {
         </Link>
       </header>
 
-      {/* Mobile Drawer (all 13 admin links neatly grouped) */}
+      {/* Mobile & Tablet Drawer (<1024px) */}
       {drawerOpen && (
-        <div className="mobile-drawer app-mobile-drawer no-print" style={{ maxHeight: '72vh', overflowY: 'auto' }}>
+        <div
+          id="admin-mobile-drawer"
+          className="mobile-drawer app-mobile-drawer no-print"
+          style={{ maxHeight: '72vh', overflowY: 'auto' }}
+        >
           {ADMIN_GROUPS.map((group) => (
             <div key={group.title} className="stack-xs" style={{ marginBottom: '0.4rem' }}>
               <div className="sidebar-group-title" style={{ paddingLeft: '0.5rem' }}>
@@ -158,19 +168,26 @@ export function AdminLayout() {
             </div>
           ))}
           <div className="grid-2" style={{ marginTop: '0.5rem' }}>
-            <Link to={ROUTES.HOME} onClick={() => setDrawerOpen(false)} className="btn btn-sm btn-outline btn-block">
+            <Button
+              variant="secondary"
+              size="sm"
+              block
+              to={ROUTES.HOME}
+              onClick={() => setDrawerOpen(false)}
+            >
               Situs Publik
-            </Link>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              block
               onClick={() => {
                 logout();
                 setDrawerOpen(false);
               }}
-              className="btn btn-sm btn-danger btn-block"
             >
               Keluar
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -180,21 +197,34 @@ export function AdminLayout() {
         <Outlet />
       </main>
 
-      {/* Mobile Bottom Navigation Bar (4 primary admin tabs) */}
-      <nav className="app-bottom-nav no-print" aria-label="Navigasi Bawah Admin">
-        <NavLink to={ROUTES.ADMIN_DASHBOARD} end className={({ isActive }) => `bottom-nav-item admin ${isActive ? 'active' : ''}`}>
+      {/* Mobile & Tablet Bottom Navigation Bar (4 primary tabs) */}
+      <nav className="app-bottom-nav no-print" aria-label="Navigasi bawah admin">
+        <NavLink
+          to={ROUTES.ADMIN_DASHBOARD}
+          end
+          className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
+        >
           <LayoutDashboard size={18} />
           <span>Dashboard</span>
         </NavLink>
-        <NavLink to={ROUTES.ADMIN_IDENTITIES} className={({ isActive }) => `bottom-nav-item admin ${isActive ? 'active' : ''}`}>
+        <NavLink
+          to={ROUTES.ADMIN_IDENTITIES}
+          className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
+        >
           <ShieldCheck size={18} />
           <span>Identitas</span>
         </NavLink>
-        <NavLink to={ROUTES.ADMIN_PAYMENTS} className={({ isActive }) => `bottom-nav-item admin ${isActive ? 'active' : ''}`}>
+        <NavLink
+          to={ROUTES.ADMIN_PAYMENTS}
+          className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
+        >
           <CreditCard size={18} />
           <span>Bayar</span>
         </NavLink>
-        <NavLink to={ROUTES.ADMIN_LEASES} className={({ isActive }) => `bottom-nav-item admin ${isActive ? 'active' : ''}`}>
+        <NavLink
+          to={ROUTES.ADMIN_LEASES}
+          className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
+        >
           <KeyRound size={18} />
           <span>Sewa</span>
         </NavLink>

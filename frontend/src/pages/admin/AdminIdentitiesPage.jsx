@@ -5,13 +5,22 @@ import { IDENTITY_STATUS } from '@/constants/enums';
 import { formatDateTimeWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Pagination } from '@/components/ui/Pagination';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
 import { OverdueReviewBadge } from '@/components/feedback/OverdueReviewBadge';
 import { PrivateFileViewer } from '@/components/feedback/PrivateFileViewer';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
+import { Skeleton } from '@/components/feedback/Skeleton';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 export function AdminIdentitiesPage() {
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState(IDENTITY_STATUS.PENDING_VERIFICATION);
+  const [page, setPage] = useState(1);
   const [activeId, setActiveId] = useState(null);
   const [reason, setReason] = useState('');
   const [fixInstruction, setFixInstruction] = useState('');
@@ -19,8 +28,8 @@ export function AdminIdentitiesPage() {
   const [feedback, setFeedback] = useState(null);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['admin', 'identities', statusFilter],
-    queryFn: () => listAdminIdentities({ status: statusFilter, page: 1, limit: 50 }),
+    queryKey: ['admin', 'identities', statusFilter, page],
+    queryFn: () => listAdminIdentities({ status: statusFilter, page, limit: 20 }),
     staleTime: 0,
   });
 
@@ -44,6 +53,13 @@ export function AdminIdentitiesPage() {
   });
 
   const items = data?.items ?? [];
+
+  const toggleReview = (id) => {
+    setReason('');
+    setFixInstruction('');
+    setFeedback(null);
+    setActiveId((prev) => (prev === id ? null : id));
+  };
 
   const handleDecision = (id, status) => {
     setFeedback(null);
@@ -72,17 +88,24 @@ export function AdminIdentitiesPage() {
     <div className="stack-lg">
       <div className="row-between">
         <div className="stack-xs">
-          <h1 style={{ fontSize: '1.55rem' }}>Antrean Verifikasi Identitas</h1>
-          <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Penanda risiko BR-11 tampil otomatis bila NIK sedang aktif di sewa lain atau akun bermasalah.
+          <h1 className="rk-h2" style={{ fontSize: '1.55rem' }}>
+            Antrean Verifikasi Identitas
+          </h1>
+          <p className="text-muted">
+            Peringatan risiko muncul otomatis bila nomor identitas sedang aktif pada sewa lain atau akun bermasalah.
           </p>
         </div>
 
         <select
           className="select"
-          style={{ width: 210 }}
+          style={{ width: '100%', maxWidth: 220 }}
+          aria-label="Filter status identitas"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+            setActiveId(null);
+          }}
         >
           <option value={IDENTITY_STATUS.PENDING_VERIFICATION}>Menunggu Verifikasi</option>
           <option value={IDENTITY_STATUS.NEEDS_REVISION}>Perlu Perbaikan</option>
@@ -91,19 +114,24 @@ export function AdminIdentitiesPage() {
         </select>
       </div>
 
-      {feedback && <div className={`alert alert-${feedback.type}`}>{feedback.text}</div>}
+      {feedback && (
+        <div className={`alert alert-${feedback.type}`} role="status">
+          {feedback.text}
+        </div>
+      )}
 
       {isLoading ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Memuat antrean identitas...</div>
+        <Skeleton rows={3} mediaHeight={80} />
       ) : isError ? (
-        <div className="alert alert-danger row-between">
-          <span>{extractApiError(error).message}</span>
-          <button type="button" className="btn btn-sm btn-outline" onClick={() => refetch()}>Coba Lagi</button>
-        </div>
+        <ErrorState
+          message={extractApiError(error).message}
+          onRetry={() => refetch()}
+        />
       ) : items.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
-          <p className="text-muted">Tidak ada dokumen identitas pada status ini.</p>
-        </div>
+        <EmptyState
+          title="Antrean kosong"
+          description="Tidak ada dokumen identitas pada status ini."
+        />
       ) : (
         <div className="stack-md">
           {items.map((item) => {
@@ -111,17 +139,17 @@ export function AdminIdentitiesPage() {
             const canDecide =
               item.status === IDENTITY_STATUS.PENDING_VERIFICATION ||
               item.status === IDENTITY_STATUS.APPROVED;
-            const waitingHours = Math.floor(
-              (Date.now() - new Date(item.createdAt).getTime()) / (1000 * 60 * 60)
-            );
+            const waitingMs = Date.now() - new Date(item.createdAt).getTime();
+            const waitingHours = Math.max(0, Math.floor(waitingMs / (1000 * 60 * 60)));
             const isOverdue =
-              item.status === IDENTITY_STATUS.PENDING_VERIFICATION && waitingHours >= 24;
+              item.status === IDENTITY_STATUS.PENDING_VERIFICATION && waitingMs > ONE_DAY_MS;
+
             return (
-              <div key={item.id} className="card stack-sm">
+              <Card compact key={item.id} style={{ gap: 10 }}>
                 <div className="row-between">
                   <div className="stack-xs">
                     <strong>
-                      {item.user?.fullName || item.user?.name} · Unggahan v{item.version}
+                      {item.user?.fullName || item.user?.name} · Versi {item.version}
                     </strong>
                     <span className="text-muted" style={{ fontSize: '0.8rem' }}>
                       {item.user?.email} · {item.user?.phoneNumber || '-'} · NIK:{' '}
@@ -130,28 +158,29 @@ export function AdminIdentitiesPage() {
                         ` · Menunggu ${waitingHours} jam`}
                     </span>
                   </div>
-                  <div className="row" style={{ gap: '0.4rem' }}>
+                  <div className="row" style={{ gap: 6 }}>
                     <OverdueReviewBadge show={isOverdue} />
                     <StatusBadge status={item.status} />
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-outline"
-                      onClick={() => setActiveId(isOpen ? null : item.id)}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      aria-expanded={isOpen}
+                      onClick={() => toggleReview(item.id)}
                     >
                       {isOpen ? 'Tutup' : 'Tinjau'}
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
                 {item.isIdNumberInActiveLease && (
                   <div className="alert alert-danger">
-                    <strong>⚠ Risiko BR-11:</strong> Nomor identitas ini sedang dipakai pada sewa aktif akun lain.
+                    <strong>Risiko identitas ganda:</strong> Nomor identitas ini sedang dipakai pada sewa aktif akun lain.
                   </div>
                 )}
 
                 {item.isIdNumberFromRiskyAccount && (
                   <div className="alert alert-warning">
-                    <strong>⚠ Peringatan:</strong> Nomor identitas pernah tercatat pada akun Ditolak Final atau Nonaktif.
+                    <strong>Peringatan:</strong> Nomor identitas pernah tercatat pada akun Ditolak Final atau Nonaktif.
                   </div>
                 )}
 
@@ -181,42 +210,47 @@ export function AdminIdentitiesPage() {
                         </label>
                         <div className="stack-xs">
                           {item.status === IDENTITY_STATUS.PENDING_VERIFICATION && (
-                            <button
-                              type="button"
-                              disabled={decideMutation.isPending}
-                              className="btn btn-secondary btn-block"
+                            <Button
+                              variant="selected"
+                              block
+                              loading={decideMutation.isPending}
                               onClick={() => handleDecision(item.id, IDENTITY_STATUS.APPROVED)}
                             >
                               Setujui Identitas
-                            </button>
+                            </Button>
                           )}
                           <div className="grid-2">
-                            <button
-                              type="button"
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              block
                               disabled={decideMutation.isPending}
-                              className="btn btn-sm btn-warning btn-block"
                               onClick={() => handleDecision(item.id, IDENTITY_STATUS.NEEDS_REVISION)}
                             >
                               {item.status === IDENTITY_STATUS.APPROVED
                                 ? 'Minta Pembaruan'
                                 : 'Perlu Perbaikan'}
-                            </button>
+                            </Button>
                             {item.status === IDENTITY_STATUS.PENDING_VERIFICATION && (
-                              <button
-                                type="button"
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                block
                                 disabled={decideMutation.isPending}
-                                className="btn btn-sm btn-danger btn-block"
                                 onClick={() => {
                                   setFeedback(null);
                                   if (!reason.trim()) {
-                                    setFeedback({ type: 'danger', text: 'Alasan wajib diisi untuk status Ditolak Final.' });
+                                    setFeedback({
+                                      type: 'danger',
+                                      text: 'Alasan wajib diisi untuk status Ditolak Final.',
+                                    });
                                     return;
                                   }
                                   setConfirmRejectId(item.id);
                                 }}
                               >
                                 Tolak Final
-                              </button>
+                              </Button>
                             )}
                           </div>
                         </div>
@@ -224,16 +258,18 @@ export function AdminIdentitiesPage() {
                     )}
                   </div>
                 )}
-              </div>
+              </Card>
             );
           })}
         </div>
       )}
 
+      <Pagination meta={data?.meta} onPageChange={setPage} />
+
       <ConfirmDialog
         open={Boolean(confirmRejectId)}
         title="Tolak Final Identitas?"
-        message="Penolakan final bersifat terminal dan pengguna tidak dapat mengunggah ulang dokumen identitas melalui aplikasi."
+        message="Penolakan final bersifat permanen dan pengguna tidak dapat mengunggah ulang dokumen identitas melalui aplikasi."
         confirmLabel="Ya, Tolak Final"
         variant="danger"
         isPending={decideMutation.isPending}

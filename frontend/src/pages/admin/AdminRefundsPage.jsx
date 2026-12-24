@@ -10,10 +10,17 @@ import { formatIDR } from '@/utils/currency.util';
 import { formatDateTimeWIB } from '@/utils/date.util';
 import { extractApiError } from '@/utils/error.util';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Pagination } from '@/components/ui/Pagination';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
 import { OverdueReviewBadge } from '@/components/feedback/OverdueReviewBadge';
 import { SimulationBanner } from '@/components/feedback/SimulationBanner';
+import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
+import { Skeleton } from '@/components/feedback/Skeleton';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 
-function RefundDetailPanel({ refundId, onTransition, isPending }) {
+function RefundDetailPanel({ refundId, onTransition, onRequestApprove, isPending }) {
   const [rejectReason, setRejectReason] = useState('Data tujuan pengembalian tidak valid.');
 
   const detailQuery = useQuery({
@@ -23,17 +30,27 @@ function RefundDetailPanel({ refundId, onTransition, isPending }) {
   });
 
   if (detailQuery.isLoading) {
-    return <div className="card-subtle" style={{ fontSize: '0.82rem' }}>Memuat detail nomor tujuan refund...</div>;
+    return <Skeleton rows={2} mediaHeight={0} />;
+  }
+
+  if (detailQuery.isError) {
+    return (
+      <ErrorState
+        title="Detail refund gagal dimuat"
+        message={extractApiError(detailQuery.error).message}
+        onRetry={() => detailQuery.refetch()}
+      />
+    );
   }
 
   const detail = detailQuery.data;
   if (!detail) return null;
 
   return (
-    <div className="card-subtle stack-sm" style={{ fontSize: '0.84rem' }}>
+    <div className="card-subtle stack-sm" style={{ fontSize: '0.85rem' }}>
       <div><strong>Alasan Penyewa:</strong> {detail.reason}</div>
       <div>
-        <strong>Nomor Tujuan Penuh (Khusus Detail Admin):</strong>{' '}
+        <strong>Nomor Tujuan Lengkap (Khusus Admin):</strong>{' '}
         <span className="font-mono" style={{ fontWeight: 700 }}>{detail.destinationNumber}</span>{' '}
         ({detail.destinationType}) a.n. <strong>{detail.destinationAccountName}</strong>
       </div>
@@ -41,7 +58,7 @@ function RefundDetailPanel({ refundId, onTransition, isPending }) {
       {(detail.status === REFUND_STATUS.PENDING_REVIEW ||
         detail.status === REFUND_STATUS.UNDER_REVIEW) && (
         <label className="field">
-          <span className="field-label">Alasan Penolakan (wajib jika menolak — hanya data tujuan tidak valid)</span>
+          <span className="field-label">Alasan Penolakan (wajib jika menolak — data tujuan tidak valid)</span>
           <input
             className="input"
             value={rejectReason}
@@ -52,30 +69,33 @@ function RefundDetailPanel({ refundId, onTransition, isPending }) {
 
       <div className="grid-3">
         {detail.status === REFUND_STATUS.PENDING_REVIEW && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
+            block
             disabled={isPending}
-            className="btn btn-sm btn-outline btn-block"
             onClick={() => onTransition(detail.id, { status: REFUND_STATUS.UNDER_REVIEW })}
           >
             Mulai Tinjau
-          </button>
+          </Button>
         )}
         {(detail.status === REFUND_STATUS.PENDING_REVIEW ||
           detail.status === REFUND_STATUS.UNDER_REVIEW) && (
           <>
-            <button
-              type="button"
+            <Button
+              variant="selected"
+              size="sm"
+              block
               disabled={isPending}
-              className="btn btn-sm btn-secondary btn-block"
-              onClick={() => onTransition(detail.id, { status: REFUND_STATUS.APPROVED })}
+              onClick={() => onRequestApprove(detail)}
             >
               Setujui Refund
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              block
               disabled={isPending || !rejectReason.trim()}
-              className="btn btn-sm btn-danger btn-block"
               onClick={() =>
                 onTransition(detail.id, {
                   status: REFUND_STATUS.REJECTED,
@@ -84,18 +104,19 @@ function RefundDetailPanel({ refundId, onTransition, isPending }) {
               }
             >
               Tolak (Tujuan Tidak Valid)
-            </button>
+            </Button>
           </>
         )}
         {detail.status === REFUND_STATUS.APPROVED && (
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
+            block
             disabled={isPending}
-            className="btn btn-sm btn-primary btn-block"
             onClick={() => onTransition(detail.id, { status: REFUND_STATUS.COMPLETED })}
           >
-            Tandai Simulasi Selesai
-          </button>
+            Tandai Selesai
+          </Button>
         )}
       </div>
     </div>
@@ -105,16 +126,18 @@ function RefundDetailPanel({ refundId, onTransition, isPending }) {
 export function AdminRefundsPage() {
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [page, setPage] = useState(1);
   const [expandedId, setExpandedId] = useState(null);
+  const [confirmApproveDetail, setConfirmApproveDetail] = useState(null);
   const [feedback, setFeedback] = useState(null);
 
   const refundsQuery = useQuery({
-    queryKey: ['admin', 'refunds', statusFilter],
+    queryKey: ['admin', 'refunds', statusFilter, page],
     queryFn: () =>
       listAdminRefunds({
         ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}),
-        page: 1,
-        limit: 50,
+        page,
+        limit: 20,
       }),
     staleTime: 0,
   });
@@ -122,6 +145,7 @@ export function AdminRefundsPage() {
   const statusMutation = useMutation({
     mutationFn: ({ id, payload }) => updateAdminRefundStatus(id, payload),
     onSuccess: async () => {
+      setConfirmApproveDetail(null);
       setFeedback({ type: 'success', text: 'Status refund berhasil diperbarui.' });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['admin', 'refunds'] }),
@@ -130,7 +154,10 @@ export function AdminRefundsPage() {
         queryClient.invalidateQueries({ queryKey: ['public', 'rooms'] }),
       ]);
     },
-    onError: (err) => setFeedback({ type: 'danger', text: extractApiError(err).message }),
+    onError: (err) => {
+      setConfirmApproveDetail(null);
+      setFeedback({ type: 'danger', text: extractApiError(err).message });
+    },
   });
 
   const refunds = refundsQuery.data?.items ?? [];
@@ -139,17 +166,23 @@ export function AdminRefundsPage() {
     <div className="stack-lg">
       <div className="row-between">
         <div className="stack-xs">
-          <h1 style={{ fontSize: '1.55rem' }}>Pemrosesan Refund Sewa</h1>
-          <p className="text-muted" style={{ fontSize: '0.84rem' }}>
-            Batas tinjauan 48 jam. Nomor tujuan pada daftar di-masking dan hanya tampil penuh saat detail dibuka (NFR-02).
+          <h1 className="rk-h2" style={{ fontSize: '1.55rem' }}>
+            Pemrosesan Refund Sewa
+          </h1>
+          <p className="text-muted">
+            Batas tinjauan 48 jam. Nomor tujuan pada daftar disamarkan dan hanya tampil penuh saat detail dibuka.
           </p>
         </div>
 
         <select
           className="select"
-          style={{ width: 200 }}
+          style={{ width: '100%', maxWidth: 210 }}
+          aria-label="Filter status refund"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+          }}
         >
           <option value="ALL">Semua Status</option>
           <option value={REFUND_STATUS.PENDING_REVIEW}>Menunggu Tinjauan</option>
@@ -161,20 +194,30 @@ export function AdminRefundsPage() {
       </div>
 
       <SimulationBanner compact />
-      {feedback && <div className={`alert alert-${feedback.type}`}>{feedback.text}</div>}
+      {feedback && (
+        <div className={`alert alert-${feedback.type}`} role="status">
+          {feedback.text}
+        </div>
+      )}
 
       {refundsQuery.isLoading ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>Memuat antrean refund...</div>
+        <Skeleton rows={3} mediaHeight={80} />
+      ) : refundsQuery.isError ? (
+        <ErrorState
+          message={extractApiError(refundsQuery.error).message}
+          onRetry={() => refundsQuery.refetch()}
+        />
       ) : refunds.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
-          <p className="text-muted">Tidak ada pengajuan refund.</p>
-        </div>
+        <EmptyState
+          title="Tidak ada pengajuan refund"
+          description="Belum ada pengajuan refund pada filter status ini."
+        />
       ) : (
         <div className="stack-md">
           {refunds.map((ref) => {
             const isOpen = expandedId === ref.id;
             return (
-              <div key={ref.id} className="card stack-sm">
+              <Card compact key={ref.id} style={{ gap: 10 }}>
                 <div className="row-between">
                   <div className="stack-xs">
                     <strong>
@@ -185,7 +228,7 @@ export function AdminRefundsPage() {
                       <span className="font-mono">{ref.destinationNumber}</span>
                     </span>
                   </div>
-                  <div className="row" style={{ gap: '0.4rem' }}>
+                  <div className="row" style={{ gap: 6 }}>
                     <OverdueReviewBadge show={ref.isOverdueReview} />
                     <StatusBadge status={ref.status} />
                   </div>
@@ -193,13 +236,14 @@ export function AdminRefundsPage() {
 
                 <div className="row-between">
                   <strong className="tabular text-primary">{formatIDR(ref.amount)}</strong>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline"
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-expanded={isOpen}
                     onClick={() => setExpandedId(isOpen ? null : ref.id)}
                   >
                     {isOpen ? 'Tutup Detail' : 'Proses Refund'}
-                  </button>
+                  </Button>
                 </div>
 
                 {isOpen && (
@@ -207,13 +251,33 @@ export function AdminRefundsPage() {
                     refundId={ref.id}
                     isPending={statusMutation.isPending}
                     onTransition={(id, payload) => statusMutation.mutate({ id, payload })}
+                    onRequestApprove={(detail) => setConfirmApproveDetail(detail)}
                   />
                 )}
-              </div>
+              </Card>
             );
           })}
         </div>
       )}
+
+      <Pagination meta={refundsQuery.data?.meta} onPageChange={setPage} />
+
+      <ConfirmDialog
+        open={Boolean(confirmApproveDetail)}
+        title="Setujui Pengajuan Refund?"
+        message={`Menyetujui refund sebesar ${formatIDR(confirmApproveDetail?.amount || 0)} akan membatalkan sewa awal dan membebaskan kamar menjadi Tersedia (atau mengurangi durasi perpanjangan terakhir).`}
+        confirmLabel="Ya, Setujui Refund"
+        variant="selected"
+        isPending={statusMutation.isPending}
+        onCancel={() => setConfirmApproveDetail(null)}
+        onConfirm={() => {
+          if (!confirmApproveDetail) return;
+          statusMutation.mutate({
+            id: confirmApproveDetail.id,
+            payload: { status: REFUND_STATUS.APPROVED },
+          });
+        }}
+      />
     </div>
   );
 }
