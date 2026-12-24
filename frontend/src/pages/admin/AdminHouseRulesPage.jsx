@@ -20,10 +20,7 @@ export function AdminHouseRulesPage() {
   });
 
   useEffect(() => {
-    if (
-      ruleQuery.data &&
-      initializedVersionRef.current !== ruleQuery.data.version
-    ) {
+    if (ruleQuery.data && initializedVersionRef.current !== ruleQuery.data.version) {
       initializedVersionRef.current = ruleQuery.data.version;
       setContent(ruleQuery.data.content || '');
     }
@@ -60,46 +57,45 @@ export function AdminHouseRulesPage() {
   }
 
   return (
-    <div className="stack-lg">
-      <div className="row-between">
-        <div className="stack-xs">
-          <h1 className="rk-h2" style={{ fontSize: '1.55rem' }}>
-            Peraturan Kos Berversi
-          </h1>
-          <p className="text-muted">
-            Setiap pembaruan membuat versi baru (v{currentVersion + 1}) agar persetujuan sebelumnya tetap merujuk ke versi saat transaksi.
-          </p>
+    <div className="rk-stack">
+      <Card className="rk-card--panel">
+        <div className="rk-row">
+          <h2 className="rk-h2">Peraturan berversi</h2>
+          {currentVersion > 0 && (
+            <span className="rk-pill rk-pill--success">Versi v{currentVersion}</span>
+          )}
         </div>
-        {currentVersion > 0 && <span className="badge badge-success">Versi Aktif v{currentVersion}</span>}
-      </div>
+        <p className="text-muted">
+          Setiap pembaruan menerbitkan versi baru (v{currentVersion + 1}) agar persetujuan transaksi
+          lama tetap merujuk ke versi saat transaksi.
+        </p>
+      </Card>
 
       {feedback && (
-        <div className={`alert alert-${feedback.type}`} role="status">
+        <div className={`rk-notice rk-notice--${feedback.type}`} role="status">
           {feedback.text}
         </div>
       )}
 
-      <Card compact as="form" onSubmit={handlePublish} style={{ gap: 14 }}>
-        <label className="field">
-          <span className="field-label">Isi Peraturan Kos</span>
+      <Card as="form" className="rk-card--panel" onSubmit={handlePublish} style={{ gap: 12 }}>
+        <label className="rk-field">
+          <span className="rk-field-label">Isi Peraturan Kos</span>
           <textarea
-            className="textarea"
-            rows={10}
+            className="rk-textarea"
+            rows={12}
             required
             value={content}
             onChange={(e) => setContent(e.target.value)}
           />
         </label>
-        <div className="row-between">
-          <span className="text-muted" style={{ fontSize: '0.8rem' }}>
-            {ruleQuery.data?.createdAt
-              ? `Terakhir terbit: ${formatDateTimeWIB(ruleQuery.data.createdAt)}`
-              : 'Belum ada versi terbit'}
-          </span>
-          <Button type="submit" variant="primary" loading={publishMutation.isPending}>
-            {publishMutation.isPending ? 'Menerbitkan...' : `Terbitkan Versi v${currentVersion + 1}`}
-          </Button>
-        </div>
+        <span className="text-muted" style={{ fontSize: '0.8125rem' }}>
+          {ruleQuery.data?.createdAt
+            ? `Terakhir terbit: ${formatDateTimeWIB(ruleQuery.data.createdAt)}`
+            : 'Belum ada versi terbit'}
+        </span>
+        <Button type="submit" variant="primary" block loading={publishMutation.isPending}>
+          {publishMutation.isPending ? 'Menerbitkan...' : `Terbitkan versi v${currentVersion + 1}`}
+        </Button>
       </Card>
     </div>
   );

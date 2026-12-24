@@ -6,6 +6,7 @@ import {
   setDiscounts,
   setRoomTypePricing,
 } from '@/features/rooms/rooms.api';
+import { ROUTES } from '@/routes/routePaths';
 import { calculateTotalRent, formatIDR } from '@/utils/currency.util';
 import { extractApiError } from '@/utils/error.util';
 import { Card } from '@/components/ui/Card';
@@ -94,37 +95,41 @@ export function AdminPricingPage() {
   }
 
   return (
-    <div className="stack-lg">
-      <div className="stack-xs">
-        <h1 className="rk-h2" style={{ fontSize: '1.55rem' }}>
-          Harga Bulanan & Diskon Periode
-        </h1>
-        <p className="text-muted">
-          Nominal disimpan sebagai bilangan bulat Rupiah. Perubahan hanya berlaku untuk transaksi baru dan tercatat di riwayat aktivitas.
-        </p>
+    <div className="rk-stack">
+      <div className="rk-grid-2">
+        <Button variant="secondary" size="sm" block to={ROUTES.ADMIN_ROOMS}>
+          Kelola Kamar
+        </Button>
+        <Button variant="selected" size="sm" block to={ROUTES.ADMIN_PRICING}>
+          Harga & Diskon
+        </Button>
       </div>
 
       {feedback && (
-        <div className={`alert alert-${feedback.type}`} role="status">
+        <div className={`rk-notice rk-notice--${feedback.type}`} role="status">
           {feedback.text}
         </div>
       )}
 
-      <div className="grid-2">
-        <Card compact style={{ gap: 12 }}>
-          <h2 className="rk-h2" style={{ fontSize: '1.1rem' }}>Harga Bulanan per Tipe</h2>
-          {roomTypes.length === 0 ? (
-            <p className="text-muted" style={{ fontSize: '0.84rem' }}>Belum ada tipe kamar.</p>
-          ) : (
-            roomTypes.map((t) => (
-              <div key={t.id} className="row" style={{ alignItems: 'end' }}>
-                <label className="field" style={{ flex: 1, minWidth: 160 }}>
-                  <span className="field-label">{t.name}</span>
+      <Card className="rk-card--panel" style={{ gap: 12 }}>
+        <h2 className="rk-h2">Harga & diskon</h2>
+        <p className="text-muted">
+          Nominal disimpan dalam Rupiah penuh. Perubahan berlaku untuk transaksi baru.
+        </p>
+
+        {roomTypes.length === 0 ? (
+          <p className="text-muted">Belum ada tipe kamar.</p>
+        ) : (
+          <div className="rk-stack-sm">
+            {roomTypes.map((t) => (
+              <div key={t.id} className="rk-subcard rk-stack-xs">
+                <label className="rk-field">
+                  <span className="rk-field-label">{t.name} / bulan</span>
                   <input
                     type="number"
                     min={1}
                     step={50000}
-                    className="input tabular"
+                    className="rk-control tabular"
                     value={priceInputs[t.id] ?? ''}
                     onChange={(e) =>
                       setPriceInputs((prev) => ({ ...prev, [t.id]: e.target.value }))
@@ -132,8 +137,9 @@ export function AdminPricingPage() {
                   />
                 </label>
                 <Button
-                  variant="primary"
+                  variant="secondary"
                   size="sm"
+                  block
                   disabled={priceMutation.isPending || !priceInputs[t.id]}
                   onClick={() =>
                     priceMutation.mutate({
@@ -142,78 +148,79 @@ export function AdminPricingPage() {
                     })
                   }
                 >
-                  Simpan
+                  Simpan harga {t.name}
                 </Button>
               </div>
-            ))
-          )}
-        </Card>
+            ))}
+          </div>
+        )}
 
-        <Card compact style={{ gap: 12 }}>
-          <h2 className="rk-h2" style={{ fontSize: '1.1rem' }}>Diskon Sewa Jangka Panjang (%)</h2>
-          <label className="field">
-            <span className="field-label">Diskon Periode 6 Bulan (%)</span>
+        <hr className="rk-divider-dashed" />
+
+        <div className="rk-grid-2">
+          <label className="rk-field">
+            <span className="rk-field-label">6 bln (%)</span>
             <input
               type="number"
               min={0}
               max={100}
               step={0.5}
-              className="input tabular"
+              className="rk-control tabular"
               value={disc6}
               onChange={(e) => setDisc6(e.target.value)}
             />
           </label>
-          <label className="field">
-            <span className="field-label">Diskon Periode 12 Bulan (%)</span>
+          <label className="rk-field">
+            <span className="rk-field-label">12 bln (%)</span>
             <input
               type="number"
               min={0}
               max={100}
               step={0.5}
-              className="input tabular"
+              className="rk-control tabular"
               value={disc12}
               onChange={(e) => setDisc12(e.target.value)}
             />
           </label>
-          <Button
-            variant="primary"
-            block
-            loading={discountMutation.isPending}
-            onClick={() => discountMutation.mutate()}
-          >
-            {discountMutation.isPending ? 'Menyimpan...' : 'Simpan Diskon 6 & 12 Bulan'}
-          </Button>
-        </Card>
-      </div>
+        </div>
+        <Button
+          variant="primary"
+          block
+          loading={discountMutation.isPending}
+          onClick={() => discountMutation.mutate()}
+        >
+          {discountMutation.isPending ? 'Menyimpan...' : 'Simpan'}
+        </Button>
+      </Card>
 
       {roomTypes.length > 0 && (
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Tipe Kamar</th>
-                <th>1 Bulan</th>
-                <th>6 Bulan (−{disc6}%)</th>
-                <th>12 Bulan (−{disc12}%)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {roomTypes.map((t) => {
-                const mp = Number(priceInputs[t.id] || t.rentalPrice?.monthlyPrice || 0);
-                return (
-                  <tr key={t.id}>
-                    <td><strong>{t.name}</strong></td>
-                    <td className="tabular">{mp ? formatIDR(calculateTotalRent(mp, 1, 0).total) : '-'}</td>
-                    <td className="tabular">{mp ? formatIDR(calculateTotalRent(mp, 6, disc6).total) : '-'}</td>
-                    <td className="tabular text-primary" style={{ fontWeight: 700 }}>
+        <section className="rk-stack-sm" aria-label="Simulasi harga per tipe">
+          <h2 className="rk-h2">Simulasi tarif</h2>
+          <div className="rk-grid-auto">
+            {roomTypes.map((t) => {
+              const mp = Number(priceInputs[t.id] || t.rentalPrice?.monthlyPrice || 0);
+              return (
+                <Card key={t.id} className="rk-card--panel">
+                  <strong>{t.name}</strong>
+                  <div className="rk-row">
+                    <span className="text-muted">1 bulan</span>
+                    <span className="tabular">{mp ? formatIDR(calculateTotalRent(mp, 1, 0).total) : '-'}</span>
+                  </div>
+                  <div className="rk-row">
+                    <span className="text-muted">6 bulan (−{disc6}%)</span>
+                    <span className="tabular">{mp ? formatIDR(calculateTotalRent(mp, 6, disc6).total) : '-'}</span>
+                  </div>
+                  <div className="rk-row">
+                    <span className="text-muted">12 bulan (−{disc12}%)</span>
+                    <strong className="tabular text-primary">
                       {mp ? formatIDR(calculateTotalRent(mp, 12, disc12).total) : '-'}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                    </strong>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
       )}
     </div>
   );

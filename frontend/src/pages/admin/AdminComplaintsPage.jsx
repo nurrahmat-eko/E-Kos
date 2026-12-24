@@ -16,11 +16,11 @@ import { ErrorState } from '@/components/feedback/ErrorState';
 const NEXT_STATUS = {
   [COMPLAINT_STATUS.SUBMITTED]: {
     status: COMPLAINT_STATUS.IN_PROGRESS,
-    label: 'Mulai Proses (Diproses)',
+    label: 'Mulai proses',
   },
   [COMPLAINT_STATUS.IN_PROGRESS]: {
     status: COMPLAINT_STATUS.RESOLVED,
-    label: 'Tandai Selesai (Final)',
+    label: 'Tandai selesai',
   },
 };
 
@@ -58,36 +58,24 @@ export function AdminComplaintsPage() {
   const complaints = complaintsQuery.data?.items ?? [];
 
   return (
-    <div className="stack-lg">
-      <div className="row-between">
-        <div className="stack-xs">
-          <h1 className="rk-h2" style={{ fontSize: '1.55rem' }}>
-            Tindak Lanjut Pengaduan
-          </h1>
-          <p className="text-muted">
-            Status bergerak satu arah maju (Diajukan → Diproses → Selesai). Catatan internal hanya terlihat oleh pengelola.
-          </p>
-        </div>
-
-        <select
-          className="select"
-          style={{ width: '100%', maxWidth: 200 }}
-          aria-label="Filter status pengaduan"
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="ALL">Semua Status</option>
-          <option value={COMPLAINT_STATUS.SUBMITTED}>Diajukan</option>
-          <option value={COMPLAINT_STATUS.IN_PROGRESS}>Diproses</option>
-          <option value={COMPLAINT_STATUS.RESOLVED}>Selesai</option>
-        </select>
-      </div>
+    <div className="rk-stack">
+      <select
+        className="rk-select"
+        aria-label="Filter status pengaduan"
+        value={statusFilter}
+        onChange={(e) => {
+          setStatusFilter(e.target.value);
+          setPage(1);
+        }}
+      >
+        <option value="ALL">Semua Status</option>
+        <option value={COMPLAINT_STATUS.SUBMITTED}>Diajukan</option>
+        <option value={COMPLAINT_STATUS.IN_PROGRESS}>Diproses</option>
+        <option value={COMPLAINT_STATUS.RESOLVED}>Selesai</option>
+      </select>
 
       {feedback && (
-        <div className={`alert alert-${feedback.type}`} role="status">
+        <div className={`rk-notice rk-notice--${feedback.type}`} role="status">
           {feedback.text}
         </div>
       )}
@@ -105,41 +93,37 @@ export function AdminComplaintsPage() {
           description="Tidak ada pengaduan penghuni pada filter status ini."
         />
       ) : (
-        <div className="stack-md">
+        <div className="rk-stack">
           {complaints.map((c) => {
             const nextStep = NEXT_STATUS[c.status];
             const noteVal = noteInputs[c.id] || '';
             const isInt = Boolean(internalFlags[c.id]);
 
             return (
-              <Card compact key={c.id} style={{ gap: 10 }}>
-                <div className="row-between">
-                  <div>
-                    <strong>{c.title}</strong>
-                    <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-                      {c.user?.name} · Kamar {c.roomNumber || '-'} · {formatDateTimeWIB(c.createdAt)}
-                    </div>
-                  </div>
+              <Card key={c.id} className="rk-card--panel">
+                <div className="rk-row">
+                  <strong>{c.title}</strong>
                   <StatusBadge status={c.status} />
                 </div>
 
-                <p className="text-muted" style={{ fontSize: '0.86rem' }}>{c.description}</p>
+                <span className="text-muted" style={{ fontSize: '0.75rem' }}>
+                  {c.user?.name} · Kamar {c.roomNumber || '-'} · {formatDateTimeWIB(c.createdAt)}
+                </span>
+                <p className="text-muted">{c.description}</p>
 
                 {c.attachmentUrl && (
                   <PrivateFileViewer fileUrl={c.attachmentUrl} fallbackLabel="Lampiran Pengaduan" />
                 )}
 
                 {(c.notes || []).length > 0 && (
-                  <div className="stack-xs">
+                  <div className="rk-stack-xs">
                     {c.notes.map((n) => (
-                      <div key={n.id} className="card-subtle stack-xs" style={{ fontSize: '0.82rem' }}>
-                        <div className="row-between">
+                      <div key={n.id} className="rk-subcard" style={{ fontSize: '0.8125rem' }}>
+                        <div className="rk-row">
                           <strong>{formatDateTimeWIB(n.createdAt)}</strong>
-                          {n.isInternal ? (
-                            <span className="badge badge-neutral">Internal (Pengelola Saja)</span>
-                          ) : (
-                            <span className="badge badge-success">Terlihat Penyewa</span>
-                          )}
+                          <span className={`rk-pill ${n.isInternal ? '' : 'rk-pill--success'}`}>
+                            {n.isInternal ? 'Internal' : 'Terlihat penyewa'}
+                          </span>
                         </div>
                         <span>{n.note}</span>
                       </div>
@@ -148,9 +132,9 @@ export function AdminComplaintsPage() {
                 )}
 
                 {c.status !== COMPLAINT_STATUS.RESOLVED && (
-                  <div className="card-subtle stack-sm">
+                  <div className="rk-subcard rk-stack-sm">
                     <textarea
-                      className="textarea"
+                      className="rk-textarea"
                       rows={2}
                       placeholder="Tambah catatan tindak lanjut..."
                       aria-label={`Catatan untuk ${c.title}`}
@@ -159,21 +143,17 @@ export function AdminComplaintsPage() {
                         setNoteInputs((prev) => ({ ...prev, [c.id]: e.target.value }))
                       }
                     />
-                    <label
-                      className="row"
-                      style={{ fontSize: '0.84rem', cursor: 'pointer', minHeight: 44, flexWrap: 'nowrap' }}
-                    >
+                    <label className="rk-checkbox-row">
                       <input
                         type="checkbox"
                         checked={isInt}
                         onChange={(e) =>
                           setInternalFlags((prev) => ({ ...prev, [c.id]: e.target.checked }))
                         }
-                        style={{ width: 18, height: 18, flexShrink: 0, accentColor: 'var(--color-primary)' }}
                       />
-                      <span>Tandai sebagai Catatan Internal (tidak terlihat penyewa)</span>
+                      <span>Catatan internal (tidak terlihat penyewa)</span>
                     </label>
-                    <div className="grid-2">
+                    <div className="rk-grid-2">
                       <Button
                         variant="secondary"
                         size="sm"
@@ -186,11 +166,11 @@ export function AdminComplaintsPage() {
                           })
                         }
                       >
-                        Tambah Catatan
+                        Tambah catatan
                       </Button>
                       {nextStep && (
                         <Button
-                          variant="selected"
+                          variant="primary"
                           size="sm"
                           block
                           disabled={updateMutation.isPending}

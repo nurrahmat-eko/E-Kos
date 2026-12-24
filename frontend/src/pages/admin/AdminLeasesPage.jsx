@@ -84,37 +84,32 @@ export function AdminLeasesPage() {
   };
 
   return (
-    <div className="stack-lg">
-      <div className="row-between">
-        <div className="stack-xs">
-          <h1 className="rk-h2" style={{ fontSize: '1.55rem' }}>
-            Daftar Sewa & Sewa Manual
-          </h1>
-          <p className="text-muted">
-            Pengelola dapat membuat sewa manual bagi penghuni di luar alur pembayaran aplikasi.
-          </p>
-        </div>
-        <Button variant="primary" size="sm" onClick={() => setShowManualForm((v) => !v)}>
-          {showManualForm ? 'Tutup Form' : '+ Buat Sewa Manual'}
-        </Button>
-      </div>
+    <div className="rk-stack">
+      <Button
+        type="button"
+        variant={showManualForm ? 'secondary' : 'primary'}
+        block
+        aria-expanded={showManualForm}
+        onClick={() => setShowManualForm((v) => !v)}
+      >
+        {showManualForm ? 'Tutup form sewa manual' : '+ Catat Sewa Manual'}
+      </Button>
 
       {feedback && (
-        <div className={`alert alert-${feedback.type}`} role="status">
+        <div className={`rk-notice rk-notice--${feedback.type}`} role="status">
           {feedback.text}
         </div>
       )}
 
       {showManualForm && (
-        <Card compact as="form" onSubmit={handleCreateManual} style={{ gap: 12 }}>
-          <h2 className="rk-h2" style={{ fontSize: '1.1rem' }}>
-            Buat Sewa Manual (Tanpa Transaksi Pembayaran)
-          </h2>
-          <div className="grid-2">
-            <label className="field">
-              <span className="field-label">Akun Pengguna (Identitas Disetujui)</span>
+        <Card as="form" className="rk-card--panel" onSubmit={handleCreateManual} style={{ gap: 12 }}>
+          <h2 className="rk-h2">Catat Sewa Manual</h2>
+          <p className="text-muted">Bagi penghuni di luar alur pembayaran aplikasi.</p>
+          <div className="rk-grid-auto">
+            <label className="rk-field">
+              <span className="rk-field-label">Pengguna (identitas disetujui)</span>
               <select
-                className="select"
+                className="rk-select"
                 required
                 value={userId || eligibleUsers[0]?.id || ''}
                 onChange={(e) => setUserId(e.target.value)}
@@ -130,10 +125,10 @@ export function AdminLeasesPage() {
                 )}
               </select>
             </label>
-            <label className="field">
-              <span className="field-label">Kamar Tersedia</span>
+            <label className="rk-field">
+              <span className="rk-field-label">Kamar tersedia</span>
               <select
-                className="select"
+                className="rk-select"
                 required
                 value={roomId || availableRooms[0]?.id || ''}
                 onChange={(e) => setRoomId(e.target.value)}
@@ -149,22 +144,22 @@ export function AdminLeasesPage() {
                 )}
               </select>
             </label>
-            <label className="field">
-              <span className="field-label">Tanggal Mulai (≤ Hari Ini WIB)</span>
+            <label className="rk-field">
+              <span className="rk-field-label">Tanggal mulai (≤ hari ini WIB)</span>
               <input
                 type="date"
-                className="input"
+                className="rk-control"
                 required
                 max={todayWIB}
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
               />
             </label>
-            <label className="field">
-              <span className="field-label">Tanggal Akhir (≥ Hari Ini WIB)</span>
+            <label className="rk-field">
+              <span className="rk-field-label">Tanggal akhir (≥ mulai)</span>
               <input
                 type="date"
-                className="input"
+                className="rk-control"
                 required
                 min={startDate || todayWIB}
                 value={endDate}
@@ -173,15 +168,14 @@ export function AdminLeasesPage() {
             </label>
           </div>
           <Button type="submit" variant="primary" block loading={createMutation.isPending}>
-            {createMutation.isPending ? 'Membuat Sewa...' : 'Aktifkan Sewa Manual'}
+            {createMutation.isPending ? 'Mengaktifkan...' : 'Aktifkan sewa manual'}
           </Button>
         </Card>
       )}
 
-      <div className="row" style={{ gap: 8 }}>
+      <div className="rk-grid-2">
         <select
-          className="select"
-          style={{ width: '100%', maxWidth: 190 }}
+          className="rk-select"
           aria-label="Filter status sewa"
           value={statusFilter}
           onChange={(e) => {
@@ -195,8 +189,7 @@ export function AdminLeasesPage() {
           <option value={LEASE_STATUS.CANCELLED}>Dibatalkan</option>
         </select>
         <select
-          className="select"
-          style={{ width: '100%', maxWidth: 190 }}
+          className="rk-select"
           aria-label="Filter sumber sewa"
           value={manualFilter}
           onChange={(e) => {
@@ -223,40 +216,30 @@ export function AdminLeasesPage() {
           description="Tidak ada masa sewa yang sesuai dengan filter saat ini."
         />
       ) : (
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Penyewa</th>
-                <th>Kamar</th>
-                <th>Masa Sewa (WIB)</th>
-                <th>Sumber</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {leases.map((lease) => (
-                <tr key={lease.id}>
-                  <td>
-                    <strong>{lease.user?.name}</strong>
-                    <div className="text-muted" style={{ fontSize: '0.75rem' }}>{lease.user?.email}</div>
-                  </td>
-                  <td>Kamar {lease.room?.roomNumber}</td>
-                  <td>
-                    {formatDateWIB(lease.startDate)} – {formatDateWIB(lease.endDate)}
-                  </td>
-                  <td>
-                    {lease.isManual ? (
-                      <StatusBadge status="MANUAL" labelOverride="Dibuat Manual" variantOverride="info" />
-                    ) : (
-                      <span>Aplikasi</span>
-                    )}
-                  </td>
-                  <td><StatusBadge status={lease.status} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="rk-grid-auto">
+          {leases.map((lease) => (
+            <Card key={lease.id} className="rk-card--panel">
+              <div className="rk-row">
+                <strong>
+                  Kamar {lease.room?.roomNumber} · {lease.user?.name}
+                </strong>
+                <StatusBadge status={lease.status} />
+              </div>
+              <p className="text-muted">
+                {formatDateWIB(lease.startDate)} – {formatDateWIB(lease.endDate)}
+              </p>
+              <div className="rk-row">
+                <span className="text-muted" style={{ fontSize: '0.75rem', overflowWrap: 'anywhere' }}>
+                  {lease.user?.email}
+                </span>
+                {lease.isManual ? (
+                  <StatusBadge status="MANUAL" labelOverride="Manual" variantOverride="info" />
+                ) : (
+                  <span className="rk-pill">Aplikasi</span>
+                )}
+              </div>
+            </Card>
+          ))}
         </div>
       )}
 

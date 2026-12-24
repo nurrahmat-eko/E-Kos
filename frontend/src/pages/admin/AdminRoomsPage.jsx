@@ -9,6 +9,7 @@ import {
   updateRoomType,
 } from '@/features/rooms/rooms.api';
 import { ROOM_STATUS } from '@/constants/enums';
+import { ROUTES } from '@/routes/routePaths';
 import { resolvePublicFileUrl } from '@/services/fileService';
 import { formatIDR } from '@/utils/currency.util';
 import { extractApiError } from '@/utils/error.util';
@@ -24,6 +25,8 @@ import { ErrorState } from '@/components/feedback/ErrorState';
 export function AdminRoomsPage() {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState('rooms');
+  const [search, setSearch] = useState('');
+  const [showCreateRoom, setShowCreateRoom] = useState(false);
   const [page, setPage] = useState(1);
   const [feedback, setFeedback] = useState(null);
 
@@ -76,6 +79,7 @@ export function AdminRoomsPage() {
     onSuccess: async () => {
       setRoomNumber('');
       setRoomPhotos([]);
+      setShowCreateRoom(false);
       setFeedback({ type: 'success', text: 'Kamar baru berhasil ditambahkan.' });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['public', 'rooms'] }),
@@ -124,7 +128,15 @@ export function AdminRoomsPage() {
     onError: (err) => setFeedback({ type: 'danger', text: extractApiError(err).message }),
   });
 
-  const rooms = roomsQuery.data?.items ?? [];
+  const allRooms = roomsQuery.data?.items ?? [];
+  const queryText = search.trim().toLowerCase();
+  const rooms = queryText
+    ? allRooms.filter(
+        (r) =>
+          String(r.roomNumber || '').toLowerCase().includes(queryText) ||
+          String(r.roomType?.name || '').toLowerCase().includes(queryText)
+      )
+    : allRooms;
   const roomTypes = typesQuery.data?.items ?? [];
 
   const handleSelectPhotos = (fileList, currentPhotos, setPhotos) => {
@@ -153,7 +165,10 @@ export function AdminRoomsPage() {
     setFeedback(null);
     const targetType = roomTypeId || roomTypes[0]?.id;
     if (!targetType) {
-      setFeedback({ type: 'danger', text: 'Buat tipe kamar terlebih dahulu sebelum menambah kamar.' });
+      setFeedback({
+        type: 'danger',
+        text: 'Buat tipe kamar terlebih dahulu sebelum menambah kamar.',
+      });
       return;
     }
     createRoomMutation.mutate({
@@ -224,92 +239,108 @@ export function AdminRoomsPage() {
   };
 
   return (
-    <div className="stack-lg">
-      <div className="row-between">
-        <div className="stack-xs">
-          <h1 className="rk-h2" style={{ fontSize: '1.55rem' }}>
-            Kelola Kamar & Tipe Kamar
-          </h1>
-          <p className="text-muted">
-            Status <strong>Terkunci</strong> hanya diatur sistem; kamar dengan sewa aktif tidak dapat diubah manual.
-          </p>
-        </div>
-
-        <div className="segmented segmented-2" style={{ width: '100%', maxWidth: 260 }} role="group" aria-label="Pilih tab">
-          <button
-            type="button"
-            aria-pressed={tab === 'rooms'}
-            className={`segmented-btn ${tab === 'rooms' ? 'active' : ''}`}
-            onClick={() => setTab('rooms')}
-          >
-            Kamar ({roomsQuery.data?.meta?.total ?? rooms.length})
-          </button>
-          <button
-            type="button"
-            aria-pressed={tab === 'types'}
-            className={`segmented-btn ${tab === 'types' ? 'active' : ''}`}
-            onClick={() => setTab('types')}
-          >
-            Tipe ({roomTypes.length})
-          </button>
-        </div>
+    <div className="rk-stack">
+      <div className="rk-tab-grid-3" role="tablist" aria-label="Tab kelola kamar">
+        <Button
+          type="button"
+          variant={tab === 'rooms' ? 'selected' : 'secondary'}
+          size="sm"
+          block
+          aria-pressed={tab === 'rooms'}
+          onClick={() => setTab('rooms')}
+        >
+          Kamar ({roomsQuery.data?.meta?.total ?? allRooms.length})
+        </Button>
+        <Button
+          type="button"
+          variant={tab === 'types' ? 'selected' : 'secondary'}
+          size="sm"
+          block
+          aria-pressed={tab === 'types'}
+          onClick={() => setTab('types')}
+        >
+          Tipe ({roomTypes.length})
+        </Button>
+        <Button variant="secondary" size="sm" block to={ROUTES.ADMIN_PRICING}>
+          Harga
+        </Button>
       </div>
 
       {feedback && (
-        <div className={`alert alert-${feedback.type}`} role="status">
+        <div className={`rk-notice rk-notice--${feedback.type}`} role="status">
           {feedback.text}
         </div>
       )}
 
       {tab === 'rooms' ? (
         <>
-          <Card compact as="form" onSubmit={handleCreateRoom} style={{ gap: 12 }}>
-            <div className="grid-3" style={{ alignItems: 'end' }}>
-              <label className="field">
-                <span className="field-label">Nomor Kamar Baru</span>
+          <input
+            type="search"
+            className="rk-control"
+            aria-label="Cari kamar"
+            placeholder="Cari kamar"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+
+          <Button
+            type="button"
+            variant={showCreateRoom ? 'secondary' : 'primary'}
+            block
+            aria-expanded={showCreateRoom}
+            onClick={() => setShowCreateRoom((prev) => !prev)}
+          >
+            {showCreateRoom ? 'Tutup form tambah' : '+ Tambah kamar'}
+          </Button>
+
+          {showCreateRoom && (
+            <Card as="form" className="rk-card--panel" onSubmit={handleCreateRoom} style={{ gap: 12 }}>
+              <h2 className="rk-h2">Tambah kamar baru</h2>
+              <div className="rk-grid-auto">
+                <label className="rk-field">
+                  <span className="rk-field-label">Nomor kamar</span>
+                  <input
+                    className="rk-control"
+                    required
+                    placeholder="Contoh: A-101"
+                    value={roomNumber}
+                    onChange={(e) => setRoomNumber(e.target.value)}
+                  />
+                </label>
+                <label className="rk-field">
+                  <span className="rk-field-label">Tipe kamar</span>
+                  <select
+                    className="rk-select"
+                    value={roomTypeId || roomTypes[0]?.id || ''}
+                    onChange={(e) => setRoomTypeId(e.target.value)}
+                  >
+                    {roomTypes.length === 0 ? (
+                      <option value="">Belum ada tipe kamar</option>
+                    ) : (
+                      roomTypes.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </label>
+              </div>
+              <label className="rk-field">
+                <span className="rk-field-label">Foto kamar (opsional · maks. 5 JPG/PNG)</span>
                 <input
-                  className="input"
-                  required
-                  placeholder="Contoh: A-101"
-                  value={roomNumber}
-                  onChange={(e) => setRoomNumber(e.target.value)}
+                  type="file"
+                  multiple
+                  accept=".jpg,.jpeg,.png"
+                  className="rk-control"
+                  onChange={(e) => {
+                    handleSelectPhotos(e.target.files, roomPhotos, setRoomPhotos);
+                    e.target.value = '';
+                  }}
                 />
               </label>
-              <label className="field">
-                <span className="field-label">Tipe Kamar</span>
-                <select
-                  className="select"
-                  value={roomTypeId || roomTypes[0]?.id || ''}
-                  onChange={(e) => setRoomTypeId(e.target.value)}
-                >
-                  {roomTypes.length === 0 ? (
-                    <option value="">Belum ada tipe kamar</option>
-                  ) : (
-                    roomTypes.map((t) => (
-                      <option key={t.id} value={t.id}>{t.name}</option>
-                    ))
-                  )}
-                </select>
-              </label>
-              <Button type="submit" variant="primary" block loading={createRoomMutation.isPending}>
-                {createRoomMutation.isPending ? 'Menambah...' : '+ Tambah Kamar'}
-              </Button>
-            </div>
-
-            <div className="field">
-              <span className="field-label">Foto Kamar (Opsional · Maks. 5 JPG/PNG, maks. 5 MB/foto)</span>
-              <input
-                type="file"
-                multiple
-                accept=".jpg,.jpeg,.png"
-                className="input"
-                onChange={(e) => {
-                  handleSelectPhotos(e.target.files, roomPhotos, setRoomPhotos);
-                  e.target.value = '';
-                }}
-              />
               {roomPhotos.length > 0 && (
-                <div className="row" style={{ gap: 8, marginTop: 6 }}>
+                <div className="rk-inline">
                   {roomPhotos.map((file, idx) => (
                     <Button
                       key={`${file.name}-${idx}`}
@@ -323,75 +354,78 @@ export function AdminRoomsPage() {
                   ))}
                 </div>
               )}
-            </div>
-          </Card>
+              <Button type="submit" variant="primary" block loading={createRoomMutation.isPending}>
+                {createRoomMutation.isPending ? 'Menambah...' : 'Simpan kamar'}
+              </Button>
+            </Card>
+          )}
 
           {editingRoom && (
-            <Card compact as="form" onSubmit={handleEditRoomSubmit} style={{ gap: 12 }}>
-              <div className="row-between">
-                <h2 className="rk-h2" style={{ fontSize: '1.1rem' }}>
-                  Edit Kamar {editingRoom.roomNumber}
-                </h2>
+            <Card as="form" className="rk-card--panel" onSubmit={handleEditRoomSubmit} style={{ gap: 12 }}>
+              <div className="rk-row">
+                <h2 className="rk-h2">Edit Kamar {editingRoom.roomNumber}</h2>
                 <Button variant="ghost" size="sm" onClick={() => setEditingRoom(null)}>
                   Batal
                 </Button>
               </div>
-              <div className="grid-2">
-                <label className="field">
-                  <span className="field-label">Nomor Kamar</span>
+              <div className="rk-grid-auto">
+                <label className="rk-field">
+                  <span className="rk-field-label">Nomor kamar</span>
                   <input
-                    className="input"
+                    className="rk-control"
                     required
                     value={editRoomNumber}
                     onChange={(e) => setEditRoomNumber(e.target.value)}
                   />
                 </label>
-                <label className="field">
-                  <span className="field-label">Tipe Kamar</span>
+                <label className="rk-field">
+                  <span className="rk-field-label">Tipe kamar</span>
                   <select
-                    className="select"
+                    className="rk-select"
                     value={editRoomTypeId}
                     onChange={(e) => setEditRoomTypeId(e.target.value)}
                   >
                     {roomTypes.map((t) => (
-                      <option key={t.id} value={t.id}>{t.name}</option>
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
                     ))}
                   </select>
                 </label>
               </div>
-              <div className="field">
-                <span className="field-label">Ganti Foto Kamar (Opsional · Maks. 5 JPG/PNG)</span>
+              <label className="rk-field">
+                <span className="rk-field-label">Ganti foto kamar (opsional · maks. 5 JPG/PNG)</span>
                 <input
                   type="file"
                   multiple
                   accept=".jpg,.jpeg,.png"
-                  className="input"
+                  className="rk-control"
                   onChange={(e) => {
                     handleSelectPhotos(e.target.files, editRoomPhotos, setEditRoomPhotos);
                     e.target.value = '';
                   }}
                 />
-                {editRoomPhotos.length > 0 && (
-                  <div className="row" style={{ gap: 8, marginTop: 6 }}>
-                    {editRoomPhotos.map((file, idx) => (
-                      <Button
-                        key={`${file.name}-${idx}`}
-                        variant="muted"
-                        size="sm"
-                        onClick={() => setEditRoomPhotos(editRoomPhotos.filter((_, i) => i !== idx))}
-                        aria-label={`Hapus ${file.name}`}
-                      >
-                        {file.name} ×
-                      </Button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className="row" style={{ gap: 8 }}>
-                <Button type="submit" variant="primary" size="sm" loading={updateRoomMutation.isPending}>
-                  {updateRoomMutation.isPending ? 'Menyimpan...' : 'Simpan Perubahan'}
+              </label>
+              {editRoomPhotos.length > 0 && (
+                <div className="rk-inline">
+                  {editRoomPhotos.map((file, idx) => (
+                    <Button
+                      key={`${file.name}-${idx}`}
+                      variant="muted"
+                      size="sm"
+                      onClick={() => setEditRoomPhotos(editRoomPhotos.filter((_, i) => i !== idx))}
+                      aria-label={`Hapus ${file.name}`}
+                    >
+                      {file.name} ×
+                    </Button>
+                  ))}
+                </div>
+              )}
+              <div className="rk-grid-2">
+                <Button type="submit" variant="primary" block loading={updateRoomMutation.isPending}>
+                  {updateRoomMutation.isPending ? 'Menyimpan...' : 'Simpan'}
                 </Button>
-                <Button variant="secondary" size="sm" onClick={() => setEditingRoom(null)}>
+                <Button variant="secondary" block onClick={() => setEditingRoom(null)}>
                   Batal
                 </Button>
               </div>
@@ -408,79 +442,72 @@ export function AdminRoomsPage() {
           ) : rooms.length === 0 ? (
             <EmptyState
               title="Belum ada kamar"
-              description="Tambahkan kamar baru menggunakan formulir di atas."
+              description={
+                queryText
+                  ? 'Tidak ada kamar yang cocok dengan pencarian.'
+                  : 'Tambahkan kamar baru menggunakan tombol di atas.'
+              }
             />
           ) : (
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Foto</th>
-                    <th>Kamar</th>
-                    <th>Tipe & Harga/Bln</th>
-                    <th>Status</th>
-                    <th>Ubah Status Manual</th>
-                    <th>Aksi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rooms.map((room) => {
-                    const thumbUrl = resolvePublicFileUrl(room.photos?.[0]);
-                    return (
-                      <tr key={room.id}>
-                        <td>
-                          {thumbUrl ? (
-                            <img
-                              src={thumbUrl}
-                              alt={`Kamar ${room.roomNumber}`}
-                              style={{ width: 52, height: 38, objectFit: 'cover', borderRadius: 8 }}
-                            />
-                          ) : (
-                            <span className="text-muted" style={{ fontSize: '0.75rem' }}>—</span>
-                          )}
-                        </td>
-                        <td><strong>Kamar {room.roomNumber}</strong></td>
-                        <td>
-                          <div>{room.roomType?.name}</div>
-                          <div className="tabular text-primary" style={{ fontSize: '0.8rem', fontWeight: 600 }}>
-                            {room.monthlyPrice ? formatIDR(room.monthlyPrice) : 'Belum diatur'}
-                          </div>
-                        </td>
-                        <td><StatusBadge status={room.status} /></td>
-                        <td>
-                          {room.status === ROOM_STATUS.LOCKED ? (
-                            <span className="text-muted" style={{ fontSize: '0.78rem' }}>Terkunci sistem</span>
-                          ) : (
-                            <select
-                              className="select"
-                              style={{ minWidth: 160, maxWidth: 195 }}
-                              aria-label={`Ubah status kamar ${room.roomNumber}`}
-                              disabled={updateRoomMutation.isPending}
-                              value={room.status}
-                              onChange={(e) =>
-                                updateRoomMutation.mutate({ id: room.id, status: e.target.value })
-                              }
-                            >
-                              {room.status === ROOM_STATUS.OCCUPIED && (
-                                <option value={ROOM_STATUS.OCCUPIED} disabled>
-                                  Terisi (ubah manual)
-                                </option>
-                              )}
-                              <option value={ROOM_STATUS.AVAILABLE}>Tersedia</option>
-                              <option value={ROOM_STATUS.MAINTENANCE}>Dalam Perawatan</option>
-                            </select>
-                          )}
-                        </td>
-                        <td>
-                          <Button variant="secondary" size="sm" onClick={() => openEditRoom(room)}>
-                            Edit
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <div className="rk-grid-auto">
+              {rooms.map((room) => {
+                const thumbUrl = resolvePublicFileUrl(room.photos?.[0]);
+                return (
+                  <Card key={room.id} className="rk-card--panel">
+                    <div className="rk-row">
+                      <div className="rk-inline" style={{ gap: 10 }}>
+                        {thumbUrl && (
+                          <img
+                            src={thumbUrl}
+                            alt={`Kamar ${room.roomNumber}`}
+                            style={{ width: 48, height: 36, objectFit: 'cover', borderRadius: 8 }}
+                          />
+                        )}
+                        <strong>
+                          {room.roomNumber} · {room.roomType?.name}
+                        </strong>
+                      </div>
+                      <StatusBadge status={room.status} />
+                    </div>
+
+                    <p className="text-muted">
+                      <strong className="tabular" style={{ color: 'var(--color-text)' }}>
+                        {room.monthlyPrice ? `${formatIDR(room.monthlyPrice)} / bln` : 'Harga belum diatur'}
+                      </strong>{' '}
+                      ·{' '}
+                      {room.status === ROOM_STATUS.LOCKED
+                        ? 'Status dikunci selama proses bayar'
+                        : room.status === ROOM_STATUS.OCCUPIED
+                          ? 'Terisi'
+                          : 'Bisa diubah statusnya'}
+                    </p>
+
+                    {room.status !== ROOM_STATUS.LOCKED && (
+                      <select
+                        className="rk-select"
+                        aria-label={`Ubah status kamar ${room.roomNumber}`}
+                        disabled={updateRoomMutation.isPending}
+                        value={room.status}
+                        onChange={(e) =>
+                          updateRoomMutation.mutate({ id: room.id, status: e.target.value })
+                        }
+                      >
+                        {room.status === ROOM_STATUS.OCCUPIED && (
+                          <option value={ROOM_STATUS.OCCUPIED} disabled>
+                            Terisi (ubah manual)
+                          </option>
+                        )}
+                        <option value={ROOM_STATUS.AVAILABLE}>Tersedia</option>
+                        <option value={ROOM_STATUS.MAINTENANCE}>Dalam Perawatan</option>
+                      </select>
+                    )}
+
+                    <Button variant="secondary" size="sm" block onClick={() => openEditRoom(room)}>
+                      Edit
+                    </Button>
+                  </Card>
+                );
+              })}
             </div>
           )}
 
@@ -488,40 +515,40 @@ export function AdminRoomsPage() {
         </>
       ) : (
         <>
-          <Card compact as="form" onSubmit={handleCreateType} style={{ gap: 12 }}>
-            <h2 className="rk-h2" style={{ fontSize: '1.1rem' }}>Tambah Tipe Kamar</h2>
-            <div className="grid-2">
-              <label className="field">
-                <span className="field-label">Nama Tipe</span>
+          <Card as="form" className="rk-card--panel" onSubmit={handleCreateType} style={{ gap: 12 }}>
+            <h2 className="rk-h2">Tambah tipe kamar</h2>
+            <div className="rk-grid-auto">
+              <label className="rk-field">
+                <span className="rk-field-label">Nama tipe</span>
                 <input
-                  className="input"
+                  className="rk-control"
                   required
                   placeholder="Contoh: Deluxe Kayu"
                   value={typeName}
                   onChange={(e) => setTypeName(e.target.value)}
                 />
               </label>
-              <label className="field">
-                <span className="field-label">Fasilitas (pisahkan dengan koma)</span>
+              <label className="rk-field">
+                <span className="rk-field-label">Fasilitas (pisahkan koma)</span>
                 <input
-                  className="input"
+                  className="rk-control"
                   placeholder="AC, Wi-Fi, Kamar Mandi Dalam"
                   value={typeFacilities}
                   onChange={(e) => setTypeFacilities(e.target.value)}
                 />
               </label>
             </div>
-            <label className="field">
-              <span className="field-label">Deskripsi (Opsional)</span>
+            <label className="rk-field">
+              <span className="rk-field-label">Deskripsi (opsional)</span>
               <textarea
-                className="textarea"
+                className="rk-textarea"
                 rows={2}
                 value={typeDesc}
                 onChange={(e) => setTypeDesc(e.target.value)}
               />
             </label>
-            <Button type="submit" variant="primary" loading={createTypeMutation.isPending}>
-              {createTypeMutation.isPending ? 'Menyimpan...' : '+ Simpan Tipe Kamar'}
+            <Button type="submit" variant="primary" block loading={createTypeMutation.isPending}>
+              {createTypeMutation.isPending ? 'Menyimpan...' : '+ Simpan tipe kamar'}
             </Button>
           </Card>
 
@@ -538,67 +565,71 @@ export function AdminRoomsPage() {
               description="Tambahkan minimal satu tipe kamar sebelum menambahkan kamar."
             />
           ) : (
-            <div className="grid-2">
+            <div className="rk-grid-auto">
               {roomTypes.map((t) => (
-                <Card compact key={t.id} style={{ gap: 8 }}>
+                <Card key={t.id} className="rk-card--panel">
                   {editingTypeId === t.id ? (
-                    <form className="stack-sm" onSubmit={handleEditTypeSubmit}>
-                      <label className="field">
-                        <span className="field-label">Nama Tipe</span>
+                    <form className="rk-stack-sm" onSubmit={handleEditTypeSubmit}>
+                      <label className="rk-field">
+                        <span className="rk-field-label">Nama tipe</span>
                         <input
-                          className="input"
+                          className="rk-control"
                           required
                           value={editTypeName}
                           onChange={(e) => setEditTypeName(e.target.value)}
                         />
                       </label>
-                      <label className="field">
-                        <span className="field-label">Fasilitas (pisahkan dengan koma)</span>
+                      <label className="rk-field">
+                        <span className="rk-field-label">Fasilitas (pisahkan koma)</span>
                         <input
-                          className="input"
+                          className="rk-control"
                           value={editTypeFacilities}
                           onChange={(e) => setEditTypeFacilities(e.target.value)}
                         />
                       </label>
-                      <label className="field">
-                        <span className="field-label">Deskripsi (Opsional)</span>
+                      <label className="rk-field">
+                        <span className="rk-field-label">Deskripsi (opsional)</span>
                         <textarea
-                          className="textarea"
+                          className="rk-textarea"
                           rows={2}
                           value={editTypeDesc}
                           onChange={(e) => setEditTypeDesc(e.target.value)}
                         />
                       </label>
-                      <div className="row" style={{ gap: 8 }}>
-                        <Button type="submit" variant="primary" size="sm" loading={updateTypeMutation.isPending}>
+                      <div className="rk-grid-2">
+                        <Button type="submit" variant="primary" size="sm" block loading={updateTypeMutation.isPending}>
                           {updateTypeMutation.isPending ? 'Menyimpan...' : 'Simpan'}
                         </Button>
-                        <Button variant="secondary" size="sm" onClick={() => setEditingTypeId(null)}>
+                        <Button variant="secondary" size="sm" block onClick={() => setEditingTypeId(null)}>
                           Batal
                         </Button>
                       </div>
                     </form>
                   ) : (
                     <>
-                      <div className="row-between">
+                      <div className="rk-row">
                         <strong>{t.name}</strong>
-                        <div className="row" style={{ gap: 6 }}>
-                          <span className="badge badge-neutral">{t.roomCount} kamar</span>
-                          <Button variant="secondary" size="sm" onClick={() => openEditType(t)}>
-                            Edit
-                          </Button>
+                        <span className="rk-pill">{t.roomCount} kamar</span>
+                      </div>
+                      {t.description && <p className="text-muted">{t.description}</p>}
+                      {(t.facilities || []).length > 0 && (
+                        <div className="rk-inline" style={{ gap: 6 }}>
+                          {t.facilities.map((f) => (
+                            <span key={f} className="rk-pill">
+                              {f}
+                            </span>
+                          ))}
                         </div>
-                      </div>
-                      {t.description && (
-                        <p className="text-muted" style={{ fontSize: '0.82rem' }}>{t.description}</p>
                       )}
-                      <div className="row" style={{ gap: 6 }}>
-                        {(t.facilities || []).map((f) => (
-                          <span key={f} className="chip">{f}</span>
-                        ))}
-                      </div>
-                      <div className="tabular text-primary" style={{ fontWeight: 700, fontSize: '0.88rem' }}>
-                        {t.rentalPrice ? `${formatIDR(t.rentalPrice.monthlyPrice)} / bulan` : 'Harga belum ditetapkan'}
+                      <div className="rk-row">
+                        <strong className="tabular text-primary">
+                          {t.rentalPrice
+                            ? `${formatIDR(t.rentalPrice.monthlyPrice)} / bulan`
+                            : 'Harga belum ditetapkan'}
+                        </strong>
+                        <Button variant="secondary" size="sm" onClick={() => openEditType(t)}>
+                          Edit
+                        </Button>
                       </div>
                     </>
                   )}
