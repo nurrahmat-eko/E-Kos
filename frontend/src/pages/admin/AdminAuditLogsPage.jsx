@@ -44,22 +44,13 @@ export function AdminAuditLogsPage() {
   const logs = data?.items ?? [];
 
   return (
-    <div className="stack-lg">
-      <div className="stack-xs">
-        <h1 className="rk-h2" style={{ fontSize: '1.55rem' }}>
-          Catatan Aktivitas (Audit Log)
-        </h1>
-        <p className="text-muted">
-          Catatan tersimpan permanen tanpa dapat diubah atau dihapus, lengkap dengan waktu WIB dan pelaku aksi.
-        </p>
-      </div>
-
-      <Card compact>
-        <div className="grid-4" style={{ alignItems: 'end' }}>
-          <label className="field">
-            <span className="field-label">Entitas</span>
+    <div className="rk-stack">
+      <Card className="rk-card--panel" style={{ gap: 10 }}>
+        <div className="rk-grid-auto">
+          <label className="rk-field">
+            <span className="rk-field-label">Entitas</span>
             <select
-              className="select"
+              className="rk-select"
               value={entityType}
               onChange={(e) => {
                 setEntityType(e.target.value);
@@ -80,11 +71,11 @@ export function AdminAuditLogsPage() {
               <option value="Complaint">Complaint</option>
             </select>
           </label>
-          <label className="field">
-            <span className="field-label">Aksi</span>
+          <label className="rk-field">
+            <span className="rk-field-label">Aksi</span>
             <input
               type="search"
-              className="input"
+              className="rk-control"
               placeholder="Contoh: PAYMENT_APPROVED"
               value={action}
               onChange={(e) => {
@@ -93,11 +84,11 @@ export function AdminAuditLogsPage() {
               }}
             />
           </label>
-          <label className="field">
-            <span className="field-label">Dari Tanggal</span>
+          <label className="rk-field">
+            <span className="rk-field-label">Dari</span>
             <input
               type="date"
-              className="input"
+              className="rk-control"
               value={dateFrom}
               onChange={(e) => {
                 setDateFrom(e.target.value);
@@ -105,11 +96,11 @@ export function AdminAuditLogsPage() {
               }}
             />
           </label>
-          <label className="field">
-            <span className="field-label">Sampai Tanggal</span>
+          <label className="rk-field">
+            <span className="rk-field-label">Sampai</span>
             <input
               type="date"
-              className="input"
+              className="rk-control"
               value={dateTo}
               onChange={(e) => {
                 setDateTo(e.target.value);
@@ -117,61 +108,47 @@ export function AdminAuditLogsPage() {
               }}
             />
           </label>
-          <div>
-            <Button variant="secondary" size="sm" onClick={handleResetFilters}>
-              Reset Filter
-            </Button>
-          </div>
         </div>
+        <Button variant="secondary" size="sm" block onClick={handleResetFilters}>
+          Reset filter
+        </Button>
       </Card>
 
       {isLoading ? (
         <Skeleton rows={3} mediaHeight={80} />
       ) : isError ? (
-        <ErrorState
-          message={extractApiError(error).message}
-          onRetry={() => refetch()}
-        />
+        <ErrorState message={extractApiError(error).message} onRetry={() => refetch()} />
       ) : logs.length === 0 ? (
         <EmptyState
           title="Belum ada catatan audit"
           description="Tidak ada aktivitas tercatat pada filter ini."
         />
       ) : (
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Waktu (WIB)</th>
-                <th>Pelaku</th>
-                <th>Aksi</th>
-                <th>Entitas</th>
-                <th>Metadata</th>
-              </tr>
-            </thead>
-            <tbody>
-              {logs.map((log) => (
-                <tr key={log.id}>
-                  <td className="tabular" style={{ whiteSpace: 'nowrap' }}>
-                    {formatDateTimeWIB(log.createdAt)}
-                  </td>
-                  <td>
-                    <span className={`badge ${log.actor ? 'badge-neutral' : 'badge-info'}`}>
-                      {log.actor?.name || 'SYSTEM'}
-                    </span>
-                  </td>
-                  <td className="font-mono" style={{ fontSize: '0.78rem' }}>{log.action}</td>
-                  <td>{log.entityType}</td>
-                  <td
-                    className="font-mono text-muted"
-                    style={{ fontSize: '0.75rem', maxWidth: 320, overflowWrap: 'anywhere' }}
-                  >
-                    {log.metadata ? JSON.stringify(log.metadata) : '—'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="rk-grid-auto">
+          {logs.map((log) => (
+            <Card key={log.id} className="rk-card--panel">
+              <div className="rk-row">
+                <strong className="font-mono" style={{ fontSize: '0.8125rem', overflowWrap: 'anywhere' }}>
+                  {log.action}
+                </strong>
+                <span className={`rk-pill ${log.actor ? '' : 'rk-pill--info'}`}>
+                  {log.actor?.name || 'SYSTEM'}
+                </span>
+              </div>
+              <div className="rk-row" style={{ fontSize: '0.75rem' }}>
+                <span className="text-muted">{log.entityType}</span>
+                <span className="text-muted tabular">{formatDateTimeWIB(log.createdAt)}</span>
+              </div>
+              {log.metadata && (
+                <div
+                  className="rk-subcard font-mono text-muted"
+                  style={{ fontSize: '0.72rem', overflowWrap: 'anywhere' }}
+                >
+                  {JSON.stringify(log.metadata)}
+                </div>
+              )}
+            </Card>
+          ))}
         </div>
       )}
 

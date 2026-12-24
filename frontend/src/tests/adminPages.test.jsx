@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { Route, Routes, MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AuthContext } from '@/context/AuthContext';
+import { AdminLayout } from '@/components/layout/AdminLayout';
+import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
 import { AdminReportsPage } from '@/pages/admin/AdminReportsPage';
 import { AdminHouseRulesPage } from '@/pages/admin/AdminHouseRulesPage';
 import { AdminRoomsPage } from '@/pages/admin/AdminRoomsPage';
@@ -10,7 +13,7 @@ import { AdminRefundsPage } from '@/pages/admin/AdminRefundsPage';
 import * as dashboardApi from '@/features/dashboard/dashboard.api';
 import * as roomsApi from '@/features/rooms/rooms.api';
 import * as refundsApi from '@/features/refunds/refunds.api';
-import { REFUND_STATUS, ROOM_STATUS } from '@/constants/enums';
+import { REFUND_STATUS, ROOM_STATUS, USER_ROLE } from '@/constants/enums';
 
 afterEach(() => {
   cleanup();
@@ -107,5 +110,60 @@ describe('Halaman Portal Admin (Tahap 4)', () => {
 
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect(screen.getByText('Setujui Pengajuan Refund?')).toBeTruthy();
+  });
+
+  it('AdminLayout & AdminDashboardPage merender shell A-Dashboard dan panel A-Menu', async () => {
+    vi.spyOn(dashboardApi, 'getAdminDashboard').mockResolvedValueOnce({
+      activeTenants: 4,
+      rooms: { AVAILABLE: 3, OCCUPIED: 8, LOCKED: 1, MAINTENANCE: 0, lockedRooms: [] },
+      identityQueue: { pendingVerification: 2, needsRevision: 0, overdueReview: 1 },
+      paymentQueue: { total: 3, overdueReview: 1 },
+      refundQueue: { total: 1, overdueReview: 0 },
+      complaints: { unresolved: 2, submitted: 1, inProgress: 1 },
+      bills: { unpaid: 1, overdue: 0 },
+      transactionSummary: { period: 'Desember 2026', approvedAmount: 13680000, byType: {} },
+      roomsAwaitingAction: [],
+      leasesEndingSoon: [],
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AuthContext.Provider
+          value={{
+            user: { id: 'a1', name: 'Admin Kos', email: 'admin@ekos.local', role: USER_ROLE.ADMIN },
+            isAuthenticated: true,
+            isLoading: false,
+            logout: vi.fn(),
+          }}
+        >
+          <MemoryRouter initialEntries={['/admin']}>
+            <Routes>
+              <Route element={<AdminLayout />}>
+                <Route path="/admin" element={<AdminDashboardPage />} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </AuthContext.Provider>
+      </QueryClientProvider>
+    );
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Hari ini' })).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getByText('Menunggu verifikasi')).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Buka antrean' })).toBeTruthy();
+      expect(screen.getByText('kamar tersedia')).toBeTruthy();
+      expect(screen.getByText('Pemasukan bulan ini (simulasi)')).toBeTruthy();
+    });
+
+    const bottomNav = screen.getByRole('navigation', { name: 'Navigasi bawah admin' });
+    expect(bottomNav.textContent).toContain('Ringkas');
+    expect(bottomNav.textContent).toContain('Verifikasi');
+    expect(bottomNav.textContent).toContain('Kamar');
+    expect(bottomNav.textContent).toContain('Menu');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Buka Laporan & Ekspor' })).toBeTruthy();
   });
 });
