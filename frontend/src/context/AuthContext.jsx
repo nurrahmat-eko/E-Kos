@@ -44,10 +44,15 @@ export function AuthProvider({ children, onClearCache }) {
   const [sessionNotice, setSessionNotice] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const clearCacheRef = useRef(onClearCache);
+  const wasAuthenticatedRef = useRef(false);
 
   useEffect(() => {
     clearCacheRef.current = onClearCache;
   }, [onClearCache]);
+
+  useEffect(() => {
+    wasAuthenticatedRef.current = session.isAuthenticated;
+  }, [session.isAuthenticated]);
 
   const clearSession = useCallback(() => {
     setSession(INITIAL_SESSION);
@@ -85,6 +90,9 @@ export function AuthProvider({ children, onClearCache }) {
           error?.response?.data?.error?.message ||
             'Akun Anda sedang dinonaktifkan. Silakan hubungi admin.'
         );
+        clearCacheRef.current?.();
+      } else if (status === 401 && wasAuthenticatedRef.current) {
+        clearCacheRef.current?.();
       }
 
       clearSession();

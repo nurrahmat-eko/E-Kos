@@ -225,7 +225,7 @@ describe('Halaman Portal Penyewa (Tahap 3)', () => {
       history: [],
     });
     vi.spyOn(complaintsApi, 'listMyComplaints').mockResolvedValueOnce({
-      items: [{ id: 'c1', status: 'IN_PROGRESS' }],
+      items: [{ id: 'c1', status: 'SUBMITTED' }],
       meta: null,
     });
 
@@ -276,6 +276,7 @@ describe('Halaman Portal Penyewa (Tahap 3)', () => {
       expect(screen.getByText('Perlu dibayar')).toBeTruthy();
       expect(screen.getByRole('link', { name: 'Bayar tagihan' })).toBeTruthy();
       expect(screen.getByText('pengaduan diproses')).toBeTruthy();
+      expect(screen.getByRole('link', { name: /1\s*pengaduan diproses/i })).toBeTruthy();
       expect(screen.getByText('Aturan')).toBeTruthy();
       expect(screen.getByText('Pembayaran disetujui')).toBeTruthy();
     });

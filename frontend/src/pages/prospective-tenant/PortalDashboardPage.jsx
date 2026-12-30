@@ -75,7 +75,7 @@ export function PortalDashboardPage() {
 
   const openComplaintsCount = (complaintsQuery.data?.items ?? []).filter(
     (item) =>
-      item.status === COMPLAINT_STATUS.OPEN || item.status === COMPLAINT_STATUS.IN_PROGRESS
+      item.status === COMPLAINT_STATUS.SUBMITTED || item.status === COMPLAINT_STATUS.IN_PROGRESS
   ).length;
 
   const daysLeft = activeLease ? getDaysRemaining(activeLease.endDate) : 0;

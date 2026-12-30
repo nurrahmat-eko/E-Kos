@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthContext } from '@/context/AuthContext';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
+import { AdminPricingPage } from '@/pages/admin/AdminPricingPage';
 import { AdminReportsPage } from '@/pages/admin/AdminReportsPage';
 import { AdminHouseRulesPage } from '@/pages/admin/AdminHouseRulesPage';
 import { AdminRoomsPage } from '@/pages/admin/AdminRoomsPage';
@@ -165,5 +166,40 @@ describe('Halaman Portal Admin (Tahap 4)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Buka Laporan & Ekspor' })).toBeTruthy();
+  });
+
+  it('AdminPricingPage menerima nominal bulat Rupiah tanpa error stepMismatch HTML5', async () => {
+    vi.spyOn(roomsApi, 'listAdminRoomTypes').mockResolvedValueOnce({
+      items: [
+        { id: 't1', name: 'Standar', rentalPrice: { monthlyPrice: 1200000 } },
+        { id: 't2', name: 'Premium', rentalPrice: { monthlyPrice: 1600000 } },
+      ],
+      meta: null,
+    });
+    vi.spyOn(roomsApi, 'listPublicRooms').mockResolvedValueOnce({
+      items: [
+        {
+          id: 'r1',
+          discounts: [
+            { durationMonths: 6, discountPercent: 5 },
+            { durationMonths: 12, discountPercent: 10 },
+          ],
+        },
+      ],
+      meta: null,
+    });
+
+    renderAdmin(<AdminPricingPage />);
+
+    const standarInput = await screen.findByLabelText('Standar / bulan');
+    const premiumInput = await screen.findByLabelText('Premium / bulan');
+
+    await waitFor(() => {
+      expect(standarInput.value).toBe('1200000');
+      expect(premiumInput.value).toBe('1600000');
+    });
+
+    expect(standarInput.checkValidity()).toBe(true);
+    expect(premiumInput.checkValidity()).toBe(true);
   });
 });
