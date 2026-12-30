@@ -29,13 +29,15 @@ apiClient.interceptors.response.use(
     const message = error?.response?.data?.error?.message;
     const url = error?.config?.url || '';
 
-    // Jangan anggap gagal login (/auth/login) sebagai sesi kadaluarsa global
-    const isAuthCredentialCall =
-      url.includes('/auth/login') || url.includes('/auth/register');
+    // Jangan anggap gagal login atau cek sesi awal (/auth/me) sebagai sesi kadaluarsa global
+    const isAuthCredentialOrBootstrapCall =
+      url.includes('/auth/login') ||
+      url.includes('/auth/register') ||
+      url.includes('/auth/me');
 
-    if (status === 401 && !isAuthCredentialCall && authEventHandlers.onUnauthorized) {
+    if (status === 401 && !isAuthCredentialOrBootstrapCall && authEventHandlers.onUnauthorized) {
       authEventHandlers.onUnauthorized(message);
-    } else if (status === 403 && code === 'ACCOUNT_INACTIVE' && !isAuthCredentialCall) {
+    } else if (status === 403 && code === 'ACCOUNT_INACTIVE' && !isAuthCredentialOrBootstrapCall) {
       if (authEventHandlers.onAccountInactive) {
         authEventHandlers.onAccountInactive(message);
       } else if (authEventHandlers.onUnauthorized) {

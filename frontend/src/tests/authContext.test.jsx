@@ -47,6 +47,36 @@ describe('AuthContext alignment dengan backend /api/v1/auth', () => {
     expect(mapped.activeLease.roomNumber).toBe('A-101');
   });
 
+  it('tidak membersihkan cache query saat GET /auth/me awal mengembalikan 401 untuk guest', async () => {
+    const clearCache = vi.fn();
+    vi.spyOn(apiClient, 'get').mockRejectedValueOnce({
+      response: { status: 401, data: { error: { code: 'UNAUTHORIZED', message: 'Belum login' } } },
+      config: { url: '/auth/me' },
+    });
+
+    render(
+      <AuthProvider onClearCache={clearCache}>
+        <AuthProbe />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('loading').textContent).toBe('false');
+    });
+
+    expect(screen.getByTestId('authenticated').textContent).toBe('false');
+    expect(clearCache).not.toHaveBeenCalled();
+
+    const rejectionHandler = apiClient.interceptors.response.handlers[0].rejected;
+    await act(async () => {
+      await rejectionHandler({
+        response: { status: 401, data: { error: { code: 'UNAUTHORIZED', message: 'Expired' } } },
+        config: { url: '/auth/me' },
+      }).catch(() => {});
+    });
+    expect(clearCache).not.toHaveBeenCalled();
+  });
+
   it('tidak lagi mengekspos enterPreviewSession atau data pratinjau dev', async () => {
     vi.spyOn(apiClient, 'get').mockRejectedValueOnce({ response: { status: 401 } });
 

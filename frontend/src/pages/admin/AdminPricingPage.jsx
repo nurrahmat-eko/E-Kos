@@ -128,7 +128,7 @@ export function AdminPricingPage() {
                   <input
                     type="number"
                     min={1}
-                    step={50000}
+                    step={1}
                     className="rk-control tabular"
                     value={priceInputs[t.id] ?? ''}
                     onChange={(e) =>
