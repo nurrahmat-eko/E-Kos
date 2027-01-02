@@ -2,10 +2,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthContext } from '@/context/AuthContext';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 import { RoleRoute } from '@/routes/RoleRoute';
 import { GuestRoute } from '@/routes/GuestRoute';
+import { AppRoutes } from '@/routes';
 import { IDENTITY_STATUS, USER_ROLE } from '@/constants/enums';
 import { ROUTES } from '@/routes/routePaths';
 
@@ -129,5 +131,61 @@ describe('Route Guards (ProtectedRoute, RoleRoute, GuestRoute)', () => {
       </>
     );
     expect(screen.getByText('Admin Dashboard')).toBeTruthy();
+  });
+
+  it('rute /account melindungi guest & mustChangePassword, serta alias /akun redirect ke /account', () => {
+    const renderApp = (authValue, initialEntry) => {
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      return render(
+        <QueryClientProvider client={qc}>
+          <AuthContext.Provider
+            value={{
+              user: null,
+              isAuthenticated: false,
+              isActiveTenant: false,
+              identityStatus: IDENTITY_STATUS.NOT_UPLOADED,
+              activeLease: null,
+              unreadNotificationsCount: 0,
+              mustChangePassword: false,
+              isLoading: false,
+              logout: () => {},
+              clearSessionNotice: () => {},
+              ...authValue,
+            }}
+          >
+            <MemoryRouter initialEntries={[initialEntry]}>
+              <AppRoutes />
+            </MemoryRouter>
+          </AuthContext.Provider>
+        </QueryClientProvider>
+      );
+    };
+
+    // Guest membuka /account -> diarahkan ke /login
+    renderApp({ user: null, isAuthenticated: false }, ROUTES.ACCOUNT);
+    expect(screen.getByRole('heading', { level: 1, name: 'Sudah pulang?' })).toBeTruthy();
+    cleanup();
+
+    // User wajib ganti password membuka /account -> diarahkan ke /change-password
+    renderApp(
+      {
+        user: { id: 'u1', name: 'Budi', role: USER_ROLE.USER, mustChangePassword: true },
+        isAuthenticated: true,
+        mustChangePassword: true,
+      },
+      ROUTES.ACCOUNT
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Password baru.' })).toBeTruthy();
+    cleanup();
+
+    // Alias /akun saat login -> diarahkan ke /account dan merender AccountPage
+    renderApp(
+      {
+        user: { id: 'u1', name: 'Budi Santoso', email: 'budi@ekos.local', role: USER_ROLE.USER },
+        isAuthenticated: true,
+      },
+      '/akun'
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Akun saya' })).toBeTruthy();
   });
 });

@@ -327,7 +327,8 @@ describe('Halaman Portal Penyewa (Tahap 3)', () => {
     expect(bottomNav.textContent).toContain('Beranda');
     expect(bottomNav.textContent).toContain('Identitas');
     expect(bottomNav.textContent).toContain('Transaksi');
-    expect(bottomNav.textContent).toContain('Kamar');
+    expect(bottomNav.textContent).toContain('Sewa');
+    expect(bottomNav.textContent).not.toContain('Kamar');
     expect(bottomNav.textContent).not.toContain('Lapor');
   });
 });
