@@ -1,26 +1,30 @@
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ROUTES } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
-import { USER_ROLE } from '@/constants/enums';
 
 export function BottomNav() {
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const { pathname } = useLocation();
 
-  const accountPath = !user
-    ? ROUTES.LOGIN
-    : user.role === USER_ROLE.ADMIN
-      ? ROUTES.ADMIN_DASHBOARD
-      : ROUTES.PORTAL_DASHBOARD;
+  const isAuthPage = pathname === ROUTES.LOGIN || pathname === ROUTES.REGISTER;
+  const isAccountPage = pathname === ROUTES.ACCOUNT;
 
-  const isAuthActive =
-    !user && (pathname === ROUTES.LOGIN || pathname === ROUTES.REGISTER);
+  // Saat belum login (atau masih memuat sesi), arahkan ke /login dengan label jelas "Masuk".
+  // Saat sudah login, arahkan ke halaman dedikasi /account dengan label "Akun".
+  const accountItem = user
+    ? { to: ROUTES.ACCOUNT, label: 'Akun', forceActive: isAccountPage }
+    : {
+        to: isLoading ? pathname : ROUTES.LOGIN,
+        label: 'Masuk',
+        forceActive: isAuthPage,
+        suppressActive: Boolean(isLoading) && !isAuthPage,
+      };
 
   const items = [
     { to: ROUTES.HOME, label: 'Beranda', end: true },
     { to: ROUTES.ROOMS, label: 'Kamar' },
     { to: ROUTES.HOUSE_RULES, label: 'Aturan' },
-    { to: accountPath, label: 'Akun', forceActive: isAuthActive },
+    accountItem,
   ];
 
   return (
@@ -33,6 +37,15 @@ export function BottomNav() {
               to={item.to}
               aria-current="page"
               className="rk-bottom-nav-item is-active"
+            >
+              {item.label}
+            </Link>
+          ) : item.suppressActive ? (
+            <Link
+              key={item.label}
+              to={item.to}
+              aria-busy="true"
+              className="rk-bottom-nav-item"
             >
               {item.label}
             </Link>

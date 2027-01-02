@@ -9,6 +9,7 @@ export const ROUTES = {
   LOGIN: '/login',
   REGISTER: '/register',
   CHANGE_PASSWORD: '/change-password',
+  ACCOUNT: '/account',
 
   // Portal Pengguna (Calon Penyewa & Penyewa)
   PORTAL_DASHBOARD: '/portal',

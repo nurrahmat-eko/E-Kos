@@ -148,14 +148,15 @@ export function PortalLayout() {
           active: isPathMatch(pathname, [ROUTES.PORTAL_PAYMENTS, ROUTES.PORTAL_BILLS]),
         },
         {
-          to: ROUTES.ROOMS,
-          label: 'Kamar',
-          active: isPathMatch(pathname, [ROUTES.ROOMS, '/portal/checkout']),
+          to: ROUTES.PORTAL_LEASE,
+          label: 'Sewa',
+          active: isPathMatch(pathname, [ROUTES.PORTAL_LEASE, '/portal/checkout']),
         },
       ];
 
   const accountLinks = isActiveTenant
     ? [
+        { to: ROUTES.ACCOUNT, label: 'Ringkasan Akun' },
         { to: ROUTES.PORTAL_IDENTITY, label: 'Verifikasi Identitas' },
         { to: ROUTES.PORTAL_PAYMENTS, label: 'Riwayat Pembayaran' },
         { to: ROUTES.PORTAL_REFUNDS, label: 'Pengajuan Refund' },
@@ -163,6 +164,7 @@ export function PortalLayout() {
         { to: ROUTES.HOUSE_RULES, label: 'Peraturan Kos' },
       ]
     : [
+        { to: ROUTES.ACCOUNT, label: 'Ringkasan Akun' },
         { to: ROUTES.PORTAL_IDENTITY, label: 'Verifikasi Identitas' },
         { to: ROUTES.PORTAL_LEASE, label: 'Riwayat Sewa' },
         { to: ROUTES.PORTAL_PAYMENTS, label: 'Riwayat Pembayaran' },

@@ -15,10 +15,11 @@ import { RoomCatalogPage } from '@/pages/public/RoomCatalogPage';
 import { RoomDetailPage } from '@/pages/public/RoomDetailPage';
 import { HouseRulesPage } from '@/pages/public/HouseRulesPage';
 
-// Auth
+// Auth & Akun
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { ChangePasswordPage } from '@/pages/auth/ChangePasswordPage';
+import { AccountPage } from '@/pages/account/AccountPage';
 
 // Portal Pengguna
 import { PortalDashboardPage } from '@/pages/prospective-tenant/PortalDashboardPage';
@@ -60,6 +61,9 @@ export function AppRoutes() {
         <Route element={<GuestRoute />}>
           <Route path={ROUTES.LOGIN} element={<LoginPage />} />
           <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
+        </Route>
+        <Route element={<ProtectedRoute />}>
+          <Route path={ROUTES.ACCOUNT} element={<AccountPage />} />
         </Route>
       </Route>
 
@@ -126,6 +130,7 @@ export function AppRoutes() {
         </Route>
       </Route>
 
+      <Route path="/akun" element={<Navigate to={ROUTES.ACCOUNT} replace />} />
       <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
     </Routes>
   );
