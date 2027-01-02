@@ -26,7 +26,7 @@ export function HouseRulesPage() {
 
   return (
     <>
-      <div className="rk-top-bar">
+      <div className="rk-top-bar rk-top-bar--mobile-only">
         <span className="rk-brand-title">e·kos</span>
         <span className="rk-brand-kos">{KOS_PROFILE.name}</span>
       </div>
@@ -59,11 +59,13 @@ export function HouseRulesPage() {
           </p>
 
           {sections.length >= 2 && activeSection ? (
-            <>
-              <Card variant="dark" style={{ minHeight: 150 }} aria-live="polite">
-                <h2 className="rk-h2">{activeSection.title}</h2>
-                <p style={{ whiteSpace: 'pre-line' }}>{activeSection.body}</p>
-              </Card>
+            <div className="rk-rules-layout">
+              <div className="rk-rules-reader">
+                <Card variant="dark" style={{ minHeight: 150 }} aria-live="polite">
+                  <h2 className="rk-h2">{activeSection.title}</h2>
+                  <p style={{ whiteSpace: 'pre-line' }}>{activeSection.body}</p>
+                </Card>
+              </div>
 
               <div className="rk-notes-grid" role="group" aria-label="Daftar bagian peraturan">
                 {sections.map((section, idx) => {
@@ -85,9 +87,9 @@ export function HouseRulesPage() {
                   );
                 })}
               </div>
-            </>
+            </div>
           ) : (
-            <Card variant="dark">
+            <Card variant="dark" style={{ maxWidth: 720, width: '100%', margin: '0 auto' }}>
               <h2 className="rk-h2">Peraturan Kos</h2>
               <p style={{ whiteSpace: 'pre-line' }}>{rule.content}</p>
             </Card>

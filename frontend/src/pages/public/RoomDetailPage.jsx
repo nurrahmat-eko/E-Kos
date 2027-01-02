@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getPublicRoom } from '@/features/rooms/rooms.api';
 import { resolvePublicFileUrl } from '@/services/fileService';
-import { RENTAL_DURATIONS, STATUS_META } from '@/constants/enums';
+import { RENTAL_DURATIONS, STATUS_META, USER_ROLE } from '@/constants/enums';
 import {
   calculateEffectiveMonthlyPrice,
   calculateTotalRent,
@@ -103,6 +103,24 @@ export function RoomDetailPage() {
 
   return (
     <>
+      {user && (
+        <div className="rk-mobile-only">
+          <Button
+            variant="secondary"
+            size="sm"
+            to={
+              user.role === USER_ROLE.ADMIN
+                ? ROUTES.ADMIN_DASHBOARD
+                : ROUTES.PORTAL_DASHBOARD
+            }
+          >
+            {user.role === USER_ROLE.ADMIN
+              ? '‹ Kembali ke Admin'
+              : '‹ Kembali ke Portal'}
+          </Button>
+        </div>
+      )}
+
       <div className="rk-top-bar">
         <Button variant="surface" size="sm" to={ROUTES.ROOMS}>
           ‹ Rak kunci
@@ -110,127 +128,133 @@ export function RoomDetailPage() {
         <strong style={{ fontSize: 'var(--text-body)' }}>{statusLabel}</strong>
       </div>
 
-      <ArchImage
-        variant="hero"
-        height={300}
-        src={resolvePublicFileUrl(photos[activePhotoIdx])}
-        alt={`Foto kamar ${room.roomNumber}`}
-        fallbackLabel={`Kamar ${room.roomNumber}`}
-      />
+      <div className="rk-detail-layout">
+        <div className="rk-detail-media">
+          <ArchImage
+            variant="hero"
+            height={300}
+            src={resolvePublicFileUrl(photos[activePhotoIdx])}
+            alt={`Foto kamar ${room.roomNumber}`}
+            fallbackLabel={`Kamar ${room.roomNumber}`}
+          />
 
-      {photos.length > 1 && (
-        <div className="rk-g3" role="group" aria-label="Galeri foto kamar">
-          {photos.slice(0, 6).map((photo, idx) => (
-            <button
-              key={photo}
-              type="button"
-              aria-pressed={idx === activePhotoIdx}
-              aria-label={`Lihat foto ${idx + 1}`}
-              className={`rk-thumb-btn ${idx === activePhotoIdx ? 'is-active' : ''}`}
-              onClick={() => setActivePhotoIdx(idx)}
-            >
-              <ArchImage
-                variant="thumb"
-                height={70}
-                src={resolvePublicFileUrl(photo)}
-                alt={`Foto ${idx + 1} kamar ${room.roomNumber}`}
-                fallbackLabel={`Foto ${idx + 1}`}
-              />
-            </button>
-          ))}
+          {photos.length > 1 && (
+            <div className="rk-g3" role="group" aria-label="Galeri foto kamar">
+              {photos.slice(0, 6).map((photo, idx) => (
+                <button
+                  key={photo}
+                  type="button"
+                  aria-pressed={idx === activePhotoIdx}
+                  aria-label={`Lihat foto ${idx + 1}`}
+                  className={`rk-thumb-btn ${idx === activePhotoIdx ? 'is-active' : ''}`}
+                  onClick={() => setActivePhotoIdx(idx)}
+                >
+                  <ArchImage
+                    variant="thumb"
+                    height={70}
+                    src={resolvePublicFileUrl(photo)}
+                    alt={`Foto ${idx + 1} kamar ${room.roomNumber}`}
+                    fallbackLabel={`Foto ${idx + 1}`}
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-      )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <h1 className="rk-h1">Kamar {room.roomNumber}</h1>
-        {metaParts.length > 0 && <p>{metaParts.join(' · ')}</p>}
-        {description && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <p className={!descExpanded && isLongDesc ? 'rk-desc-clamp' : undefined}>
-              {description}
-            </p>
-            {isLongDesc && (
-              <button
-                type="button"
-                onClick={() => setDescExpanded((v) => !v)}
-                style={{
-                  alignSelf: 'flex-start',
-                  background: 'transparent',
-                  border: 0,
-                  padding: '8px 0',
-                  minHeight: 44,
-                  fontWeight: 600,
-                  color: 'var(--color-primary)',
-                  cursor: 'pointer',
-                  textDecoration: 'underline',
-                }}
-              >
-                {descExpanded ? 'Sembunyikan' : 'Selengkapnya'}
-              </button>
+        <div className="rk-detail-info">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <h1 className="rk-h1">Kamar {room.roomNumber}</h1>
+            {metaParts.length > 0 && <p>{metaParts.join(' · ')}</p>}
+            {description && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <p className={!descExpanded && isLongDesc ? 'rk-desc-clamp' : undefined}>
+                  {description}
+                </p>
+                {isLongDesc && (
+                  <button
+                    type="button"
+                    onClick={() => setDescExpanded((v) => !v)}
+                    style={{
+                      alignSelf: 'flex-start',
+                      background: 'transparent',
+                      border: 0,
+                      padding: '8px 0',
+                      minHeight: 44,
+                      fontWeight: 600,
+                      color: 'var(--color-primary)',
+                      cursor: 'pointer',
+                      textDecoration: 'underline',
+                    }}
+                  >
+                    {descExpanded ? 'Sembunyikan' : 'Selengkapnya'}
+                  </button>
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
 
-      {hasPrice && (
-        <>
-          <h2 className="rk-h2">Bandingkan lama sewa</h2>
+          {hasPrice && (
+            <>
+              <h2 className="rk-h2">Bandingkan lama sewa</h2>
 
-          <div
-            className="rk-g3"
-            style={{ alignItems: 'stretch' }}
-            role="group"
-            aria-label="Pilih lama sewa"
+              <div
+                className="rk-g3"
+                style={{ alignItems: 'stretch' }}
+                role="group"
+                aria-label="Pilih lama sewa"
+              >
+                {RENTAL_DURATIONS.map((months) => {
+                  const isSelected = duration === months;
+                  const perMonth = calculateEffectiveMonthlyPrice(
+                    room.monthlyPrice,
+                    months,
+                    discountMap[months] || 0
+                  );
+                  return (
+                    <button
+                      key={months}
+                      type="button"
+                      aria-pressed={isSelected}
+                      className={`rk-dur-btn ${isSelected ? 'is-active' : ''}`}
+                      onClick={() => setDuration(months)}
+                    >
+                      <span>{months} bulan</span>
+                      <span className="rk-dur-price tabular">{formatIDR(perMonth)}</span>
+                      <span className="rk-dur-sub">per bulan</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="rk-top-bar">
+                <span>Total dibayar</span>
+                <h2 className="rk-h2 tabular">{formatIDR(pricing.total)}</h2>
+              </div>
+
+              <p>
+                {pricing.discountPercent > 0
+                  ? `Hemat ${formatIDR(pricing.discountAmount)} (diskon ${pricing.discountPercent}%)`
+                  : 'Tanpa diskon'}
+              </p>
+
+              <p className="text-muted" style={{ fontSize: 'var(--text-small)' }}>
+                Harga per bulan hanya informasi; total dibayar yang mengikat.
+              </p>
+            </>
+          )}
+
+          <Button
+            variant={rentAction.variant}
+            size="cta"
+            block
+            to={rentAction.to}
+            disabled={rentAction.disabled}
           >
-            {RENTAL_DURATIONS.map((months) => {
-              const isSelected = duration === months;
-              const perMonth = calculateEffectiveMonthlyPrice(
-                room.monthlyPrice,
-                months,
-                discountMap[months] || 0
-              );
-              return (
-                <button
-                  key={months}
-                  type="button"
-                  aria-pressed={isSelected}
-                  className={`rk-dur-btn ${isSelected ? 'is-active' : ''}`}
-                  onClick={() => setDuration(months)}
-                >
-                  <span>{months} bulan</span>
-                  <span className="rk-dur-price tabular">{formatIDR(perMonth)}</span>
-                  <span className="rk-dur-sub">per bulan</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="rk-top-bar">
-            <span>Total dibayar</span>
-            <h2 className="rk-h2 tabular">{formatIDR(pricing.total)}</h2>
-          </div>
-
-          <p>
-            {pricing.discountPercent > 0
-              ? `Hemat ${formatIDR(pricing.discountAmount)} (diskon ${pricing.discountPercent}%)`
-              : 'Tanpa diskon'}
-          </p>
-
-          <p className="text-muted" style={{ fontSize: 'var(--text-small)' }}>
-            Harga per bulan hanya informasi; total dibayar yang mengikat.
-          </p>
-        </>
-      )}
-
-      <Button
-        variant={rentAction.variant}
-        size="cta"
-        block
-        to={rentAction.to}
-        disabled={rentAction.disabled}
-      >
-        {rentAction.label}
-      </Button>
+            {rentAction.label}
+          </Button>
+        </div>
+      </div>
     </>
   );
 }

@@ -42,7 +42,7 @@ export function RegisterPage() {
   };
 
   return (
-    <>
+    <div className="rk-auth-card-wrap">
       <div className="rk-auth-hero">
         <h1 className="rk-h1">Kunci pertamamu.</h1>
         <p>Daftar, lalu verifikasi identitas.</p>
@@ -105,6 +105,6 @@ export function RegisterPage() {
           {isSubmitting ? 'Mendaftarkan...' : 'Buat akun'}
         </Button>
       </form>
-    </>
+    </div>
   );
 }

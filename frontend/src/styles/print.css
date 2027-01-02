@@ -5,6 +5,8 @@
   .rk-app-nav-wrap,
   .rk-account-backdrop,
   .rk-account-sheet,
+  .rk-public-header,
+  .rk-public-footer,
   .rk-bottom-nav-wrap,
   .rk-bottom-nav {
     display: none !important;

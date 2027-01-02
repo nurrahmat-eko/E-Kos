@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { listPublicRooms } from '@/features/rooms/rooms.api';
 import { KOS_PROFILE } from '@/constants/kosProfile';
-import { ROOM_STATUS, STATUS_META } from '@/constants/enums';
+import { ROOM_STATUS, STATUS_META, USER_ROLE } from '@/constants/enums';
+import { ROUTES } from '@/routes/routePaths';
+import { useAuth } from '@/hooks/useAuth';
 import { formatIDR } from '@/utils/currency.util';
 import { extractApiError } from '@/utils/error.util';
 import { Button } from '@/components/ui/Button';
@@ -13,6 +15,7 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 
 export function RoomCatalogPage() {
+  const { user } = useAuth();
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [selectedRoomId, setSelectedRoomId] = useState(null);
 
@@ -31,32 +34,52 @@ export function RoomCatalogPage() {
 
   return (
     <>
-      <div className="rk-top-bar">
+      <div className="rk-top-bar rk-top-bar--mobile-only">
         <span className="rk-brand-title">e·kos</span>
         <span className="rk-brand-kos">{KOS_PROFILE.name}</span>
       </div>
 
-      <h1 className="rk-h1">
-        Ambil satu
-        <br />
-        kunci.
-      </h1>
+      {user && (
+        <div className="rk-mobile-only">
+          <Button
+            variant="secondary"
+            size="sm"
+            to={
+              user.role === USER_ROLE.ADMIN
+                ? ROUTES.ADMIN_DASHBOARD
+                : ROUTES.PORTAL_DASHBOARD
+            }
+          >
+            {user.role === USER_ROLE.ADMIN
+              ? '‹ Kembali ke Admin'
+              : '‹ Kembali ke Portal'}
+          </Button>
+        </div>
+      )}
 
-      <div className="row" style={{ gap: 10 }}>
-        <Button
-          variant={!onlyAvailable ? 'selected' : 'surface'}
-          ariaPressed={!onlyAvailable}
-          onClick={() => setOnlyAvailable(false)}
-        >
-          Semua
-        </Button>
-        <Button
-          variant={onlyAvailable ? 'selected' : 'surface'}
-          ariaPressed={onlyAvailable}
-          onClick={() => setOnlyAvailable(true)}
-        >
-          Tersedia saja
-        </Button>
+      <div className="rk-catalog-head">
+        <h1 className="rk-h1">
+          Ambil satu
+          <br />
+          kunci.
+        </h1>
+
+        <div className="row" style={{ gap: 10 }}>
+          <Button
+            variant={!onlyAvailable ? 'selected' : 'surface'}
+            ariaPressed={!onlyAvailable}
+            onClick={() => setOnlyAvailable(false)}
+          >
+            Semua
+          </Button>
+          <Button
+            variant={onlyAvailable ? 'selected' : 'surface'}
+            ariaPressed={onlyAvailable}
+            onClick={() => setOnlyAvailable(true)}
+          >
+            Tersedia saja
+          </Button>
+        </div>
       </div>
 
       {isLoading ? (
@@ -79,7 +102,7 @@ export function RoomCatalogPage() {
           actionVariant="secondary"
         />
       ) : (
-        <>
+        <div className="rk-catalog-layout">
           <div className="rk-rack" role="group" aria-label="Rak kunci kamar">
             {visibleRooms.map((room) => {
               const statusLabel = STATUS_META[room.status]?.label || room.status;
@@ -97,21 +120,23 @@ export function RoomCatalogPage() {
           </div>
 
           {selectedRoom && (
-            <BottomSheet
-              title={`Kamar ${selectedRoom.roomNumber}`}
-              statusLabel={STATUS_META[selectedRoom.status]?.label || selectedRoom.status}
-              subtitle={
-                selectedRoom.monthlyPrice
-                  ? `Tipe ${selectedRoom.roomType?.name || 'Kamar'} · ${formatIDR(selectedRoom.monthlyPrice)} / bulan`
-                  : `Tipe ${selectedRoom.roomType?.name || 'Kamar'} · Harga belum ditetapkan`
-              }
-            >
-              <Button variant="primary" block to={`/rooms/${selectedRoom.id}`}>
-                Buka kamar ini →
-              </Button>
-            </BottomSheet>
+            <div className="rk-catalog-summary">
+              <BottomSheet
+                title={`Kamar ${selectedRoom.roomNumber}`}
+                statusLabel={STATUS_META[selectedRoom.status]?.label || selectedRoom.status}
+                subtitle={
+                  selectedRoom.monthlyPrice
+                    ? `Tipe ${selectedRoom.roomType?.name || 'Kamar'} · ${formatIDR(selectedRoom.monthlyPrice)} / bulan`
+                    : `Tipe ${selectedRoom.roomType?.name || 'Kamar'} · Harga belum ditetapkan`
+                }
+              >
+                <Button variant="primary" block to={`/rooms/${selectedRoom.id}`}>
+                  Buka kamar ini →
+                </Button>
+              </BottomSheet>
+            </div>
           )}
-        </>
+        </div>
       )}
     </>
   );

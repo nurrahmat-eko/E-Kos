@@ -53,90 +53,96 @@ export function HomePage() {
 
   return (
     <>
-      <div className="rk-top-bar">
+      <div className="rk-top-bar rk-top-bar--mobile-only">
         <span className="rk-brand-title">e·kos</span>
         <span className="rk-brand-kos">{KOS_PROFILE.name}</span>
       </div>
 
-      <h1 className="rk-h1" style={{ textAlign: 'center', paddingTop: 8 }}>
-        Tiga jendela,
-        <br />
-        satu rumah.
-      </h1>
+      <section className="rk-home-hero" aria-label="Ringkasan E-Kos">
+        <h1 className="rk-h1 rk-home-title" style={{ textAlign: 'center', paddingTop: 8 }}>
+          Tiga jendela,
+          <br />
+          satu rumah.
+        </h1>
 
-      <div className="rk-g3">
-        <ArchImage
-          src="/images/beranda-kamar.png"
-          alt="Suasana kamar kos"
-          fallbackLabel="Foto kamar"
-          height={170}
-        />
-        <ArchImage
-          src="/images/beranda-depan.png"
-          alt="Tampak depan kos"
-          fallbackLabel="Foto depan kos"
-          height={250}
-        />
-        <ArchImage
-          src="/images/beranda-dapur.png"
-          alt="Area dapur bersama"
-          fallbackLabel="Foto dapur"
-          height={200}
-        />
-      </div>
+        <div className="rk-g3 rk-home-photos">
+          <ArchImage
+            src="/images/beranda-kamar.png"
+            alt="Suasana kamar kos"
+            fallbackLabel="Foto kamar"
+            height={170}
+          />
+          <ArchImage
+            src="/images/beranda-depan.png"
+            alt="Tampak depan kos"
+            fallbackLabel="Foto depan kos"
+            height={250}
+          />
+          <ArchImage
+            src="/images/beranda-dapur.png"
+            alt="Area dapur bersama"
+            fallbackLabel="Foto dapur"
+            height={200}
+          />
+        </div>
 
-      <Button variant="primary" size="cta" block to={ROUTES.ROOMS}>
-        {ctaLabel}
-      </Button>
+        <div className="rk-home-cta">
+          <Button variant="primary" size="cta" block to={ROUTES.ROOMS}>
+            {ctaLabel}
+          </Button>
+        </div>
 
-      {isLoading ? (
-        <Skeleton rows={2} mediaHeight={0} />
-      ) : isError ? (
-        <ErrorState
-          message={extractApiError(error).message}
-          onRetry={() => refetch()}
-        />
-      ) : !startingMonthly ? (
-        <EmptyState
-          title="Harga kamar belum tersedia"
-          description="Kamar belum memiliki tarif aktif dari pengelola."
-          actionLabel="Lihat kamar"
-          actionTo={ROUTES.ROOMS}
-        />
-      ) : (
-        <Card
-          variant="dark"
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 12,
-          }}
-        >
-          <div className="stack-xs" style={{ minWidth: 0 }}>
-            <p>Mulai dari</p>
-            <p
-              className="rk-h1 tabular"
+        <div className="rk-home-price">
+          {isLoading ? (
+            <Skeleton rows={2} mediaHeight={0} />
+          ) : isError ? (
+            <ErrorState
+              message={extractApiError(error).message}
+              onRetry={() => refetch()}
+            />
+          ) : !startingMonthly ? (
+            <EmptyState
+              title="Harga kamar belum tersedia"
+              description="Kamar belum memiliki tarif aktif dari pengelola."
+              actionLabel="Lihat kamar"
+              actionTo={ROUTES.ROOMS}
+            />
+          ) : (
+            <Card
+              variant="dark"
               style={{
-                fontSize: 'clamp(1.6rem, 7.2vw, 2.15rem)',
-                color: 'var(--color-on-primary)',
-                overflowWrap: 'anywhere',
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 12,
               }}
             >
-              {formatIDR(startingMonthly)}
-            </p>
-            <p>{discount12 > 0 ? 'per bulan, sewa 12 bulan' : 'per bulan'}</p>
-          </div>
-          {discount12 > 0 && (
-            <strong
-              className="rk-h2"
-              style={{ color: 'var(--color-on-primary)', flexShrink: 0 }}
-            >
-              −{discount12}%
-            </strong>
+              <div className="stack-xs" style={{ minWidth: 0 }}>
+                <p>Mulai dari</p>
+                <p
+                  className="rk-h1 tabular"
+                  style={{
+                    fontSize: 'clamp(1.6rem, 7.2vw, 2.15rem)',
+                    color: 'var(--color-on-primary)',
+                    overflowWrap: 'anywhere',
+                  }}
+                >
+                  {formatIDR(startingMonthly)}
+                </p>
+                <p>{discount12 > 0 ? 'per bulan, sewa 12 bulan' : 'per bulan'}</p>
+              </div>
+              {discount12 > 0 && (
+                <strong
+                  className="rk-h2"
+                  style={{ color: 'var(--color-on-primary)', flexShrink: 0 }}
+                >
+                  −{discount12}%
+                </strong>
+              )}
+            </Card>
           )}
-        </Card>
-      )}
+        </div>
+      </section>
 
       <h2 className="rk-h2">Sebelum dapat kunci</h2>
 

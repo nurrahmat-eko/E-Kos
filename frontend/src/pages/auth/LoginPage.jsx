@@ -52,7 +52,7 @@ export function LoginPage() {
   };
 
   return (
-    <>
+    <div className="rk-auth-card-wrap">
       <div className="rk-auth-hero">
         <h1 className="rk-h1">Sudah pulang?</h1>
         <p>Lupa password? Hubungi pengelola.</p>
@@ -112,6 +112,6 @@ export function LoginPage() {
           {isSubmitting ? 'Memproses...' : 'Masuk'}
         </Button>
       </form>
-    </>
+    </div>
   );
 }
